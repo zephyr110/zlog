@@ -14,8 +14,14 @@ import { recordMyComment } from "@/lib/my-comments"
 import { CommentCard } from "@/components/blog/comment-card"
 import { CommentForm } from "@/components/blog/comment-form"
 import { useStaleRequest } from "@/hooks/use-stale-request"
+import { isDesktopBuild } from "@/lib/desktop"
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+
+// Desktop bundles are prebuilt without the Turnstile site key inlined,
+// so the form can never submit there — hide the whole module instead of
+// showing the "not configured" notice.
+const DESKTOP_COMMENTS_UNAVAILABLE = isDesktopBuild() && !TURNSTILE_SITE_KEY
 
 /** Guest comments, self-hosted (replaces giscus): no login, immediate
  *  display, spam-gated server-side (signed session token + Turnstile +
@@ -190,9 +196,10 @@ export function CommentSection({ slug }: { slug: string }) {
   // List + signed session in parallel on mount (and when the post slug
   // changes via client-side navigation). The controller aborts the
   // in-flight fetches on cleanup so a late response can't clobber the
-  // next post's state. Skipped entirely on the static mirror (no API).
+  // next post's state. Skipped entirely on the static mirror (no API)
+  // and when the desktop build hides the module.
   useEffect(() => {
-    if (STATIC_MIRROR) return
+    if (STATIC_MIRROR || DESKTOP_COMMENTS_UNAVAILABLE) return
     const controller = new AbortController()
     let cancelled = false
     void loadComments(controller.signal) // eslint-disable-line react-hooks/set-state-in-effect -- async fetch, same pattern as admin/media
@@ -356,6 +363,9 @@ export function CommentSection({ slug }: { slug: string }) {
       setSubmitting(false)
     }
   }
+
+  // Hooks above must run on every render; only the output is hidden.
+  if (DESKTOP_COMMENTS_UNAVAILABLE) return null
 
   return (
     <section className="container mx-auto max-w-5xl px-4 py-12 2xl:max-w-7xl">
