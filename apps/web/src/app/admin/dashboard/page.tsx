@@ -6,7 +6,7 @@ import { Card, CardAction, CardHeader, CardTitle, CardContent } from "@/componen
 import { Badge } from "@/components/ui/badge"
 import { PostStats } from "@/components/admin/post-stats"
 import { TrafficAnalytics, TrafficSkeleton } from "@/components/admin/traffic-analytics"
-import { PostTrafficPanel } from "@/components/admin/post-traffic-panel"
+import { PostTrafficPanel, PostTrafficSkeleton } from "@/components/admin/post-traffic-panel"
 import { ContributionCalendar } from "@/components/admin/contribution-calendar"
 import { FormattedDate } from "@/components/blog/formatted-date"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -89,8 +89,8 @@ export default function AdminDashboardPage() {
   ]
 
   if (loading) {
-    // Mirrors the loaded layout 1:1 — Statistics, Insights charts, Traffic
-    // (above recent posts), then recent posts.
+    // Mirrors the loaded layout 1:1 — Statistics, Insights charts, Traffic,
+    // post traffic, then recent posts.
     return (
       <div className="flex flex-col gap-6">
         <section className="flex flex-col gap-6">
@@ -115,18 +115,29 @@ export default function AdminDashboardPage() {
             ))}
           </div>
 
-          {/* Contribution calendar card — title + year filter share one
-              header row (matches the loaded Card). Heatmap skeleton is
-              breakpoint-split: phones get a clipped multi-column hint;
-              md+ fills the card like the real flex year grid. */}
+          {/* Contribution calendar card — the header carries the title,
+              the writing-streak cluster and the year filter (the loaded
+              card wraps them, action column on the right). Heatmap
+              skeleton is breakpoint-split: phones get a clipped
+              multi-column hint; md+ fills the card like the real flex
+              year grid. */}
           <div className="flex flex-col gap-4 rounded-xl bg-card py-4 ring-1 ring-foreground/10">
-            <div className="flex items-center justify-between gap-3 px-4">
-              <Skeleton className="h-5 w-28" />
-              <Skeleton className="h-8 w-36 shrink-0 rounded-md" />
+            <div className="grid grid-cols-[1fr_auto] items-start gap-1 px-4">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+                <Skeleton className="h-5 w-28" />
+                <Skeleton className="hidden h-4 w-px sm:block" />
+                {/* Phones fold the streak cluster under the title — the
+                    real items wrap across ~3 lines in a ~178px column. */}
+                <div className="flex w-full flex-col gap-1.5 sm:hidden">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-2/3" />
+                </div>
+                <Skeleton className="hidden h-4 w-64 sm:block" />
+              </div>
+              <Skeleton className="h-7 w-36 shrink-0 rounded-lg" />
             </div>
-            <div className="flex flex-col gap-3 px-4">
-              {/* Streak row — matches the real card's strip. */}
-              <Skeleton className="h-4 w-64" />
+            <div className="flex flex-col gap-2.5 px-4">
               {/* Mobile — ~24 weeks visible + left fade (scroll affordance). */}
               <div className="relative overflow-hidden md:hidden">
                 <div
@@ -195,12 +206,17 @@ export default function AdminDashboardPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <Skeleton className="h-7 w-24" />
             <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
-              <Skeleton className="h-8 w-28 rounded-lg" />
-              <Skeleton className="h-8 w-44 rounded-lg" />
+              <Skeleton className="h-7 w-full rounded-lg sm:w-56" />
+              <Skeleton className="h-8 w-full rounded-lg sm:w-56" />
             </div>
           </div>
           <TrafficSkeleton />
         </section>
+
+        {/* Post traffic — standalone attribution card (self-hides without
+            a configured analytics source; skeleton assumes the usual
+            configured case) */}
+        <PostTrafficSkeleton />
 
         {/* Recent posts — section header + list */}
         <div className="flex flex-col gap-6">
