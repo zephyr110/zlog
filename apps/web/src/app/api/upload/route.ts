@@ -6,6 +6,7 @@ import {
   listMedia,
   countMedia,
   countMediaTags,
+  setMediaTags,
   deleteMedia,
 } from "@zlog/database"
 import { cdnUrl } from "@/lib/github-image"
@@ -346,6 +347,9 @@ export async function DELETE(request: NextRequest) {
         size: record.size,
         data: record.data,
         githubSha: record.githubSha,
+        // The rollback re-inserts the full row; dropping tags here would
+        // silently untag an image whenever GitHub deletion fails.
+        tags: record.tags,
       }).catch(() => {})
       return NextResponse.json(
         { error: "GitHub delete failed" },
@@ -358,6 +362,55 @@ export async function DELETE(request: NextRequest) {
     console.error("Delete error:", error)
     return NextResponse.json(
       { error: "Internal server error" },
+      { status: 500 }
+    )
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  const user = await requireAuth(request)
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+  }
+
+  const filename = request.nextUrl.searchParams.get("filename")?.trim()
+  if (!filename) {
+    return NextResponse.json(
+      { error: "filename is required" },
+      { status: 400 }
+    )
+  }
+
+  let raw: unknown
+  try {
+    raw = await request.json()
+  } catch {
+    return NextResponse.json(
+      { error: "tags must be a string array" },
+      { status: 400 }
+    )
+  }
+  const rawTags = (raw as { tags?: unknown } | null)?.tags
+  if (
+    !Array.isArray(rawTags) ||
+    !rawTags.every((tag): tag is string => typeof tag === "string")
+  ) {
+    return NextResponse.json(
+      { error: "tags must be a string array" },
+      { status: 400 }
+    )
+  }
+
+  try {
+    const tags = await setMediaTags(filename, rawTags)
+    if (!tags) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 })
+    }
+    return NextResponse.json({ tags })
+  } catch (error) {
+    console.error("Update media tags error:", error)
+    return NextResponse.json(
+      { error: "Failed to update tags" },
       { status: 500 }
     )
   }
