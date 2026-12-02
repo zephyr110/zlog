@@ -1,6 +1,6 @@
 {
   "name": "@zlog/desktop",
-  "version": "1.0.17",
+  "version": "1.0.18",
   "private": true,
   "homepage": "https://github.com/zephyr110/zlog",
   "type": "commonjs",
