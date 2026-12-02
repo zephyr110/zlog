@@ -12,6 +12,8 @@ export interface MediaFile {
   url: string
   /** SQLite datetime("now") — UTC "YYYY-MM-DD HH:MM:SS" */
   createdAt?: string
+  /** Normalized lowercase tags; the API always includes this field. */
+  tags: string[]
 }
 
 interface MediaLightboxProps {
