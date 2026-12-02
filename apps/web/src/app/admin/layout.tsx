@@ -155,7 +155,7 @@ export default function AdminLayout({
           "transition-all duration-300 min-h-screen",
           // Content only yields space to the fixed sidebar on md+; on
           // mobile the sidebar is an overlay drawer and content is full-bleed.
-          sidebarCollapsed ? "md:pl-[4.5rem]" : "md:pl-64"
+          sidebarCollapsed ? "md:pl-14" : "md:pl-64"
         )}
       >
         {/* Top header — sidebar trigger followed by the current page's
@@ -199,11 +199,12 @@ export default function AdminLayout({
           )}
           {/* 桌面端：阅读/写作切换（Web 构建下渲染为 null） */}
           <DesktopModeSwitch />
-          {/* Page primary actions portaled in via <HeaderActions /> */}
+          {/* Page primary actions portaled in via <HeaderActions />.
+              empty:hidden keeps the empty slot out of the header's flex
+              gap — otherwise the trailing search button sits one gap
+              (12px) short of the content edge it should align with. */}
           <div
             id="admin-header-actions"
-            // empty:hidden — an empty portal slot must not leave a stray
-            // 12px gap beside the search button.
             className="flex shrink-0 items-center gap-1.5 sm:gap-2 empty:hidden"
           />
           {/* ⌘K 命令面板触发（面板本体在页面底部挂载，全局监听快捷键）。

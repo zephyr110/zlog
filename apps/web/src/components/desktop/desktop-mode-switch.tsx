@@ -61,7 +61,9 @@ export function DesktopModeSwitch({ className }: { className?: string }) {
       role="group"
       aria-label={t("site.desktopMode")}
       className={cn(
-        "hidden items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5 md:flex",
+        // h-8 matches the admin header's other trailing controls; the
+        // segments fill the inner height (32px − border − p-0.5 ≈ 26px).
+        "hidden h-8 items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5 md:flex",
         className
       )}
     >
@@ -98,7 +100,7 @@ function ModeButton({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors",
+        "flex h-full cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors",
         active
           ? "bg-background text-foreground shadow-sm"
           : "text-muted-foreground hover:text-foreground"
