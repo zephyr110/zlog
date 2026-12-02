@@ -29,10 +29,10 @@ interface MediaLightboxProps {
  * Full-screen lightbox for the media library.
  *
  * Renders via portal on top of everything (no Dialog chrome — no max-width
- * caps, no double close buttons). The image is sized by its long edge to
- * ~90% of the viewport; the file name sits top-left (opposite the close
- * control), and the action bar at the bottom holds copy URL / copy MD /
- * download / delete.
+ * caps, no double close buttons). The image fits the padded area above
+ * the bottom controls; the file name sits top-left (opposite the close
+ * control), and the bottom bar holds the tag editor plus copy URL /
+ * copy MD / download / delete.
  *
  * Closes on ESC or clicking the backdrop.
  */
@@ -52,10 +52,17 @@ export function MediaLightbox({
   const [savingTags, setSavingTags] = useState(false)
   const activeFileNameRef = useRef<string | null>(null)
 
-  // Reset per-image state + lock body scroll while open.
+  // Reset the fade-in only when the displayed URL changes: a tag save
+  // hands us a new file object with the same URL, and resetting then
+  // would hide an already-loaded image (no second load event fires).
+  const fileUrl = file?.url
+  useEffect(() => {
+    setImageLoaded(false) // eslint-disable-line react-hooks/set-state-in-effect -- fade the newly keyed img back in
+  }, [fileUrl])
+
+  // Lock body scroll while the lightbox is open.
   useEffect(() => {
     if (!file) return
-    setImageLoaded(false) // eslint-disable-line react-hooks/set-state-in-effect -- one-time reset per file switch; the img remounts via key anyway
     document.body.style.overflow = "hidden"
     return () => {
       document.body.style.overflow = ""
@@ -153,8 +160,10 @@ export function MediaLightbox({
         <X size={18} />
       </button>
 
-      {/* Image — sized by its long edge to ~90% of the viewport */}
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden p-4 pt-16 pb-24">
+      {/* Image — max-w/h-full keeps it inside the padded area: the bottom
+          bar is in flow on mobile (its height varies with the tag list),
+          so viewport-based caps would let tall images get clipped. */}
+      <div className="relative flex flex-1 items-center justify-center overflow-hidden p-4 pt-16 pb-4 md:pb-24">
         {!imageLoaded && (
           // Absolute overlay so the spinner is dead-center regardless of
           // the img's (zero) in-flow size while it loads.
@@ -171,97 +180,110 @@ export function MediaLightbox({
           alt={file.name}
           onLoad={() => setImageLoaded(true)}
           onClick={(e) => e.stopPropagation()}
-          className={`max-w-[90vw] max-h-[90vh] object-contain rounded-sm shadow-2xl ${
+          className={`max-w-full max-h-full object-contain rounded-sm shadow-2xl ${
             imageLoaded ? "opacity-100" : "opacity-0"
           } transition-opacity duration-150`}
         />
       </div>
 
-      {/* Bottom bar — tag editor and actions share one row (tags left,
-          actions right); both sides use the same h-8 / rounded-lg /
-          text-xs control style. Narrow viewports wrap the actions to a
-          second line, still right-aligned via ml-auto. */}
+      {/* Bottom controls. Below md: an in-flow control sheet — solid panel
+          with rounded top corners, tags on one adaptive row, then a
+          full-width segmented icon toolbar; the tag list can grow without
+          ever covering the image. md+: the original overlay bar with
+          icon + label buttons. */}
       <div
-        className="absolute bottom-0 inset-x-0 flex flex-wrap items-center gap-2 px-4 py-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent"
+        className="relative shrink-0 rounded-t-2xl border-t border-white/10 bg-black/75 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md md:absolute md:inset-x-0 md:bottom-0 md:rounded-none md:border-0 md:bg-gradient-to-t md:from-black/90 md:via-black/60 md:to-transparent md:py-3 md:backdrop-blur-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="text-xs font-medium text-white/60">
-            {t("admin.mediaTags")}
-          </span>
-          {localTags.map((tag) => (
-            <span
-              key={tag}
-              className="inline-flex h-8 items-center gap-1 rounded-lg bg-white/10 pl-3 pr-1.5 text-xs text-white"
-            >
-              <span className="max-w-40 truncate">{tag}</span>
-              <button
-                type="button"
-                aria-label={`${t("admin.removeTag")}: ${tag}`}
-                disabled={savingTags}
-                onClick={() => void saveTags(localTags.filter((x) => x !== tag))}
-                className="inline-flex size-5 cursor-pointer items-center justify-center rounded-md text-white/70 transition-colors hover:bg-white/20 hover:text-white disabled:opacity-40"
-              >
-                <X size={11} />
-              </button>
+        <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span className="text-xs font-medium text-white/60">
+              {t("admin.mediaTags")}
             </span>
-          ))}
-          <input
-            value={tagInput}
-            onChange={(e) => setTagInput(e.target.value)}
-            onKeyDown={(e) => {
-              // IME composition: Enter only commits the candidate.
-              if (e.key !== "Enter" || e.nativeEvent.isComposing) return
-              e.preventDefault()
-              const tag = tagInput.trim()
-              if (!tag || savingTags) return
-              void saveTags([...localTags, tag])
-            }}
-            disabled={savingTags}
-            placeholder={t("admin.addTagPlaceholder")}
-            aria-label={t("admin.editTags")}
-            className="h-8 w-40 rounded-lg border border-white/20 bg-white/5 px-2.5 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-white/40 disabled:opacity-40"
-          />
-          {savingTags && (
-            <Loader2 size={12} className="animate-spin text-white/60" />
-          )}
-        </div>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onCopyUrl(file.url)}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/25 cursor-pointer"
-          >
-            <Copy size={13} />
-            {t("admin.copyURL")}
-          </button>
-          <button
-            type="button"
-            onClick={() => onCopyMarkdown(file.url)}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/25 cursor-pointer"
-          >
-            <FileCode size={13} />
-            {t("admin.copyMD")}
-          </button>
-          <button
-            type="button"
-            onClick={handleDownload}
-            disabled={downloading}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/25 disabled:opacity-50 cursor-pointer"
-          >
-            {downloading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-            {downloading
-              ? (t("admin.downloading"))
-              : (t("admin.download"))}
-          </button>
-          <button
-            type="button"
-            onClick={() => onDelete(file)}
-            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-red-500/20 px-2.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/35 cursor-pointer"
-          >
-            <Trash2 size={13} />
-            {t("admin.deleteImage")}
-          </button>
+            {localTags.map((tag) => (
+              <span
+                key={tag}
+                className="inline-flex h-8 items-center gap-1 rounded-lg bg-white/10 pl-3 pr-1.5 text-xs text-white"
+              >
+                <span className="max-w-40 truncate">{tag}</span>
+                <button
+                  type="button"
+                  aria-label={`${t("admin.removeTag")}: ${tag}`}
+                  disabled={savingTags}
+                  onClick={() => void saveTags(localTags.filter((x) => x !== tag))}
+                  className="inline-flex size-5 cursor-pointer items-center justify-center rounded-md text-white/70 transition-colors hover:bg-white/20 hover:text-white disabled:opacity-40"
+                >
+                  <X size={11} />
+                </button>
+              </span>
+            ))}
+            <input
+              value={tagInput}
+              onChange={(e) => setTagInput(e.target.value)}
+              onKeyDown={(e) => {
+                // IME composition: Enter only commits the candidate.
+                if (e.key !== "Enter" || e.nativeEvent.isComposing) return
+                e.preventDefault()
+                const tag = tagInput.trim()
+                if (!tag || savingTags) return
+                void saveTags([...localTags, tag])
+              }}
+              disabled={savingTags}
+              placeholder={t("admin.addTagPlaceholder")}
+              aria-label={t("admin.editTags")}
+              className="h-8 min-w-24 flex-1 rounded-lg border border-white/20 bg-white/5 px-2.5 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-white/40 disabled:opacity-40 md:w-40 md:flex-none"
+            />
+            {savingTags && (
+              <Loader2 size={12} className="animate-spin text-white/60" />
+            )}
+          </div>
+          <div className="flex items-center gap-2 md:ml-auto md:shrink-0">
+            <button
+              type="button"
+              aria-label={t("admin.copyURL") as string}
+              onClick={() => onCopyUrl(file.url)}
+              className="inline-flex h-8 shrink-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/25 md:flex-none"
+            >
+              <Copy size={13} />
+              <span className="hidden md:inline">{t("admin.copyURL")}</span>
+            </button>
+            <button
+              type="button"
+              aria-label={t("admin.copyMD") as string}
+              onClick={() => onCopyMarkdown(file.url)}
+              className="inline-flex h-8 shrink-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/25 md:flex-none"
+            >
+              <FileCode size={13} />
+              <span className="hidden md:inline">{t("admin.copyMD")}</span>
+            </button>
+            <button
+              type="button"
+              aria-label={
+                downloading
+                  ? (t("admin.downloading") as string)
+                  : (t("admin.download") as string)
+              }
+              onClick={handleDownload}
+              disabled={downloading}
+              className="inline-flex h-8 shrink-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/25 disabled:opacity-50 md:flex-none"
+            >
+              {downloading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+              <span className="hidden md:inline">
+                {downloading
+                  ? (t("admin.downloading"))
+                  : (t("admin.download"))}
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-label={t("admin.deleteImage") as string}
+              onClick={() => onDelete(file)}
+              className="inline-flex h-8 shrink-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-red-500/20 px-2.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/35 md:flex-none"
+            >
+              <Trash2 size={13} />
+              <span className="hidden md:inline">{t("admin.deleteImage")}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>,
