@@ -3,6 +3,7 @@
 import { Skeleton } from "@/components/ui/skeleton"
 import { TruncateTooltip } from "@/components/ui/truncate-tooltip"
 import { MediaRowActions } from "@/components/admin/media-row-actions"
+import { MediaTagChips } from "@/components/admin/media-tag-chips"
 import type { MediaFile } from "@/components/admin/media-lightbox"
 import { useT } from "@/components/layout/trans"
 import { Upload } from "lucide-react"
@@ -96,6 +97,9 @@ export function MediaList({
               {file.name}
             </TruncateTooltip>
           </button>
+          <span className="hidden shrink-0 sm:block">
+            <MediaTagChips tags={file.tags} />
+          </span>
           <span
             className="hidden sm:block w-24 shrink-0 text-xs text-muted-foreground text-right"
             title={file.createdAt}
