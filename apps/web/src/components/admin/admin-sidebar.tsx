@@ -296,8 +296,12 @@ export function AdminSidebar({ collapsed, onToggle, user, mobileOpen, onMobileCl
                 collapsed
                   ? "h-9 justify-center px-0"
                   : "h-9 gap-2.5 px-2.5",
+                // Solid pill so active is unmistakable against the gray
+                // hover. Follow --primary, not --sidebar-primary: stock
+                // shadcn's dark-neutral sidebar-primary is blue, which
+                // would skew the monochrome default theme.
                 isActive
-                  ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                  ? "bg-primary font-medium text-primary-foreground hover:bg-primary/90"
                   : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               )}
             >
@@ -306,7 +310,14 @@ export function AdminSidebar({ collapsed, onToggle, user, mobileOpen, onMobileCl
                 {/* Unread badge — collapsed mode shows a dot, expanded a
                     count pill, both only while there's something new. */}
                 {isCommentsLink && unreadComments > 0 && collapsed && (
-                  <span className="absolute -right-1 -top-1 size-2 rounded-full bg-destructive ring-2 ring-sidebar" />
+                  <span
+                    className={cn(
+                      "absolute -right-1 -top-1 size-2 rounded-full bg-destructive ring-2",
+                      // Match the surface the dot sits on; on the active
+                      // pill a sidebar-colored halo would look cut out.
+                      isActive ? "ring-primary" : "ring-sidebar"
+                    )}
+                  />
                 )}
               </span>
               {!collapsed && (
