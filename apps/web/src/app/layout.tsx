@@ -129,6 +129,15 @@ export default async function RootLayout({
         className="min-h-full flex flex-col"
         suppressHydrationWarning
       >
+        {/* Low-power flag (≤4 logical cores, ≤4 GB RAM, or reduced motion)
+            set before first paint so ambient CSS — see globals.css
+            html[data-low-power] rules — opts out without a flash. Same
+            pre-hydration pattern next-themes uses. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var c=navigator.hardwareConcurrency||8,m=navigator.deviceMemory||8;if(matchMedia("(prefers-reduced-motion: reduce)").matches||c<=4||m<=4)document.documentElement.dataset.lowPower="1"}catch(e){}})()`,
+          }}
+        />
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

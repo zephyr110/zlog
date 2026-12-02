@@ -258,6 +258,7 @@ export function PostStats({ posts }: PostStatsProps) {
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#colorCount)"
+                  isAnimationActive={false}
                 />
               </AreaChart>
             </ChartContainer>
@@ -312,7 +313,12 @@ export function PostStats({ posts }: PostStatsProps) {
                 />
                 {/* Per-row `fill` on topicData drives both the bar and the
                     tooltip indicator (shadcn chart-data fill pattern). */}
-                <Bar dataKey="count" radius={[0, 4, 4, 0]} maxBarSize={20} />
+                <Bar
+                  dataKey="count"
+                  radius={[0, 4, 4, 0]}
+                  maxBarSize={20}
+                  isAnimationActive={false}
+                />
               </BarChart>
             </ChartContainer>
           )}

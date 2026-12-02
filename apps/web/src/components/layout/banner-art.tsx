@@ -33,21 +33,31 @@ export function BannerArt({ className }: { className?: string }) {
           WebkitMaskImage: "radial-gradient(ellipse 95% 90% at 50% 0%, black 35%, transparent 80%)",
         }}
       />
-      <div
-        className="banner-grid absolute inset-0 hidden opacity-[0.10] motion-safe:block dark:opacity-[0.16]"
-        style={{
-          backgroundImage: `conic-gradient(from 90deg at 2px 2px, transparent 90deg, oklch(0.6 0.2 ${bannerHue(33)}) 0)`,
-          maskImage: "linear-gradient(90deg, transparent 30%, black 42%, black 58%, transparent 70%)",
-          WebkitMaskImage:
-            "linear-gradient(90deg, transparent 30%, black 42%, black 58%, transparent 70%)",
-          maskSize: "300% 100%",
-          WebkitMaskSize: "300% 100%",
-          maskRepeat: "no-repeat",
-          WebkitMaskRepeat: "no-repeat",
-          animation: "hero-cells-sweep 8s linear infinite",
-        }}
-      />
-      <div className="absolute inset-0 hidden motion-safe:block">
+      {/* Sweep: a static-masked window slides over a texture that
+          counter-translates to stay pinned to the page grid. transform-only
+          (composited); the earlier mask-position recipe re-rasterised this
+          full-bleed layer every frame. */}
+      <div className="ambient-fx absolute inset-0 hidden overflow-hidden opacity-[0.10] motion-safe:block dark:opacity-[0.16]">
+        <div
+          className="absolute inset-y-0 left-0 w-full"
+          style={{
+            maskImage:
+              "linear-gradient(90deg, transparent 0%, black 25%, black 75%, transparent 100%)",
+            WebkitMaskImage:
+              "linear-gradient(90deg, transparent 0%, black 25%, black 75%, transparent 100%)",
+            animation: "hero-cells-sweep 8s linear infinite",
+          }}
+        >
+          <div
+            className="banner-grid absolute inset-y-0 left-0 w-full"
+            style={{
+              backgroundImage: `conic-gradient(from 90deg at 2px 2px, transparent 90deg, oklch(0.6 0.2 ${bannerHue(33)}) 0)`,
+              animation: "hero-cells-sweep-counter 8s linear infinite",
+            }}
+          />
+        </div>
+      </div>
+      <div className="ambient-fx absolute inset-0 hidden motion-safe:block">
         {blinkingParticles.map((p, i) => (
           <HeroPixel key={`blink-${i}`} p={p} />
         ))}

@@ -324,9 +324,17 @@
   52% { opacity: 0; }
   100% { opacity: 0; }
 }
+/* Cell sweep — a soft-edged window slides over a cell texture that
+   counter-translates to stay pinned to the page grid. Both layers animate
+   transform only; the old mask-position recipe re-rasterised this
+   full-bleed layer every frame, which is what choked low-end machines. */
 @keyframes hero-cells-sweep {
-  from { mask-position: 100% 0; -webkit-mask-position: 100% 0; }
-  to { mask-position: 0% 0; -webkit-mask-position: 0% 0; }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+@keyframes hero-cells-sweep-counter {
+  from { transform: translateX(100%); }
+  to { transform: translateX(-100%); }
 }
 /* ── Page-header artwork ── */
 @keyframes decor-orbit {
@@ -362,19 +370,15 @@
   /* Login page: drop the error shake — the toast already reports the
      failure. */
   .animate-login-shake { animation: none !important; }
-  /* Admin map pins fall back to the static 15% halo. */
-  .map-pin-halo { animation: none !important; }
 }
-/* ── Admin traffic map — pin halo breathing ── */
-@keyframes pin-breathe {
-  0%, 100% { opacity: 0.28; transform: scale(1); }
-  50% { opacity: 0.08; transform: scale(1.45); }
-}
-.map-pin-halo {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: pin-breathe 2.6s ease-in-out infinite;
-}
+/* Low-power devices — flagged by the inline script in the root layout
+   (≤4 logical cores or ≤4 GB RAM). Ambient decoration is the largest
+   continuous compositing cost and carries no function, so it goes away
+   entirely; loading spinners and state feedback stay. The attribute
+   selector catches the decorative motion-safe:animate-[…] one-offs in
+   page-header-decor without tagging each element. */
+html[data-low-power] .ambient-fx { display: none !important; }
+html[data-low-power] [class*="motion-safe:animate-"] { animation: none !important; }
 /* ── Admin login ambient effects ──
    Lives here (not in a page <style jsx> block) so the keyframes ship in
    the CSS chunk and apply before hydration; hero-rise etc. set the

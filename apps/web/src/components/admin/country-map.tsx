@@ -66,12 +66,6 @@ const MAP_ASPECT = MAP_WIDTH / MAP_HEIGHT
 /** Invisible hit target floor — map coords are tiny; without this, phone
  *  taps miss the pin core entirely. */
 const PIN_HIT_MIN = 2.2
-/**
- * Pin-halo breathe duration (seconds) — MUST match the `pin-breathe`
- * animation in globals.css. The stagger phases wrap on this value so the
- * shimmer stays evenly distributed when the animation is re-tuned.
- */
-const PIN_BREATHE_S = 2.6
 
 /** Localize a GA country via ISO code; fall back to the API string. */
 function localizedCountryName(
@@ -288,7 +282,7 @@ function CountryMapView({
           {/* Continuous Robinson land fill — preserves polar tips / jagged
               coasts that a hex-dot grid flattens. Generated offline. */}
           <path d={LAND_PATH} fill="currentColor" />
-          {pins.map((pin, i) => {
+          {pins.map((pin) => {
             const active = tooltip?.name === pin.name
             return (
               <g
@@ -321,19 +315,16 @@ function CountryMapView({
                   r={Math.max(pin.radius + 0.7, PIN_HIT_MIN)}
                   fill="transparent"
                 />
-                {/* Halo breathes (pin-breathe, globals.css); delay staggers
-                    pins so the map shimmers instead of pulsing in unison.
-                    chart-2: single-hue family shared with area/calendar. */}
+                {/* Static halo — animating a circle inside this SVG forced the
+                    whole ~44KB land path to re-rasterise every frame, which
+                    is what bogged down low-end machines. chart-2: single-hue
+                    family shared with area/calendar. */}
                 <circle
                   cx={pin.x}
                   cy={pin.y}
                   r={pin.radius + 0.7}
                   fill="var(--color-chart-2)"
                   opacity={active ? 0.35 : 0.15}
-                  className="map-pin-halo"
-                  style={{
-                    animationDelay: `${(i * 0.45) % PIN_BREATHE_S}s`,
-                  }}
                 />
                 <circle
                   cx={pin.x}

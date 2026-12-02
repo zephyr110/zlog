@@ -106,7 +106,10 @@ export function HeroParticle({ p, className }: { p: ParticleDef; className: stri
       style={{
         left: p.left,
         bottom: "-8px",
-        ...shapeStyle(p.shape, p.size, `oklch(0.78 0.18 ${h})`, `0 0 ${p.size * 3}px ${p.size}px oklch(0.78 0.18 ${h} / 0.45)`),
+        // Glow raster is (size + 2×blur + 2×spread)². The old 3×blur + 1×spread
+        // recipe painted ~9× the particle's area per frame; 2× blur, no spread
+        // keeps the halo read at a third of the raster cost.
+        ...shapeStyle(p.shape, p.size, `oklch(0.78 0.18 ${h})`, `0 0 ${p.size * 2}px oklch(0.78 0.18 ${h} / 0.45)`),
         // backwards fill: during the delay the 0% frame (opacity 0) applies,
         // so a particle never renders fully opaque before its animation starts.
         animation: `hero-rise ${p.duration}s linear ${p.delay}s infinite backwards`,
