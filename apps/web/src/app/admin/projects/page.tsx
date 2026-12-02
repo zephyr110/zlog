@@ -184,7 +184,7 @@ export default function AdminProjectsPage() {
           }
         />
       ) : projects === null ? (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />
           ))}
@@ -207,7 +207,7 @@ export default function AdminProjectsPage() {
           }
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {projects.map((project, index) => (
             <ProjectRow
               key={project.id}

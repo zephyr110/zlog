@@ -809,7 +809,7 @@ export function TrafficAnalytics() {
   })()
 
   return (
-    <section className="flex flex-col gap-5 md:gap-6">
+    <section className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
           <h2 className="text-xl font-semibold tracking-tight">
@@ -929,9 +929,9 @@ export function TrafficAnalytics() {
         // custom，整块重挂载会让旧数据闪动并重置图表/面板内部状态。
         <div
           key={`${source}:${range}`}
-          className="flex flex-col gap-5 md:gap-6 animate-in fade-in slide-in-from-bottom-1 duration-300"
+          className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-1 duration-300"
         >
-          <div className="grid grid-cols-2 gap-3 sm:gap-5">
+          <div className="grid grid-cols-2 gap-4">
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -968,7 +968,7 @@ export function TrafficAnalytics() {
             </Card>
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-2 xl:gap-5 [&>*]:min-w-0">
+          <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
             {/* Two columns only from xl — below that, full-width cards so
                 Sources’ donut+legend can breathe (half-width ~1024px was
                 pinning the ring left with empty space on the right).
@@ -1132,7 +1132,7 @@ function DonutSkeleton() {
 export function TrafficSkeleton() {
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 sm:gap-5">
+      <div className="grid grid-cols-2 gap-4">
         {[0, 1].map((i) => (
           <div
             key={i}
@@ -1148,7 +1148,7 @@ export function TrafficSkeleton() {
           </div>
         ))}
       </div>
-      <div className="grid gap-4 xl:grid-cols-2 xl:gap-5 [&>*]:min-w-0">
+      <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
         <ClientAttrsSkeleton />
         {/* Sources — donut */}
         <PanelChrome titleWidth="w-20">

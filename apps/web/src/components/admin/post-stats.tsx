@@ -194,7 +194,7 @@ export function PostStats({ posts }: PostStatsProps) {
   )
 
   return (
-    <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
+    <div className="grid gap-4 lg:grid-cols-2">
       {/* Timeline Chart — tighter card chrome: less gap between the
           title row and the plot area than the default 16px spacing. */}
       <Card className="gap-2 [--card-spacing:--spacing(4)]">

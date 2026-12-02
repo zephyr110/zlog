@@ -92,13 +92,13 @@ export default function AdminDashboardPage() {
     // Mirrors the loaded layout 1:1 — Statistics, Insights charts, Traffic
     // (above recent posts), then recent posts.
     return (
-      <div className="flex flex-col gap-8 md:gap-10">
-        <section className="flex flex-col gap-5 md:gap-6">
+      <div className="flex flex-col gap-6">
+        <section className="flex flex-col gap-6">
           <Skeleton className="h-7 w-32" />
 
           {/* Stat cards — same grid as the loaded view (2-up on phones;
               the odd last card spans both columns there). */}
-          <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
             {Array.from({ length: 5 }).map((_, i) => (
               <div
                 key={i}
@@ -170,9 +170,9 @@ export default function AdminDashboardPage() {
 
         {/* Charts — section title + same 2-up grid, 240px plot area as
             the loaded view */}
-        <section className="flex flex-col gap-5 md:gap-6">
+        <section className="flex flex-col gap-6">
           <Skeleton className="h-7 w-28" />
-          <div className="grid gap-4 sm:gap-5 lg:grid-cols-2">
+          <div className="grid gap-4 lg:grid-cols-2">
             {[0, 1].map((i) => (
               <div
                 key={i}
@@ -191,7 +191,7 @@ export default function AdminDashboardPage() {
         </section>
 
         {/* Traffic — section chrome + shared panel skeletons */}
-        <section className="flex flex-col gap-5 md:gap-6">
+        <section className="flex flex-col gap-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <Skeleton className="h-7 w-24" />
             <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
@@ -203,12 +203,12 @@ export default function AdminDashboardPage() {
         </section>
 
         {/* Recent posts — section header + list */}
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between">
             <Skeleton className="h-7 w-32" />
             <Skeleton className="h-4 w-16" />
           </div>
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             {Array.from({ length: 3 }).map((_, i) => (
               <div
                 key={i}
@@ -228,18 +228,18 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="flex flex-col gap-8 md:gap-10">
+    <div className="flex flex-col gap-6">
       {/* 首次登录引导；关闭或完成后自行隐藏。 */}
       <OnboardingChecklist />
 
       {/* Statistics — stat cards + contribution calendar */}
-      <section className="flex flex-col gap-5 md:gap-6">
+      <section className="flex flex-col gap-6">
         <h2 className="text-xl font-semibold tracking-tight">
           {t("admin.statistics")}
         </h2>
         {/* 2-up on phones — five stacked cards burned ~2.5 screens of
             scroll; the odd 5th card spans the row below lg. */}
-        <div className="grid grid-cols-2 gap-4 sm:gap-5 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
           {stats.map((stat) => {
             const Icon = stat.icon
             const inner = (
@@ -293,7 +293,7 @@ export default function AdminDashboardPage() {
       </section>
 
       {/* Charts */}
-      <section className="flex flex-col gap-5 md:gap-6">
+      <section className="flex flex-col gap-6">
         <h2 className="text-xl font-semibold tracking-tight">
           {t("admin.insights")}
         </h2>
@@ -306,7 +306,7 @@ export default function AdminDashboardPage() {
       <PostTrafficPanel />
 
       {/* Recent Posts */}
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-xl font-semibold tracking-tight">
             {t("admin.recentPosts")}
@@ -324,7 +324,7 @@ export default function AdminDashboardPage() {
             <AdminBlockEmpty className="min-h-48" />
           </div>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-4">
             {posts.slice(0, 3).map((post) => (
               <Card
                 key={post.slug}

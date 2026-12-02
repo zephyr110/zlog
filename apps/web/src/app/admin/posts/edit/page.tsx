@@ -44,7 +44,7 @@ function EditPostContent() {
       <Spinner
         size="lg"
         fill
-        className="min-h-[calc(100vh-3.5rem-4rem)]"
+        className="min-h-[calc(100vh-3.5rem-2rem)] md:min-h-[calc(100vh-3.5rem-3rem)]"
       />
     )
   }
@@ -61,7 +61,7 @@ export default function EditPostPage() {
         <Spinner
           size="lg"
           fill
-          className="min-h-[calc(100vh-3.5rem-4rem)]"
+          className="min-h-[calc(100vh-3.5rem-2rem)] md:min-h-[calc(100vh-3.5rem-3rem)]"
         />
       }
     >

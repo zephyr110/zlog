@@ -122,7 +122,7 @@ export function AppearanceForm({ className }: { className?: string }) {
   }
 
   return (
-    <div className={cn("space-y-5", className)}>
+    <div className={cn("space-y-6", className)}>
       <div className="space-y-2.5">
         <Label>{t("admin.appearanceBaseColor")}</Label>
         <div

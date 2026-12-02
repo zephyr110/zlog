@@ -136,7 +136,7 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
                 <div hidden={panel !== "appearance"} className="h-full">
                   <AppearanceForm className="h-full" />
                 </div>
-                <div hidden={panel !== "account"} className="max-w-sm space-y-5">
+                <div hidden={panel !== "account"} className="max-w-sm space-y-6">
                   <section>
                     <ChangePasswordForm
                       idPrefix="dlg-pw"

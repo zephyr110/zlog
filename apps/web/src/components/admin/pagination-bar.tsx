@@ -79,13 +79,13 @@ export function PaginationBar({
   // the bar reachable if the page itself scrolls. List pages should give
   // the table/grid flex-1 so free space fills the list — not a void
   // between list and bar. Negative margins bleed edge-to-edge within
-  // the admin content column (p-4 md:p-8).
+  // the admin content column (p-4 md:p-6).
   //
   // Mobile must stay a single row — never wrap. The shared Pagination
   // primitive ships `w-full`, which used to stretch the nav and shove
   // the page-size select onto a second line; override with w-auto.
   return (
-    <div className="sticky bottom-0 z-10 shrink-0 !mt-auto -mx-4 -mb-4 md:-mx-8 md:-mb-8 bg-background/85 backdrop-blur px-4 md:px-8 py-2.5">
+    <div className="sticky bottom-0 z-10 shrink-0 !mt-auto -mx-4 -mb-4 md:-mx-6 md:-mb-6 bg-background/85 backdrop-blur px-4 md:px-6 py-2.5">
       <div className="flex items-center justify-between gap-3">
         <p className="min-w-0 truncate text-sm text-muted-foreground">
           <span className="sm:hidden">

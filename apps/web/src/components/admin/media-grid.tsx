@@ -12,7 +12,7 @@ import { formatUtcDateTime } from "@/lib/date"
 
 export function MediaGridSkeleton() {
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-4 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
       {Array.from({ length: 8 }).map((_, i) => (
         <div
           key={i}
@@ -56,7 +56,7 @@ export function MediaGrid({
   // Whole tile is 4:3 (flat) — image + meta share the box so upload
   // and media cards stay the same size. auto-fill ~200px min.
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-4 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
       {/* Upload tile — same 4:3 footprint as media cards */}
       <button
         type="button"

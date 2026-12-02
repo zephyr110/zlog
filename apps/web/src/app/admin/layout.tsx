@@ -163,7 +163,7 @@ export default function AdminLayout({
             area below so header and content share the same edges. */}
         <header
           className={cn(
-            "sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 backdrop-blur px-4 md:px-8",
+            "sticky top-0 z-30 flex h-14 shrink-0 items-center gap-3 border-b bg-background/80 backdrop-blur px-4 md:px-6",
             // While the drawer is open the header is both covered and inert —
             // drop it from layout entirely on mobile so no renderer/capture
             // quirk can stack its trigger above the drawer's logo row.
@@ -197,31 +197,6 @@ export default function AdminLayout({
               )}
             </div>
           )}
-          {/* ⌘K 命令面板触发（面板本体在页面底部挂载，全局监听快捷键）。
-              图标按钮而非输入框样式：媒体页顶栏还挂着页面自己的
-              「搜索文件名…」输入框，两个输入框样式的控件并排会互相混淆
-              （与移动端表现一致）；⌘K 提示收进 tooltip。 */}
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <IconButton
-                  size="sm"
-                  bordered
-                  aria-label={t("admin.commandSearch") as string}
-                  onClick={() => setPaletteOpen(true)}
-                  className="ml-auto rounded-lg border-border bg-background"
-                >
-                  <Search size={14} />
-                </IconButton>
-              }
-            />
-            <TooltipContent>
-              {t("admin.commandSearch") as string}
-              <kbd className="ml-1.5 rounded border border-border bg-muted/60 px-1 font-sans text-[10px] leading-4">
-                ⌘K
-              </kbd>
-            </TooltipContent>
-          </Tooltip>
           {/* 桌面端：阅读/写作切换（Web 构建下渲染为 null） */}
           <DesktopModeSwitch />
           {/* Page primary actions portaled in via <HeaderActions />.
@@ -230,13 +205,43 @@ export default function AdminLayout({
               (12px) short of the content edge it should align with. */}
           <div
             id="admin-header-actions"
-            className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 empty:hidden"
+            className="flex shrink-0 items-center gap-1.5 sm:gap-2 empty:hidden"
           />
+          {/* ⌘K 命令面板触发（面板本体在页面底部挂载，全局监听快捷键）。
+              最后一枚子元素 + ml-auto：搜索按钮永远贴内容右缘，页面
+              actions 排在它左侧。媒体页除外——顶栏已经有自己的文件名
+              搜索框，再放一个搜索图标就是两个搜索并排；⌘K 快捷键仍全局可用。 */}
+          {pathname !== "/admin/media" && (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <IconButton
+                    size="sm"
+                    bordered
+                    aria-label={t("admin.commandSearch") as string}
+                    onClick={() => setPaletteOpen(true)}
+                    className="ml-auto rounded-lg border-border bg-background"
+                  >
+                    <Search size={14} />
+                  </IconButton>
+                }
+              />
+              <TooltipContent>
+                {t("admin.commandSearch") as string}
+                <kbd className="ml-1.5 rounded border border-border bg-muted/60 px-1 font-sans text-[10px] leading-4">
+                  ⌘K
+                </kbd>
+              </TooltipContent>
+            </Tooltip>
+          )}
         </header>
         {/* Content column fills the viewport under the header. List pages
             grow their table/grid (flex-1) and pin PaginationBar to the
-            bottom via the bar's !mt-auto + sticky. */}
-        <div className="flex min-h-[calc(100vh-3.5rem)] flex-col p-4 md:p-8">{children}</div>
+            bottom via the bar's !mt-auto + sticky, so its negative margins
+            must track this wrapper's padding. Admin spacing scale: 24px
+            between page modules, 16px between cards/grid cells, 8px
+            between inline controls. */}
+        <div className="flex min-h-[calc(100vh-3.5rem)] flex-col p-4 md:p-6">{children}</div>
       </div>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
       </div>
