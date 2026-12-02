@@ -8,6 +8,7 @@ import { ConfirmDeleteDialog } from "@/components/admin/confirm-delete-dialog"
 import { MediaLightbox, type MediaFile } from "@/components/admin/media-lightbox"
 import { MediaGrid, MediaGridSkeleton } from "@/components/admin/media-grid"
 import { MediaList, MediaListSkeleton } from "@/components/admin/media-list"
+import { MediaTagFilterBar } from "@/components/admin/media-tag-filter-bar"
 import { Input } from "@/components/ui/input"
 import { useT } from "@/components/layout/trans"
 import { toast } from "sonner"
@@ -58,6 +59,10 @@ export default function AdminMediaPage() {
     updateDateRange,
     clearDateFilter,
     changePageSize,
+    tagFilter,
+    setTagFilter,
+    tagFacets,
+    updateFileTags,
   } = useMediaLibrary()
 
   // Batch progress — null while idle. total includes files rejected in the
@@ -269,6 +274,35 @@ export default function AdminMediaPage() {
     }
   }
 
+  const handleUpdateTags = useCallback(
+    async (file: MediaFile, tags: string[]): Promise<boolean> => {
+      try {
+        const res = await apiFetch(
+          `/api/upload?filename=${encodeURIComponent(file.name)}`,
+          { method: "PATCH", body: JSON.stringify({ tags }) }
+        )
+        if (!res.ok) {
+          toast.error(t("admin.tagSaveFailed"))
+          return false
+        }
+        const data = await res.json()
+        const savedTags: string[] = Array.isArray(data.tags) ? data.tags : tags
+        updateFileTags(file.name, savedTags)
+        setPreviewFile((cur) =>
+          cur && cur.name === file.name ? { ...cur, tags: savedTags } : cur
+        )
+        // Facets and filter membership may have changed; refresh quietly so
+        // the open lightbox isn't dimmed by the refetch overlay.
+        await fetchMedia(page, { silent: true })
+        return true
+      } catch {
+        toast.error(t("admin.networkError"))
+        return false
+      }
+    },
+    [t, updateFileTags, fetchMedia, page]
+  )
+
   function openFileInput() {
     document.getElementById("media-file-input")?.click()
   }
@@ -416,7 +450,7 @@ export default function AdminMediaPage() {
                   <SlidersHorizontal size={14} />
                   {/* Active-filter dot — the controls live behind this
                       popover, so the trigger must advertise engagement. */}
-                  {(searchQuery || dateFrom || dateTo) && (
+                  {(searchQuery || dateFrom || dateTo || tagFilter) && (
                     <span className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-primary ring-2 ring-background" />
                   )}
                 </IconButton>
@@ -464,6 +498,12 @@ export default function AdminMediaPage() {
         </div>
       </HeaderActions>
 
+      <MediaTagFilterBar
+        facets={tagFacets}
+        value={tagFilter}
+        onChange={setTagFilter}
+      />
+
       {/* API failure banner — a failed list fetch used to be swallowed
           into a silently empty library; the banner surfaces it (with a
           dismiss, since a later refetch clears it anyway). */}
@@ -489,7 +529,7 @@ export default function AdminMediaPage() {
           with zero matches gets the no-results card below instead.
           Suppressed while apiError shows: inviting an upload against a
           dead API is contradictory. */}
-      {files.length === 0 && !loading && !apiError && !searchQuery && !dateFrom && !dateTo && (
+      {files.length === 0 && !loading && !apiError && !searchQuery && !dateFrom && !dateTo && !tagFilter && (
         <div
           onDragEnter={handleDrag}
           onDragOver={handleDrag}
@@ -528,9 +568,22 @@ export default function AdminMediaPage() {
         // the fill-and-center empty here for filtered/error empties so
         // the placeholder sits in the middle of the remaining viewport
         // (same pattern as the posts table filter empty).
-        searchQuery || dateFrom || dateTo || apiError ? (
+        searchQuery || dateFrom || dateTo || tagFilter || apiError ? (
           <div className="flex min-h-0 flex-1 flex-col rounded-xl border bg-card">
-            <AdminBlockEmpty className="min-h-0 flex-1" />
+            <AdminBlockEmpty
+              className="min-h-0 flex-1"
+              action={
+                tagFilter ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setTagFilter(null)}
+                  >
+                    {t("admin.clearTagFilter")}
+                  </Button>
+                ) : undefined
+              }
+            />
           </div>
         ) : null
       ) : viewMode === "grid" ? (
@@ -585,6 +638,7 @@ export default function AdminMediaPage() {
         onCopyUrl={copyToClipboard}
         onCopyMarkdown={copyMarkdown}
         onDelete={setDeleteTarget}
+        onUpdateTags={handleUpdateTags}
       />
       <ConfirmDeleteDialog
         open={!!deleteTarget}
