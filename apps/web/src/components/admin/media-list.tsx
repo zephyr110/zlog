@@ -97,9 +97,11 @@ export function MediaList({
               {file.name}
             </TruncateTooltip>
           </button>
-          <span className="hidden shrink-0 sm:block">
-            <MediaTagChips tags={file.tags} />
-          </span>
+          {file.tags.length > 0 && (
+            <span className="hidden shrink-0 sm:block">
+              <MediaTagChips tags={file.tags} />
+            </span>
+          )}
           <span
             className="hidden sm:block w-24 shrink-0 text-xs text-muted-foreground text-right"
             title={file.createdAt}
