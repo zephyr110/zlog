@@ -11,7 +11,7 @@ import { formatUtcDateTime } from "@/lib/date"
 
 export function MediaListSkeleton() {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       {Array.from({ length: 8 }).map((_, i) => (
         <div
           key={i}
@@ -54,7 +54,7 @@ export function MediaList({
   // List view — compact rows with small thumbnails. h-14 matches
   // py-2 + size-10 thumb so the upload row is equal width & height.
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-2">
       {/* Upload row — first position, same footprint as media rows */}
       <button
         type="button"

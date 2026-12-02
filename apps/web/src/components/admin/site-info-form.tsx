@@ -264,7 +264,7 @@ export function SiteInfoForm({
   const previewSrc = siteLogoSrc({ logoUrl: form.logoUrl })
 
   return (
-    <form onSubmit={handleSave} className={cn("space-y-5", className)}>
+    <form onSubmit={handleSave} className={cn("space-y-6", className)}>
       {/* Logo */}
       <div className="space-y-2">
         <Label>{t("admin.siteLogo")}</Label>

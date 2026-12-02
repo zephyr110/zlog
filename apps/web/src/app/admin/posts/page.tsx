@@ -615,9 +615,10 @@ function AdminPostsContent() {
       ) : (
         <>
           {/* Search & Filter */}
-          <div className="flex shrink-0 items-center gap-3 flex-wrap">
-            {/* Status tabs */}
-            <div className="inline-flex rounded-lg border p-0.5 bg-muted/30">
+          <div className="flex shrink-0 items-center gap-2 flex-wrap">
+            {/* Status tabs — outer h-8 with full-height segments so this
+                control matches the topic select and search input beside it. */}
+            <div className="inline-flex h-8 items-center rounded-lg border p-0.5 bg-muted/30">
               {STATUS_FILTERS.map((s) => (
                 <button
                   key={s}
@@ -632,7 +633,7 @@ function AdminPostsContent() {
                         : `/admin/posts?status=${s}`
                     )
                   }}
-                  className={`px-3 py-1 text-xs font-medium rounded-md transition-all pointer-coarse:min-h-8 ${
+                  className={`flex h-full items-center px-3 text-xs font-medium rounded-md transition-all ${
                     statusFilter === s
                       ? "bg-background text-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
@@ -758,7 +759,7 @@ function AdminPostsContent() {
           {/* Mobile cards — below md the 6-column table can't fit, so each
               post becomes a stacked card: title + actions, a meta row
               (status / pin / date), then tags. */}
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto md:hidden">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto md:hidden">
             {paginatedPosts.length === 0 ? (
               <div className="flex min-h-0 flex-1 rounded-xl border bg-card">
                 <AdminBlockEmpty className="min-h-0 flex-1" />
