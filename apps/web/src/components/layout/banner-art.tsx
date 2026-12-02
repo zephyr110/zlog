@@ -1,11 +1,11 @@
 import { cn } from "@/lib/utils"
 import {
-  bannerHue,
   blinkingParticles,
   floatingParticles,
   HeroParticle,
   HeroPixel,
 } from "@/components/blog/hero-particles"
+import { CellSweep } from "@/components/layout/cell-sweep"
 
 /** 首页 hero 与内页 PageHeader 共用的最小高度，避免内页 banner 明显更矮。 */
 export const pageBannerMinClass =
@@ -33,21 +33,12 @@ export function BannerArt({ className }: { className?: string }) {
           WebkitMaskImage: "radial-gradient(ellipse 95% 90% at 50% 0%, black 35%, transparent 80%)",
         }}
       />
-      <div
-        className="banner-grid absolute inset-0 hidden opacity-[0.10] motion-safe:block dark:opacity-[0.16]"
-        style={{
-          backgroundImage: `conic-gradient(from 90deg at 2px 2px, transparent 90deg, oklch(0.6 0.2 ${bannerHue(33)}) 0)`,
-          maskImage: "linear-gradient(90deg, transparent 30%, black 42%, black 58%, transparent 70%)",
-          WebkitMaskImage:
-            "linear-gradient(90deg, transparent 30%, black 42%, black 58%, transparent 70%)",
-          maskSize: "300% 100%",
-          WebkitMaskSize: "300% 100%",
-          maskRepeat: "no-repeat",
-          WebkitMaskRepeat: "no-repeat",
-          animation: "hero-cells-sweep 8s linear infinite",
-        }}
+      {/* Cell sweep — shared recipe, see CellSweep. */}
+      <CellSweep
+        className="opacity-[0.10] dark:opacity-[0.16]"
+        textureClassName="banner-grid"
       />
-      <div className="absolute inset-0 hidden motion-safe:block">
+      <div className="ambient-fx absolute inset-0 hidden motion-safe:block">
         {blinkingParticles.map((p, i) => (
           <HeroPixel key={`blink-${i}`} p={p} />
         ))}
@@ -55,7 +46,7 @@ export function BannerArt({ className }: { className?: string }) {
           <HeroParticle key={`float-${i}`} p={p} className="hero-particle" />
         ))}
       </div>
-      <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-background to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-band to-transparent" />
     </div>
   )
 }

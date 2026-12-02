@@ -7,6 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-band: var(--band);
   /* System UI stacks — SF / PingFang on Apple, Segoe on Windows, etc.
      Avoids shipping a webfont and the previous circular --font-sans bug. */
   --font-sans:
@@ -78,6 +79,9 @@
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.556 0 0);
+  /* Band surface for banners and the footer — half-strength muted over
+     the page background, softer than a solid --muted panel. */
+  --band: color-mix(in oklab, var(--muted) 50%, var(--background));
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
@@ -272,6 +276,12 @@
   .code-block [data-highlighted-line]::before {
     color: #71717a;
   }
+  /* 块级公式（$$）比正文列宽时在公式内部横向滚动，而不是撑破版面。 */
+  .prose .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.25em 0;
+  }
 }
 /* Banner grid: percentage cells end on a whole cell on both axes at any
    viewport; the per-breakpoint counts keep cells near 56px. */
@@ -314,9 +324,14 @@
   52% { opacity: 0; }
   100% { opacity: 0; }
 }
+/* Cell sweep — a soft-edged window slides over a cell texture that
+   counter-translates to stay pinned to the page grid (the texture runs
+   these keyframes with animation-direction: reverse). transform-only;
+   the old mask-position recipe re-rasterised this full-bleed layer every
+   frame, which is what choked low-end machines. */
 @keyframes hero-cells-sweep {
-  from { mask-position: 100% 0; -webkit-mask-position: 100% 0; }
-  to { mask-position: 0% 0; -webkit-mask-position: 0% 0; }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
 }
 /* ── Page-header artwork ── */
 @keyframes decor-orbit {
@@ -348,23 +363,25 @@
   50% { opacity: 0.6; }
 }
 @media (prefers-reduced-motion: reduce) {
+  /* Hide ambient layers here (not via the low-power script) so the
+     preference takes effect live if it changes mid-session. */
+  .ambient-fx { display: none !important; }
   .hero-particle, .hero-pixel { animation: none !important; }
   /* Login page: drop the error shake — the toast already reports the
      failure. */
   .animate-login-shake { animation: none !important; }
-  /* Admin map pins fall back to the static 15% halo. */
-  .map-pin-halo { animation: none !important; }
 }
-/* ── Admin traffic map — pin halo breathing ── */
-@keyframes pin-breathe {
-  0%, 100% { opacity: 0.28; transform: scale(1); }
-  50% { opacity: 0.08; transform: scale(1.45); }
-}
-.map-pin-halo {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: pin-breathe 2.6s ease-in-out infinite;
-}
+/* Low-power devices — flagged by the inline script in the root layout
+   (≤4 logical cores or ≤4 GB RAM; reduced motion is handled by the media
+   query above). Ambient decoration is the largest continuous compositing
+   cost and carries no function, so it goes away entirely; loading
+   spinners and state feedback stay. The attribute selector catches the
+   decorative motion-safe:animate-[…] one-offs in page-header-decor
+   without tagging each element; the hero badge's ping is listed
+   explicitly because it has no motion-safe: class. */
+html[data-low-power] .ambient-fx { display: none !important; }
+html[data-low-power] [class*="motion-safe:animate-"],
+html[data-low-power] .animate-ping { animation: none !important; }
 /* ── Admin login ambient effects ──
    Lives here (not in a page <style jsx> block) so the keyframes ship in
    the CSS chunk and apply before hydration; hero-rise etc. set the

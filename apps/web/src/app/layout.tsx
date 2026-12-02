@@ -16,6 +16,7 @@ import { defaultLocale } from "@/lib/i18n"
 import { getAllTags } from "@zlog/database"
 import { unstable_cache } from "next/cache"
 import { categoryKeys } from "@/lib/categories"
+import "katex/dist/katex.min.css"
 import "./globals.css"
 import "./theme-colors.generated.css"
 
@@ -128,6 +129,17 @@ export default async function RootLayout({
         className="min-h-full flex flex-col"
         suppressHydrationWarning
       >
+        {/* Low-power flag (≤4 logical cores or ≤4 GB RAM) set before
+            first paint so ambient CSS — see globals.css
+            html[data-low-power] rules — opts out without a flash. Same
+            pre-hydration pattern next-themes uses. Reduced motion is left
+            to the CSS media query so it stays live if the user changes
+            the preference mid-session. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var c=navigator.hardwareConcurrency||8,m=navigator.deviceMemory||8;if(c<=4||m<=4)document.documentElement.dataset.lowPower="1"}catch(e){}})()`,
+          }}
+        />
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

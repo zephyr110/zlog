@@ -26,6 +26,10 @@ import {
 } from "@zlog/database"
 
 const CACHE_TTL_MS = 10 * 60 * 1000
+
+/** Countries go past the top-10 panels up to the endpoint's max of 100;
+ *  anything beyond is folded into "Others" and dropped. */
+const COUNTRY_FETCH_LIMIT = "100"
 const VISITS_COUNT = "https://api.vercel.com/v1/query/web-analytics/visits/count"
 const VISITS_AGG =
   "https://api.vercel.com/v1/query/web-analytics/visits/aggregate"
@@ -175,7 +179,8 @@ type VercelDimensions = {
 async function fetchVercelDimensions(
   since: string,
   until: string,
-  limit: string
+  limit: string,
+  countryLimit: string
 ): Promise<VercelDimensions> {
   const [
     totalsRes,
@@ -227,7 +232,7 @@ async function fetchVercelDimensions(
       since,
       until,
       by: "country",
-      limit,
+      limit: countryLimit,
     }),
   ])
 
@@ -378,7 +383,14 @@ export async function ensureVercelArchives(): Promise<number> {
   for (const c of candidates) {
     const w = dayWindow(c.start)
     const u = dayWindow(c.end)
-    const d = await fetchVercelDimensions(w.since, u.until, "25")
+    // COUNTRY_FETCH_LIMIT: fetch every country so a wider range always
+    // contains the narrower ones (#60).
+    const d = await fetchVercelDimensions(
+      w.since,
+      u.until,
+      "25",
+      COUNTRY_FETCH_LIMIT
+    )
     await upsertMonthlyAnalytics("vercel", c.month, dimensionsToRows(d))
     done++
   }
@@ -419,7 +431,12 @@ export async function fetchVercelAnalyticsReport(
   const now = todayKey()
   const start =
     range === "today" ? now : range === "7d" ? minusDays(now, 6) : minusDays(now, 29)
-  const d = await fetchVercelDimensions(since, until, "10")
+  const d = await fetchVercelDimensions(
+    since,
+    until,
+    "10",
+    COUNTRY_FETCH_LIMIT
+  )
   const report = liveToReport(
     d,
     range,
@@ -474,7 +491,12 @@ async function fetchVercelMergedReport(
         : effective.start
     const w = dayWindow(liveStart)
     const u = dayWindow(effective.end)
-    const d = await fetchVercelDimensions(w.since, u.until, "10")
+    const d = await fetchVercelDimensions(
+      w.since,
+      u.until,
+      "10",
+      COUNTRY_FETCH_LIMIT
+    )
     live = liveToReport(d, range, effective, availableFrom, missingMonths)
   }
 

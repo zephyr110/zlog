@@ -192,6 +192,8 @@ function CompositionDonut({
               cursor={false}
               content={<ChartTooltipContent hideLabel />}
             />
+            {/* No mount sweep — react-smooth animates it in JS, which janks
+                low-end machines for no informational gain. */}
             <Pie
               data={data}
               dataKey="users"
@@ -200,6 +202,7 @@ function CompositionDonut({
               outerRadius="85%"
               stroke="var(--color-card)"
               strokeWidth={4}
+              isAnimationActive={false}
             >
               <Label
                 content={({ viewBox }) => {
@@ -423,7 +426,12 @@ function ShareHBarChart({
           cursor={{ fill: "var(--muted)", opacity: 0.4 }}
           content={<ChartTooltipContent indicator="dot" />}
         />
-        <Bar dataKey="users" radius={[0, 4, 4, 0]} maxBarSize={18}>
+        <Bar
+          dataKey="users"
+          radius={[0, 4, 4, 0]}
+          maxBarSize={18}
+          isAnimationActive={false}
+        >
           {data.map((d) => (
             <Cell key={d.key} fill={d.fill} />
           ))}

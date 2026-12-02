@@ -17,12 +17,12 @@ import { setToken } from "@/lib/api-client"
 import { Eye, EyeOff, ArrowLeft } from "lucide-react"
 import { Spinner } from "@/components/ui/spinner"
 import {
-  bannerHue,
   HeroParticle,
   HeroPixel,
   loginBlinkingParticles,
   loginFloatingParticles,
 } from "@/components/blog/hero-particles"
+import { CellSweep } from "@/components/layout/cell-sweep"
 import { cn } from "@/lib/utils"
 
 type LoginMode = "login" | "reset"
@@ -46,12 +46,17 @@ const LOGIN_SUBMIT_CLASSES =
    50px cells. X phase puts a line on the card's left edge (450px = 9
    cells, so the right edge too). Y phase centres the tiles and backs off
    half the card height, putting a line on the card's top edge; the card
-   is centred and both heights (350/500) are whole cells, so the bottom
-   edge lands on a line as well. Percentages in background-position
-   resolve against (container − tile), hence the +25px half-cell
-   correction; without it every line sits 25px off the card.
-   LoginCellsSweep uses the same size + phase so the sweep tracks these
-   cells instead of drifting across a second, misaligned grid. */
+   is centred and both heights (300/500) are whole cells, so the bottom
+   edge lands on a line as well. LoginCellsSweep shares the same size +
+   phase via the constants below so the sweep tracks these cells instead
+   of drifting across a second, misaligned grid. */
+const GRID_CELL_SIZE = "50px 50px"
+/* Percentages in background-position resolve against (container − tile),
+   hence the +25px half-cell correction; without it every line sits 25px
+   off the card. */
+const GRID_CELL_POSITION =
+  "calc(50% + 25px - (var(--card-w) / 2)) calc(50% + 25px - (var(--card-h) / 2))"
+
 function LoginGridLayer() {
   return (
     <div
@@ -62,10 +67,8 @@ function LoginGridLayer() {
           linear-gradient(to right, color-mix(in oklab, var(--color-foreground) 9%, transparent) 1px, transparent 1px),
           linear-gradient(to bottom, color-mix(in oklab, var(--color-foreground) 9%, transparent) 1px, transparent 1px)
         `,
-        backgroundSize: "50px 50px",
-        // Tile origin at the card's left edge → lines frame the form.
-        backgroundPosition:
-          "calc(50% + 25px - (var(--card-w) / 2)) calc(50% + 25px - (var(--card-h) / 2))",
+        backgroundSize: GRID_CELL_SIZE,
+        backgroundPosition: GRID_CELL_POSITION,
         maskImage:
           "radial-gradient(ellipse 70% 60% at 50% 50%, black 20%, transparent 72%)",
         WebkitMaskImage:
@@ -75,27 +78,15 @@ function LoginGridLayer() {
   )
 }
 
-/* ── Layer: sweeping cell highlight (reuses global hero-cells-sweep).
-   Same 50px size + card-edge phase as LoginGridLayer. ── */
+/* ── Layer: sweeping cell highlight. The shared CellSweep recipe runs
+   over the same 50px grid as LoginGridLayer (see the constants above). ── */
 function LoginCellsSweep() {
   return (
-    <div
-      aria-hidden
-      className="pointer-events-none absolute inset-0 motion-safe:block hidden opacity-[0.08] dark:opacity-[0.14]"
-      style={{
-        backgroundImage: `conic-gradient(from 90deg at 2px 2px, transparent 90deg, oklch(0.6 0.2 ${bannerHue(33)}) 0)`,
-        backgroundSize: "50px 50px",
-        backgroundPosition:
-          "calc(50% + 25px - (var(--card-w) / 2)) calc(50% + 25px - (var(--card-h) / 2))",
-        maskImage:
-          "linear-gradient(90deg, transparent 30%, black 42%, black 58%, transparent 70%)",
-        WebkitMaskImage:
-          "linear-gradient(90deg, transparent 30%, black 42%, black 58%, transparent 70%)",
-        maskSize: "300% 100%",
-        WebkitMaskSize: "300% 100%",
-        maskRepeat: "no-repeat",
-        WebkitMaskRepeat: "no-repeat",
-        animation: "hero-cells-sweep 8s linear infinite",
+    <CellSweep
+      className="opacity-[0.08] dark:opacity-[0.14]"
+      textureStyle={{
+        backgroundSize: GRID_CELL_SIZE,
+        backgroundPosition: GRID_CELL_POSITION,
       }}
     />
   )
@@ -193,7 +184,7 @@ export default function AdminLoginPage() {
     <div
       className={cn(
         "relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-12 [--card-w:450px]",
-        mode === "login" ? "[--card-h:350px]" : "[--card-h:500px]"
+        mode === "login" ? "[--card-h:300px]" : "[--card-h:500px]"
       )}
     >
       {/* Top glow — a FLAT ellipse sliced along its horizontal axis, the
@@ -231,7 +222,7 @@ export default function AdminLoginPage() {
           reusing the shared seeded sets and global keyframes */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 motion-safe:block hidden"
+        className="ambient-fx pointer-events-none absolute inset-0 motion-safe:block hidden"
       >
         {loginBlinkingParticles.map((p, i) => (
           <HeroPixel key={i} p={p} />
@@ -281,22 +272,20 @@ export default function AdminLoginPage() {
         <Card
           className={cn(
             "w-full gap-0 py-0 ring-foreground/10 shadow-xl shadow-foreground/[0.04] dark:shadow-black/30 animate-in fade-in slide-in-from-bottom-3 duration-500 fill-mode-both [animation-delay:80ms]",
-            // Whole grid cells (350/500) so both edges land on lines. Only
-            // pinned where the brand above still fits; short viewports keep
-            // the natural height and give up edge alignment instead of
-            // clipping.
-            "[@media(min-height:760px)]:h-[var(--card-h)]"
+            // Whole grid cells (300/500) so both edges land on lines. Only
+            // pinned at sm+ where the 450px card still spans whole cells —
+            // narrower screens shrink the card width off the grid anyway, so
+            // pinning there would only add dead space. Also unpinned where
+            // the brand above no longer fits. min-h, not h: a larger
+            // browser font grows the card instead of clipping the footer
+            // behind the Card's overflow-hidden.
+            "sm:[@media(min-height:760px)]:min-h-[var(--card-h)]"
           )}
         >
-          <CardContent
-            className={cn(
-              "flex h-full flex-col justify-center",
-              mode === "login" ? "p-7" : "p-6 sm:p-7"
-            )}
-          >
+          <CardContent className="flex flex-1 flex-col justify-center p-6">
             {mode === "login" ? (
               <form onSubmit={handleSubmit} className="flex flex-1 flex-col">
-                <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-4">
                   <div className="flex flex-col gap-1.5">
                     <Label htmlFor="username">{t("admin.username")}</Label>
                     <Input
@@ -341,7 +330,7 @@ export default function AdminLoginPage() {
 
                 <Button
                   type="submit"
-                  className={cn(LOGIN_SUBMIT_CLASSES, "mt-6")}
+                  className={cn(LOGIN_SUBMIT_CLASSES, "mt-5")}
                   disabled={loading}
                 >
                   {loading ? (
@@ -354,10 +343,10 @@ export default function AdminLoginPage() {
                   )}
                 </Button>
 
-                {/* Secondary links sit at the card's bottom edge; the
-                    pt-2 keeps their old 8px gap when the viewport is too
-                    short to pin the card height. */}
-                <div className="mt-auto flex flex-col gap-2 pt-2">
+                {/* pt is the minimum gap above the link when the card is
+                    unpinned; when pinned, mt-auto's slack shrinks by the
+                    same amount, so the link stays on the bottom edge. */}
+                <div className="mt-auto flex justify-center pt-4">
                   <button
                     type="button"
                     onClick={() => {
@@ -370,19 +359,12 @@ export default function AdminLoginPage() {
                   >
                     {t("admin.forgotPassword")}
                   </button>
-                  <Link
-                    href="/"
-                    className="inline-flex h-8 items-center justify-center gap-1.5 self-center text-xs text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    <ArrowLeft size={13} />
-                    {t("admin.backToSite")}
-                  </Link>
                 </div>
               </form>
             ) : (
               <form onSubmit={handleResetSubmit} className="flex flex-1 flex-col">
-                <div className="flex flex-col gap-3 sm:gap-4">
-                  <div className="flex flex-col gap-1.5">
+                <div className="flex flex-col gap-3 sm:gap-5">
+                  <div className="flex flex-col gap-2">
                     <Label htmlFor="reset-username">{t("admin.username")}</Label>
                     <Input
                       ref={usernameRef}
@@ -396,7 +378,7 @@ export default function AdminLoginPage() {
                     />
                   </div>
 
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-2">
                     <Label htmlFor="recovery-key">{t("admin.recoveryKey")}</Label>
                     <Input
                       id="recovery-key"
@@ -412,7 +394,7 @@ export default function AdminLoginPage() {
                     />
                   </div>
 
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-2">
                     <Label htmlFor="reset-new-pw">{t("admin.newPassword")}</Label>
                     <Input
                       id="reset-new-pw"
@@ -427,7 +409,7 @@ export default function AdminLoginPage() {
                     />
                   </div>
 
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-2">
                     <Label htmlFor="reset-confirm-pw">{t("admin.confirmPassword")}</Label>
                     <Input
                       id="reset-confirm-pw"
@@ -445,7 +427,7 @@ export default function AdminLoginPage() {
 
                 <Button
                   type="submit"
-                  className={cn(LOGIN_SUBMIT_CLASSES, "mt-5")}
+                  className={cn(LOGIN_SUBMIT_CLASSES, "mt-7")}
                   disabled={loading}
                 >
                   {loading ? (
@@ -458,7 +440,9 @@ export default function AdminLoginPage() {
                   )}
                 </Button>
 
-                <div className="mt-auto flex flex-col gap-2 pt-2">
+                {/* Pinned: pb balances mt-auto's slack to 32 above / 32
+                    below the link; unpinned: pt is the minimum gap above. */}
+                <div className="mt-auto flex justify-center pt-6 pb-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -475,18 +459,24 @@ export default function AdminLoginPage() {
                   >
                     {t("admin.backToLogin")}
                   </button>
-                  <Link
-                    href="/"
-                    className="inline-flex h-8 items-center justify-center gap-1.5 self-center text-xs text-muted-foreground transition-colors hover:text-foreground"
-                  >
-                    <ArrowLeft size={13} />
-                    {t("admin.backToSite")}
-                  </Link>
                 </div>
               </form>
             )}
           </CardContent>
         </Card>
+        </div>
+
+        {/* Back to site — outside the card, centred under it. Absolute so
+            the card stays the only in-flow child and its centre keeps the
+            four-edge alignment with the 50px grid. */}
+        <div className="absolute inset-x-0 top-full mt-8 flex justify-center animate-in fade-in duration-500 fill-mode-both [animation-delay:160ms]">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ArrowLeft size={14} />
+            {t("admin.backToSite")}
+          </Link>
         </div>
       </div>
 
