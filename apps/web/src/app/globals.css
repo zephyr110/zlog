@@ -325,16 +325,13 @@
   100% { opacity: 0; }
 }
 /* Cell sweep — a soft-edged window slides over a cell texture that
-   counter-translates to stay pinned to the page grid. Both layers animate
-   transform only; the old mask-position recipe re-rasterised this
-   full-bleed layer every frame, which is what choked low-end machines. */
+   counter-translates to stay pinned to the page grid (the texture runs
+   these keyframes with animation-direction: reverse). transform-only;
+   the old mask-position recipe re-rasterised this full-bleed layer every
+   frame, which is what choked low-end machines. */
 @keyframes hero-cells-sweep {
   from { transform: translateX(-100%); }
   to { transform: translateX(100%); }
-}
-@keyframes hero-cells-sweep-counter {
-  from { transform: translateX(100%); }
-  to { transform: translateX(-100%); }
 }
 /* ── Page-header artwork ── */
 @keyframes decor-orbit {
@@ -366,19 +363,25 @@
   50% { opacity: 0.6; }
 }
 @media (prefers-reduced-motion: reduce) {
+  /* Hide ambient layers here (not via the low-power script) so the
+     preference takes effect live if it changes mid-session. */
+  .ambient-fx { display: none !important; }
   .hero-particle, .hero-pixel { animation: none !important; }
   /* Login page: drop the error shake — the toast already reports the
      failure. */
   .animate-login-shake { animation: none !important; }
 }
 /* Low-power devices — flagged by the inline script in the root layout
-   (≤4 logical cores or ≤4 GB RAM). Ambient decoration is the largest
-   continuous compositing cost and carries no function, so it goes away
-   entirely; loading spinners and state feedback stay. The attribute
-   selector catches the decorative motion-safe:animate-[…] one-offs in
-   page-header-decor without tagging each element. */
+   (≤4 logical cores or ≤4 GB RAM; reduced motion is handled by the media
+   query above). Ambient decoration is the largest continuous compositing
+   cost and carries no function, so it goes away entirely; loading
+   spinners and state feedback stay. The attribute selector catches the
+   decorative motion-safe:animate-[…] one-offs in page-header-decor
+   without tagging each element; the hero badge's ping is listed
+   explicitly because it has no motion-safe: class. */
 html[data-low-power] .ambient-fx { display: none !important; }
-html[data-low-power] [class*="motion-safe:animate-"] { animation: none !important; }
+html[data-low-power] [class*="motion-safe:animate-"],
+html[data-low-power] .animate-ping { animation: none !important; }
 /* ── Admin login ambient effects ──
    Lives here (not in a page <style jsx> block) so the keyframes ship in
    the CSS chunk and apply before hydration; hero-rise etc. set the

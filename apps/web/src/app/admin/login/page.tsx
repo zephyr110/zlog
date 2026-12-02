@@ -17,12 +17,12 @@ import { setToken } from "@/lib/api-client"
 import { Eye, EyeOff, ArrowLeft } from "lucide-react"
 import { Spinner } from "@/components/ui/spinner"
 import {
-  bannerHue,
   HeroParticle,
   HeroPixel,
   loginBlinkingParticles,
   loginFloatingParticles,
 } from "@/components/blog/hero-particles"
+import { CellSweep } from "@/components/layout/cell-sweep"
 import { cn } from "@/lib/utils"
 
 type LoginMode = "login" | "reset"
@@ -47,11 +47,16 @@ const LOGIN_SUBMIT_CLASSES =
    cells, so the right edge too). Y phase centres the tiles and backs off
    half the card height, putting a line on the card's top edge; the card
    is centred and both heights (300/500) are whole cells, so the bottom
-   edge lands on a line as well. Percentages in background-position
-   resolve against (container − tile), hence the +25px half-cell
-   correction; without it every line sits 25px off the card.
-   LoginCellsSweep uses the same size + phase so the sweep tracks these
-   cells instead of drifting across a second, misaligned grid. */
+   edge lands on a line as well. LoginCellsSweep shares the same size +
+   phase via the constants below so the sweep tracks these cells instead
+   of drifting across a second, misaligned grid. */
+const GRID_CELL_SIZE = "50px 50px"
+/* Percentages in background-position resolve against (container − tile),
+   hence the +25px half-cell correction; without it every line sits 25px
+   off the card. */
+const GRID_CELL_POSITION =
+  "calc(50% + 25px - (var(--card-w) / 2)) calc(50% + 25px - (var(--card-h) / 2))"
+
 function LoginGridLayer() {
   return (
     <div
@@ -62,10 +67,8 @@ function LoginGridLayer() {
           linear-gradient(to right, color-mix(in oklab, var(--color-foreground) 9%, transparent) 1px, transparent 1px),
           linear-gradient(to bottom, color-mix(in oklab, var(--color-foreground) 9%, transparent) 1px, transparent 1px)
         `,
-        backgroundSize: "50px 50px",
-        // Tile origin at the card's left edge → lines frame the form.
-        backgroundPosition:
-          "calc(50% + 25px - (var(--card-w) / 2)) calc(50% + 25px - (var(--card-h) / 2))",
+        backgroundSize: GRID_CELL_SIZE,
+        backgroundPosition: GRID_CELL_POSITION,
         maskImage:
           "radial-gradient(ellipse 70% 60% at 50% 50%, black 20%, transparent 72%)",
         WebkitMaskImage:
@@ -75,39 +78,17 @@ function LoginGridLayer() {
   )
 }
 
-/* ── Layer: sweeping cell highlight (reuses global hero-cells-sweep).
-   Same 50px size + card-edge phase as LoginGridLayer. A static-masked
-   window slides over a texture that counter-translates to stay pinned to
-   the page grid — transform-only, so it composites instead of forcing a
-   repaint of the full-screen masked layer each frame. ── */
+/* ── Layer: sweeping cell highlight. The shared CellSweep recipe runs
+   over the same 50px grid as LoginGridLayer (see the constants above). ── */
 function LoginCellsSweep() {
   return (
-    <div
-      aria-hidden
-      className="ambient-fx pointer-events-none absolute inset-0 motion-safe:block hidden overflow-hidden opacity-[0.08] dark:opacity-[0.14]"
-    >
-      <div
-        className="absolute inset-y-0 left-0 w-full"
-        style={{
-          maskImage:
-            "linear-gradient(90deg, transparent 0%, black 25%, black 75%, transparent 100%)",
-          WebkitMaskImage:
-            "linear-gradient(90deg, transparent 0%, black 25%, black 75%, transparent 100%)",
-          animation: "hero-cells-sweep 8s linear infinite",
-        }}
-      >
-        <div
-          className="absolute inset-y-0 left-0 w-full"
-          style={{
-            backgroundImage: `conic-gradient(from 90deg at 2px 2px, transparent 90deg, oklch(0.6 0.2 ${bannerHue(33)}) 0)`,
-            backgroundSize: "50px 50px",
-            backgroundPosition:
-              "calc(50% + 25px - (var(--card-w) / 2)) calc(50% + 25px - (var(--card-h) / 2))",
-            animation: "hero-cells-sweep-counter 8s linear infinite",
-          }}
-        />
-      </div>
-    </div>
+    <CellSweep
+      className="opacity-[0.08] dark:opacity-[0.14]"
+      textureStyle={{
+        backgroundSize: GRID_CELL_SIZE,
+        backgroundPosition: GRID_CELL_POSITION,
+      }}
+    />
   )
 }
 
@@ -295,11 +276,13 @@ export default function AdminLoginPage() {
             // pinned at sm+ where the 450px card still spans whole cells —
             // narrower screens shrink the card width off the grid anyway, so
             // pinning there would only add dead space. Also unpinned where
-            // the brand above no longer fits.
-            "sm:[@media(min-height:760px)]:h-[var(--card-h)]"
+            // the brand above no longer fits. min-h, not h: a larger
+            // browser font grows the card instead of clipping the footer
+            // behind the Card's overflow-hidden.
+            "sm:[@media(min-height:760px)]:min-h-[var(--card-h)]"
           )}
         >
-          <CardContent className="flex h-full flex-col justify-center p-6">
+          <CardContent className="flex flex-1 flex-col justify-center p-6">
             {mode === "login" ? (
               <form onSubmit={handleSubmit} className="flex flex-1 flex-col">
                 <div className="flex flex-col gap-4">

@@ -129,13 +129,15 @@ export default async function RootLayout({
         className="min-h-full flex flex-col"
         suppressHydrationWarning
       >
-        {/* Low-power flag (≤4 logical cores, ≤4 GB RAM, or reduced motion)
-            set before first paint so ambient CSS — see globals.css
+        {/* Low-power flag (≤4 logical cores or ≤4 GB RAM) set before
+            first paint so ambient CSS — see globals.css
             html[data-low-power] rules — opts out without a flash. Same
-            pre-hydration pattern next-themes uses. */}
+            pre-hydration pattern next-themes uses. Reduced motion is left
+            to the CSS media query so it stays live if the user changes
+            the preference mid-session. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var c=navigator.hardwareConcurrency||8,m=navigator.deviceMemory||8;if(matchMedia("(prefers-reduced-motion: reduce)").matches||c<=4||m<=4)document.documentElement.dataset.lowPower="1"}catch(e){}})()`,
+            __html: `(function(){try{var c=navigator.hardwareConcurrency||8,m=navigator.deviceMemory||8;if(c<=4||m<=4)document.documentElement.dataset.lowPower="1"}catch(e){}})()`,
           }}
         />
         <ThemeProvider
