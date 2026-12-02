@@ -16,11 +16,16 @@ import {
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 import { Spinner } from "@/components/ui/spinner"
+import { Input } from "@/components/ui/input"
 import { apiFetch } from "@/lib/api-client"
 import { useT } from "@/components/layout/trans"
 import { toast } from "sonner"
-import { ImageIcon, Upload } from "lucide-react"
+import { ImageIcon, Search, Upload } from "lucide-react"
 import type { MediaFile } from "@/components/admin/media-lightbox"
+import { useDebouncedValue } from "@/hooks/use-debounced-value"
+import { useStaleRequest } from "@/hooks/use-stale-request"
+import { MediaTagFilterBar } from "@/components/admin/media-tag-filter-bar"
+import type { MediaTagFacet } from "@/hooks/use-media-library"
 import {
   UPLOAD_ACCEPT,
   uploadImageFile,
@@ -48,6 +53,15 @@ export function MediaPickerDialog({
   const [tab, setTab] = useState<"library" | "upload">("library")
   const [files, setFiles] = useState<MediaFile[]>([])
   const [loading, setLoading] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [page, setPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
+  const [tagFacets, setTagFacets] = useState<MediaTagFacet[]>([])
+  const [searchInput, setSearchInput] = useState("")
+  const [tag, setTag] = useState<string | null>(null)
+  const debouncedSearch = useDebouncedValue(searchInput, 400)
+  const q = debouncedSearch.trim()
+  const { begin, isCurrent } = useStaleRequest()
   const [uploading, setUploading] = useState(false)
   const [dragActive, setDragActive] = useState(false)
   const [pendingFile, setPendingFile] = useState<{
@@ -62,33 +76,54 @@ export function MediaPickerDialog({
     openRef.current = open
   }, [open])
 
+  // Fresh dialog → library tab, first page, no search/tag filters.
   useEffect(() => {
     if (!open) return
-    // Fresh dialog → library tab, no stale preview.
     setTab("library") // eslint-disable-line react-hooks/set-state-in-effect -- one-time reset when the dialog opens
     setPendingFile(null)
-    let cancelled = false
+    setSearchInput("")
+    setTag(null)
+    setFiles([])
+    setPage(1)
+    setTotalPages(1)
+  }, [open])
 
-    async function load() {
-      setLoading(true)
+  const loadPage = useCallback(
+    async (targetPage: number, append: boolean) => {
+      const seq = begin()
+      if (append) setLoadingMore(true)
+      else setLoading(true)
       try {
-        const res = await apiFetch("/api/upload")
-        if (res.ok && !cancelled) {
-          const data = await res.json()
-          setFiles(data.images || [])
-        }
+        const params = new URLSearchParams({
+          page: String(targetPage),
+          pageSize: "24",
+        })
+        if (q) params.set("q", q)
+        if (tag) params.set("tag", tag)
+        const res = await apiFetch(`/api/upload?${params}`)
+        if (!res.ok || !isCurrent(seq)) return
+        const data = await res.json()
+        const incoming: MediaFile[] = data.images || []
+        setFiles((prev) => (append ? [...prev, ...incoming] : incoming))
+        setPage(targetPage)
+        setTotalPages(data.totalPages ?? 1)
+        setTagFacets(Array.isArray(data.tagFacets) ? data.tagFacets : [])
       } catch {
         // silent
       } finally {
-        if (!cancelled) setLoading(false)
+        if (isCurrent(seq)) {
+          setLoading(false)
+          setLoadingMore(false)
+        }
       }
-    }
+    },
+    [q, tag, begin, isCurrent]
+  )
 
-    load()
-    return () => {
-      cancelled = true
-    }
-  }, [open])
+  useEffect(() => {
+    if (!open) return
+    loadPage(1, false) // eslint-disable-line react-hooks/set-state-in-effect -- initial page load on open
+  }, [open, loadPage])
 
   const uploadLocal = useCallback(
     async (file: File) => {
@@ -218,6 +253,29 @@ export function MediaPickerDialog({
           </button>
         </div>
 
+        {tab === "library" && (
+          <div className="flex flex-col gap-2">
+            <div className="relative">
+              <Search
+                size={14}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+              />
+              <Input
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder={t("admin.searchMedia")}
+                aria-label={t("admin.searchMedia")}
+                className="h-8 w-full pl-8 text-xs"
+              />
+            </div>
+            <MediaTagFilterBar
+              facets={tagFacets}
+              value={tag}
+              onChange={setTag}
+            />
+          </div>
+        )}
+
         {tab === "upload" ? (
           <div className="space-y-3">
             <input
@@ -281,7 +339,7 @@ export function MediaPickerDialog({
               JPG / PNG / GIF / WebP / SVG · {t("admin.fileTooLarge")}
             </p>
           </div>
-        ) : loading ? (
+        ) : loading && files.length === 0 ? (
           <Spinner size="md" fill className="min-h-64" />
         ) : files.length === 0 ? (
           <div className="flex min-h-64 flex-col items-center justify-center gap-3 px-6 text-center">
@@ -302,40 +360,58 @@ export function MediaPickerDialog({
             </a>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {files.map((file) => (
-              <Tooltip key={file.url}>
-                <TooltipTrigger
-                  render={
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSelect(file.url)
-                        onOpenChange(false)
-                      }}
-                      className="group relative aspect-video w-full rounded-lg border overflow-hidden bg-muted hover:border-primary/40 hover:shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={file.url}
-                  alt={file.name}
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  loading="lazy"
-                  onError={(e) => {
-                    ;(e.target as HTMLImageElement).style.display = "none"
-                  }}
-                />
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 pt-6 pb-1 text-left">
-                  <span className="block text-[11px] text-white truncate">
-                    {file.name}
+          <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {files.map((file) => (
+                <Tooltip key={file.url}>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSelect(file.url)
+                          onOpenChange(false)
+                        }}
+                        className="group relative aspect-video w-full rounded-lg border overflow-hidden bg-muted hover:border-primary/40 hover:shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={file.url}
+                    alt={file.name}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    loading="lazy"
+                    onError={(e) => {
+                      ;(e.target as HTMLImageElement).style.display = "none"
+                    }}
+                  />
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2 pt-6 pb-1 text-left">
+                    <span className="block text-[11px] text-white truncate">
+                      {file.name}
+                    </span>
                   </span>
-                </span>
-                  </button>
-                  }
-                />
-                <TooltipContent>{file.name}</TooltipContent>
-              </Tooltip>
-            ))}
+                    </button>
+                    }
+                  />
+                  <TooltipContent>{file.name}</TooltipContent>
+                </Tooltip>
+              ))}
+            </div>
+            {page < totalPages && (
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  disabled={loadingMore}
+                  onClick={() => void loadPage(page + 1, true)}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "gap-1.5"
+                  )}
+                >
+                  {loadingMore && <Spinner size="sm" />}
+                  {t("admin.loadMore")}
+                </button>
+              </div>
+            )}
           </div>
         )}
 

@@ -3,6 +3,7 @@
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { MediaRowActions } from "@/components/admin/media-row-actions"
+import { MediaTagChips } from "@/components/admin/media-tag-chips"
 import type { MediaFile } from "@/components/admin/media-lightbox"
 import { TruncateTooltip } from "@/components/ui/truncate-tooltip"
 import { useT } from "@/components/layout/trans"
@@ -121,6 +122,7 @@ export function MediaGrid({
             <TruncateTooltip className="block text-xs font-medium">
               {file.name}
             </TruncateTooltip>
+            <MediaTagChips tags={file.tags} />
             <div className="flex items-center gap-1">
               <p className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
                 {file.createdAt ? (

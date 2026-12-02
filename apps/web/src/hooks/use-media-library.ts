@@ -7,6 +7,12 @@ import type { MediaFile } from "@/components/admin/media-lightbox"
 import { useStaleRequest } from "@/hooks/use-stale-request"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 
+/** Tag frequency across the whole library — powers the filter chips. */
+export interface MediaTagFacet {
+  tag: string
+  count: number
+}
+
 /**
  * Fetch / pagination / filter / search state for the admin media library.
  * Upload and delete stay in the page orchestrator.
@@ -35,6 +41,8 @@ export function useMediaLibrary() {
     setPrevSearchQuery(searchQuery)
     setPage(1)
   }
+  const [tagFilter, setTagFilterState] = useState<string | null>(null)
+  const [tagFacets, setTagFacets] = useState<MediaTagFacet[]>([])
   // API unreachable (static deployment, server error, network) — was
   // previously swallowed silently, leaving an empty library with no
   // explanation and a dead-feeling upload button. Boolean so the fetch
@@ -44,13 +52,15 @@ export function useMediaLibrary() {
   // Stale-response guard: rapid page changes only let the newest fetch win.
   const { begin, isCurrent } = useStaleRequest()
   // Refetch indicator (page/filter changes) — distinct from `loading`,
-  // which only covers the initial skeleton.
+  // which only covers the initial skeleton. `silent` callers (tag saves)
+  // skip it so the open lightbox isn't dimmed.
   const [refreshing, setRefreshing] = useState(false)
 
   const fetchMedia = useCallback(
-    async (targetPage: number) => {
+    async (targetPage: number, options?: { silent?: boolean }) => {
+      const silent = options?.silent ?? false
       const seq = begin()
-      setRefreshing(true)
+      if (!silent) setRefreshing(true)
       try {
         const params = new URLSearchParams({
           page: String(targetPage),
@@ -61,6 +71,7 @@ export function useMediaLibrary() {
         if (from) params.set("from", from)
         if (to) params.set("to", to)
         if (searchQuery) params.set("q", searchQuery)
+        if (tagFilter) params.set("tag", tagFilter)
         const res = await apiFetch(`/api/upload?${params}`)
         if (res.ok) {
           const data = await res.json()
@@ -68,6 +79,17 @@ export function useMediaLibrary() {
             setFiles(data.images || [])
             setTotal(data.total ?? 0)
             setTotalPages(data.totalPages ?? 1)
+            const facets: MediaTagFacet[] = Array.isArray(data.tagFacets)
+              ? data.tagFacets
+              : []
+            setTagFacets(facets)
+            // The last image carrying the active tag was just deleted or
+            // retagged — drop the filter instead of leaving a ghost
+            // selection over an always-empty list.
+            if (tagFilter && !facets.some((f) => f.tag === tagFilter)) {
+              setTagFilterState(null)
+              setPage(1)
+            }
             setApiError(false)
           }
         } else if (isCurrent(seq)) {
@@ -84,7 +106,7 @@ export function useMediaLibrary() {
         }
       }
     },
-    [dateFrom, dateTo, pageSize, searchQuery, begin, isCurrent]
+    [dateFrom, dateTo, pageSize, searchQuery, tagFilter, begin, isCurrent]
   )
 
   useEffect(() => {
@@ -111,6 +133,17 @@ export function useMediaLibrary() {
     setPage(1)
   }
 
+  function setTagFilter(tag: string | null) {
+    setTagFilterState(tag)
+    setPage(1)
+  }
+
+  /** Patch one row in place after a tag save so the grid/list reflects it
+   *  without waiting for the refetch. */
+  function updateFileTags(name: string, tags: string[]) {
+    setFiles((prev) => prev.map((f) => (f.name === name ? { ...f, tags } : f)))
+  }
+
   return {
     files,
     loading,
@@ -125,6 +158,10 @@ export function useMediaLibrary() {
     searchInput,
     setSearchInput,
     searchQuery,
+    tagFilter,
+    setTagFilter,
+    tagFacets,
+    updateFileTags,
     apiError,
     setApiError,
     fetchMedia,
