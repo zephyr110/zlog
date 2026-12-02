@@ -84,3 +84,52 @@ describe("media tags: storage and reads", () => {
     expect(await media.countMedia({ q: "cat" })).toBe(2)
   })
 })
+
+describe("media tags: mutation and facets", () => {
+  it("normalizes tags on setMediaTags and persists them", async () => {
+    const saved = await media.setMediaTags("one.jpg", [
+      "  Cover  ",
+      "cover",
+      'a"b',
+      "c\\d",
+      "tab\tx",
+      "x".repeat(30),
+      "t1",
+      "t2",
+      "t3",
+      "t4",
+    ])
+    expect(saved).toEqual([
+      "cover",
+      "ab",
+      "cd",
+      "tabx",
+      "x".repeat(24),
+      "t1",
+      "t2",
+      "t3",
+    ])
+    const rows = await media.listMedia()
+    expect(rows.find((r) => r.name === "one.jpg")?.tags).toEqual(saved)
+  })
+
+  it("returns null when the filename is unknown", async () => {
+    expect(await media.setMediaTags("nope.jpg", ["x"])).toBeNull()
+  })
+
+  it("aggregates facet counts across the whole library", async () => {
+    await insert("facet-a.jpg", ["facet-x"])
+    await insert("facet-b.jpg", ["facet-x"])
+    await insert("facet-c.jpg", ["facet-y"])
+
+    const facets = await media.countMediaTags()
+    const byTag = new Map(facets.map((f) => [f.tag, f.count]))
+    expect(byTag.get("facet-x")).toBe(2)
+    expect(byTag.get("facet-y")).toBe(1)
+    // Most frequent tag sorts first…
+    expect(facets[0]).toEqual({ tag: "facet-x", count: 2 })
+    // …and equal counts sort by tag ascending.
+    const ones = facets.filter((f) => f.count === 1).map((f) => f.tag)
+    expect(ones).toEqual([...ones].sort())
+  })
+})

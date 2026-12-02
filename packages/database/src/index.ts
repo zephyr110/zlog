@@ -39,6 +39,8 @@ export {
   countMedia,
   getMediaData,
   deleteMedia,
+  setMediaTags,
+  countMediaTags,
 } from "./media"
 export type { MediaRecord, MediaMeta } from "./media"
 export { getSiteSettings, upsertSiteSettings } from "./site-settings"

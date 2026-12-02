@@ -126,7 +126,7 @@ export async function setMediaSha(
  * (created_at is stored as UTC datetime); the API layer expands bare
  * "YYYY-MM-DD" to day boundaries. Passed through verbatim so the client
  * can express its local-day window exactly. q is a case-insensitive
- * filename substring match.
+ * substring match against the filename or tags.
  */
 export interface MediaFilter {
   from?: string
@@ -171,7 +171,7 @@ function filterSql(filter?: MediaFilter): { sql: string; args: string[] } {
 
 /** List media, newest first. Optional limit/offset pages the result; a
  *  date filter narrows it to an inclusive created_at range and q to a
- *  filename substring. */
+ *  substring of the filename or tags. */
 export async function listMedia(
   limit?: number,
   offset = 0,
@@ -247,4 +247,45 @@ export async function deleteMedia(
   })
   scheduleSync()
   return existing
+}
+
+/** Replace an image's tags. Returns the normalized tags, or null when the
+ *  filename is unknown. scheduleSync fires only on a real write. */
+export async function setMediaTags(
+  filename: string,
+  tags: string[]
+): Promise<string[] | null> {
+  const db = requireDb()
+  await ensureTable(db)
+  const normalized = normalizeMediaTags(tags)
+  const result = await db.execute({
+    sql: "UPDATE media SET tags = ? WHERE filename = ?",
+    args: [JSON.stringify(normalized), filename],
+  })
+  if (result.rowsAffected === 0) return null
+  scheduleSync()
+  return normalized
+}
+
+/** Tag frequency across the whole library, independent of list filters:
+ *  count desc, then tag asc. Aggregated in JS — a few thousand rows is
+ *  cheaper here than a JSON1 GROUP BY, and parseTags already tolerates
+ *  malformed rows. */
+export async function countMediaTags(): Promise<
+  { tag: string; count: number }[]
+> {
+  const db = requireDb()
+  await ensureTable(db)
+  const result = await db.execute("SELECT tags FROM media")
+  const counts = new Map<string, number>()
+  for (const row of result.rows) {
+    for (const tag of parseTags(row.tags)) {
+      counts.set(tag, (counts.get(tag) ?? 0) + 1)
+    }
+  }
+  return [...counts.entries()]
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) =>
+      b.count - a.count || (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0)
+    )
 }
