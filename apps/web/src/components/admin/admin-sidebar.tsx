@@ -292,19 +292,25 @@ export function AdminSidebar({ collapsed, onToggle, user, mobileOpen, onMobileCl
               aria-current={isActive ? "page" : undefined}
               aria-label={collapsed ? (t(link.i18nKey) as string) : undefined}
               className={cn(
-                "flex items-center rounded-lg text-sm transition-colors",
+                "relative flex items-center rounded-lg text-sm transition-colors",
                 collapsed
                   ? "h-9 justify-center px-0"
                   : "h-9 gap-2.5 px-2.5",
-                // Solid pill so active is unmistakable against the gray
-                // hover. Follow --primary, not --sidebar-primary: stock
-                // shadcn's dark-neutral sidebar-primary is blue, which
-                // would skew the monochrome default theme.
+                // Tonal primary, not a solid pill: the header CTA is
+                // already a solid-primary block, and matching it made the
+                // selected row read as a second button. The inset bar and
+                // primary text still separate it from the gray hover.
                 isActive
-                  ? "bg-primary font-medium text-primary-foreground hover:bg-primary/90"
+                  ? "bg-primary/15 font-medium text-primary hover:bg-primary/20"
                   : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               )}
             >
+              {isActive && (
+                <span
+                  aria-hidden
+                  className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-primary"
+                />
+              )}
               <span className={cn("relative", collapsed && "shrink-0")}>
                 <Icon size={16} className="shrink-0" />
                 {/* Unread badge — collapsed mode shows a dot, expanded a
@@ -313,9 +319,10 @@ export function AdminSidebar({ collapsed, onToggle, user, mobileOpen, onMobileCl
                   <span
                     className={cn(
                       "absolute -right-1 -top-1 size-2 rounded-full bg-destructive ring-2",
-                      // Match the surface the dot sits on; on the active
-                      // pill a sidebar-colored halo would look cut out.
-                      isActive ? "ring-primary" : "ring-sidebar"
+                      // Halo blends with the surface under the dot; the
+                      // active row is tonal, so an opaque sidebar-colored
+                      // ring would read as a cut-out.
+                      isActive ? "ring-primary/15" : "ring-sidebar"
                     )}
                   />
                 )}
