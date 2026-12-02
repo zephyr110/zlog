@@ -155,7 +155,7 @@ export default function AdminLayout({
           "transition-all duration-300 min-h-screen",
           // Content only yields space to the fixed sidebar on md+; on
           // mobile the sidebar is an overlay drawer and content is full-bleed.
-          sidebarCollapsed ? "md:pl-[4.5rem]" : "md:pl-64"
+          sidebarCollapsed ? "md:pl-14" : "md:pl-64"
         )}
       >
         {/* Top header — sidebar trigger followed by the current page's
