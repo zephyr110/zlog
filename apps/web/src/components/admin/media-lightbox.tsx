@@ -177,19 +177,22 @@ export function MediaLightbox({
         />
       </div>
 
-      {/* Bottom bar — tag editor above the existing actions */}
+      {/* Bottom bar — tag editor and actions share one row (tags left,
+          actions right); both sides use the same h-8 / rounded-lg /
+          text-xs control style. Narrow viewports wrap the actions to a
+          second line, still right-aligned via ml-auto. */}
       <div
-        className="absolute bottom-0 inset-x-0 flex flex-col gap-2 px-4 py-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent"
+        className="absolute bottom-0 inset-x-0 flex flex-wrap items-center gap-2 px-4 py-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-medium text-white/60">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className="text-xs font-medium text-white/60">
             {t("admin.mediaTags")}
           </span>
           {localTags.map((tag) => (
             <span
               key={tag}
-              className="inline-flex h-6 items-center gap-1 rounded-full bg-white/10 pl-2 pr-1 text-[11px] text-white"
+              className="inline-flex h-8 items-center gap-1 rounded-lg bg-white/10 pl-3 pr-1.5 text-xs text-white"
             >
               <span className="max-w-40 truncate">{tag}</span>
               <button
@@ -197,9 +200,9 @@ export function MediaLightbox({
                 aria-label={`${t("admin.removeTag")}: ${tag}`}
                 disabled={savingTags}
                 onClick={() => void saveTags(localTags.filter((x) => x !== tag))}
-                className="inline-flex size-4 cursor-pointer items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white disabled:opacity-40"
+                className="inline-flex size-5 cursor-pointer items-center justify-center rounded-md text-white/70 transition-colors hover:bg-white/20 hover:text-white disabled:opacity-40"
               >
-                <X size={10} />
+                <X size={11} />
               </button>
             </span>
           ))}
@@ -217,13 +220,13 @@ export function MediaLightbox({
             disabled={savingTags}
             placeholder={t("admin.addTagPlaceholder")}
             aria-label={t("admin.editTags")}
-            className="h-6 w-40 rounded-full border border-white/20 bg-white/5 px-2.5 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/40 disabled:opacity-40"
+            className="h-8 w-40 rounded-lg border border-white/20 bg-white/5 px-2.5 text-xs text-white placeholder:text-white/40 focus:outline-none focus:border-white/40 disabled:opacity-40"
           />
           {savingTags && (
             <Loader2 size={12} className="animate-spin text-white/60" />
           )}
         </div>
-        <div className="flex items-center justify-end gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={() => onCopyUrl(file.url)}
