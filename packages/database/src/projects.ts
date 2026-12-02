@@ -81,7 +81,7 @@ export function normalizeTags(tags: string[]): string[] {
 }
 
 /** tags 列是 JSON 字符串；坏 JSON / 非数组 / 非字符串元素一律容错为 []。 */
-function parseTags(raw: unknown): string[] {
+export function parseTags(raw: unknown): string[] {
   if (typeof raw !== "string") return []
   try {
     const parsed: unknown = JSON.parse(raw)

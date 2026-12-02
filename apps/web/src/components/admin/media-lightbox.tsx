@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useState, useCallback, useRef } from "react"
 import { createPortal } from "react-dom"
 import { toast } from "sonner"
 import { Copy, FileCode, Download, Trash2, X, Loader2 } from "lucide-react"
@@ -12,6 +12,8 @@ export interface MediaFile {
   url: string
   /** SQLite datetime("now") — UTC "YYYY-MM-DD HH:MM:SS" */
   createdAt?: string
+  /** Normalized lowercase tags; the API always includes this field. */
+  tags: string[]
 }
 
 interface MediaLightboxProps {
@@ -20,6 +22,7 @@ interface MediaLightboxProps {
   onCopyUrl: (url: string) => void
   onCopyMarkdown: (url: string) => void
   onDelete: (file: MediaFile) => void
+  onUpdateTags: (file: MediaFile, tags: string[]) => Promise<boolean>
 }
 
 /**
@@ -39,10 +42,15 @@ export function MediaLightbox({
   onCopyUrl,
   onCopyMarkdown,
   onDelete,
+  onUpdateTags,
 }: MediaLightboxProps) {
   const { t } = useT()
   const [imageLoaded, setImageLoaded] = useState(false)
   const [downloading, setDownloading] = useState(false)
+  const [localTags, setLocalTags] = useState<string[]>([])
+  const [tagInput, setTagInput] = useState("")
+  const [savingTags, setSavingTags] = useState(false)
+  const activeFileNameRef = useRef<string | null>(null)
 
   // Reset per-image state + lock body scroll while open.
   useEffect(() => {
@@ -52,6 +60,14 @@ export function MediaLightbox({
     return () => {
       document.body.style.overflow = ""
     }
+  }, [file])
+
+  // Keep the editor in sync with the active file — after a save the
+  // parent swaps in the server-normalized tags, which land here.
+  useEffect(() => {
+    activeFileNameRef.current = file?.name ?? null
+    setLocalTags(file?.tags ?? []) // eslint-disable-line react-hooks/set-state-in-effect -- sync editor with the active file
+    setTagInput("")
   }, [file])
 
   // ESC to close.
@@ -90,6 +106,25 @@ export function MediaLightbox({
     }
   }, [file, t])
 
+  const saveTags = useCallback(
+    async (next: string[]) => {
+      if (!file || savingTags) return
+      const targetName = file.name
+      const prev = localTags
+      setLocalTags(next) // optimistic
+      setTagInput("")
+      setSavingTags(true)
+      try {
+        const ok = await onUpdateTags(file, next)
+        // Ignore stale failure if the user switched images mid-save.
+        if (!ok && activeFileNameRef.current === targetName) setLocalTags(prev)
+      } finally {
+        setSavingTags(false)
+      }
+    },
+    [file, savingTags, localTags, onUpdateTags]
+  )
+
   if (!file) return null
 
   return createPortal(
@@ -119,7 +154,7 @@ export function MediaLightbox({
       </button>
 
       {/* Image — sized by its long edge to ~90% of the viewport */}
-      <div className="relative flex flex-1 items-center justify-center overflow-hidden p-4 pt-16 pb-20">
+      <div className="relative flex flex-1 items-center justify-center overflow-hidden p-4 pt-16 pb-24">
         {!imageLoaded && (
           // Absolute overlay so the spinner is dead-center regardless of
           // the img's (zero) in-flow size while it loads.
@@ -142,46 +177,89 @@ export function MediaLightbox({
         />
       </div>
 
-      {/* Bottom action bar */}
+      {/* Bottom bar — tag editor above the existing actions */}
       <div
-        className="absolute bottom-0 inset-x-0 flex items-center justify-end gap-2 px-4 py-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent"
+        className="absolute bottom-0 inset-x-0 flex flex-col gap-2 px-4 py-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent"
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
-          onClick={() => onCopyUrl(file.url)}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/25 cursor-pointer"
-        >
-          <Copy size={13} />
-          {t("admin.copyURL")}
-        </button>
-        <button
-          type="button"
-          onClick={() => onCopyMarkdown(file.url)}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/25 cursor-pointer"
-        >
-          <FileCode size={13} />
-          {t("admin.copyMD")}
-        </button>
-        <button
-          type="button"
-          onClick={handleDownload}
-          disabled={downloading}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/25 disabled:opacity-50 cursor-pointer"
-        >
-          {downloading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-          {downloading
-            ? (t("admin.downloading"))
-            : (t("admin.download"))}
-        </button>
-        <button
-          type="button"
-          onClick={() => onDelete(file)}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-red-500/20 px-2.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/35 cursor-pointer"
-        >
-          <Trash2 size={13} />
-          {t("admin.deleteImage")}
-        </button>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[11px] font-medium text-white/60">
+            {t("admin.mediaTags")}
+          </span>
+          {localTags.map((tag) => (
+            <span
+              key={tag}
+              className="inline-flex h-6 items-center gap-1 rounded-full bg-white/10 pl-2 pr-1 text-[11px] text-white"
+            >
+              <span className="max-w-40 truncate">{tag}</span>
+              <button
+                type="button"
+                aria-label={`${t("admin.removeTag")}: ${tag}`}
+                disabled={savingTags}
+                onClick={() => void saveTags(localTags.filter((x) => x !== tag))}
+                className="inline-flex size-4 cursor-pointer items-center justify-center rounded-full text-white/70 transition-colors hover:bg-white/20 hover:text-white disabled:opacity-40"
+              >
+                <X size={10} />
+              </button>
+            </span>
+          ))}
+          <input
+            value={tagInput}
+            onChange={(e) => setTagInput(e.target.value)}
+            onKeyDown={(e) => {
+              // IME composition: Enter only commits the candidate.
+              if (e.key !== "Enter" || e.nativeEvent.isComposing) return
+              e.preventDefault()
+              const tag = tagInput.trim()
+              if (!tag || savingTags) return
+              void saveTags([...localTags, tag])
+            }}
+            disabled={savingTags}
+            placeholder={t("admin.addTagPlaceholder")}
+            aria-label={t("admin.editTags")}
+            className="h-6 w-40 rounded-full border border-white/20 bg-white/5 px-2.5 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:border-white/40 disabled:opacity-40"
+          />
+          {savingTags && (
+            <Loader2 size={12} className="animate-spin text-white/60" />
+          )}
+        </div>
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => onCopyUrl(file.url)}
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/25 cursor-pointer"
+          >
+            <Copy size={13} />
+            {t("admin.copyURL")}
+          </button>
+          <button
+            type="button"
+            onClick={() => onCopyMarkdown(file.url)}
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/25 cursor-pointer"
+          >
+            <FileCode size={13} />
+            {t("admin.copyMD")}
+          </button>
+          <button
+            type="button"
+            onClick={handleDownload}
+            disabled={downloading}
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/25 disabled:opacity-50 cursor-pointer"
+          >
+            {downloading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+            {downloading
+              ? (t("admin.downloading"))
+              : (t("admin.download"))}
+          </button>
+          <button
+            type="button"
+            onClick={() => onDelete(file)}
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-red-500/20 px-2.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/35 cursor-pointer"
+          >
+            <Trash2 size={13} />
+            {t("admin.deleteImage")}
+          </button>
+        </div>
       </div>
     </div>,
     document.body
