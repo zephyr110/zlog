@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useState, useCallback, useRef } from "react"
 import { createPortal } from "react-dom"
 import { toast } from "sonner"
 import { Copy, FileCode, Download, Trash2, X, Loader2 } from "lucide-react"
@@ -50,6 +50,7 @@ export function MediaLightbox({
   const [localTags, setLocalTags] = useState<string[]>([])
   const [tagInput, setTagInput] = useState("")
   const [savingTags, setSavingTags] = useState(false)
+  const activeFileNameRef = useRef<string | null>(null)
 
   // Reset per-image state + lock body scroll while open.
   useEffect(() => {
@@ -64,6 +65,7 @@ export function MediaLightbox({
   // Keep the editor in sync with the active file — after a save the
   // parent swaps in the server-normalized tags, which land here.
   useEffect(() => {
+    activeFileNameRef.current = file?.name ?? null
     setLocalTags(file?.tags ?? []) // eslint-disable-line react-hooks/set-state-in-effect -- sync editor with the active file
     setTagInput("")
   }, [file])
@@ -107,13 +109,15 @@ export function MediaLightbox({
   const saveTags = useCallback(
     async (next: string[]) => {
       if (!file || savingTags) return
+      const targetName = file.name
       const prev = localTags
       setLocalTags(next) // optimistic
       setTagInput("")
       setSavingTags(true)
       try {
         const ok = await onUpdateTags(file, next)
-        if (!ok) setLocalTags(prev)
+        // Ignore stale failure if the user switched images mid-save.
+        if (!ok && activeFileNameRef.current === targetName) setLocalTags(prev)
       } finally {
         setSavingTags(false)
       }
