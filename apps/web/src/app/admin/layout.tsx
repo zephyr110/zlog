@@ -224,10 +224,13 @@ export default function AdminLayout({
           </Tooltip>
           {/* 桌面端：阅读/写作切换（Web 构建下渲染为 null） */}
           <DesktopModeSwitch />
-          {/* Page primary actions portaled in via <HeaderActions /> */}
+          {/* Page primary actions portaled in via <HeaderActions />.
+              empty:hidden keeps the empty slot out of the header's flex
+              gap — otherwise the trailing search button sits one gap
+              (12px) short of the content edge it should align with. */}
           <div
             id="admin-header-actions"
-            className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2"
+            className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 empty:hidden"
           />
         </header>
         {/* Content column fills the viewport under the header. List pages
