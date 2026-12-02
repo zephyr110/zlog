@@ -152,7 +152,7 @@ export function AdminSidebar({ collapsed, onToggle, user, mobileOpen, onMobileCl
         // invisible when closed keeps the off-canvas drawer out of the a11y
         // tree and hit-testing; transition-all flips it at transition end.
         "fixed top-0 left-0 z-50 flex h-full w-64 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-all duration-300",
-        collapsed ? "md:w-[4.5rem]" : "md:w-64",
+        collapsed ? "md:w-14" : "md:w-64",
         mobileOpen
           ? "max-md:visible max-md:translate-x-0"
           : "max-md:invisible max-md:-translate-x-full"
@@ -189,8 +189,11 @@ export function AdminSidebar({ collapsed, onToggle, user, mobileOpen, onMobileCl
       <div
         className={cn(
           "shrink-0",
+          // The collapsed divider is a pseudo-element inset by the rail's
+          // horizontal padding, so the rule stops level with the icons
+          // instead of running edge to edge.
           collapsed
-            ? "mb-1 flex flex-col items-center gap-2 border-b border-sidebar-border px-2 pb-3"
+            ? "relative mb-1 flex flex-col items-center gap-2 px-2 pb-3 after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-sidebar-border"
             : "px-3 pb-4 pt-1"
         )}
       >
@@ -365,7 +368,7 @@ export function AdminSidebar({ collapsed, onToggle, user, mobileOpen, onMobileCl
           <DropdownMenuTrigger
             className={cn(
               "group flex w-full items-center gap-2.5 rounded-lg outline-none transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-              collapsed ? "justify-center p-1.5" : "px-2.5 py-2"
+              collapsed ? "justify-center p-1" : "px-2.5 py-2"
             )}
           >
             <Avatar className="size-8 shrink-0">

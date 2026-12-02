@@ -139,8 +139,8 @@ export default function AdminProjectsPage() {
   return (
     <div className="flex flex-1 flex-col gap-6">
       <HeaderActions>
+        {/* Default size (h-8) — header controls share one height. */}
         <Button
-          size="sm"
           onClick={() => {
             setEditing(null)
             setFormOpen(true)
