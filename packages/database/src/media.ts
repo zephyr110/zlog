@@ -1,6 +1,7 @@
 import { type Client } from "@libsql/client"
 import { requireDb } from "./db"
 import { scheduleSync } from "./sync"
+import { normalizeTags, parseTags } from "./projects"
 
 // ── Schema ──────────────────────────────────────────────────────────────
 
@@ -12,6 +13,7 @@ CREATE TABLE IF NOT EXISTS media (
   size INTEGER NOT NULL,
   data BLOB NOT NULL,
   github_sha TEXT,
+  tags TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -26,12 +28,33 @@ async function ensureTable(db: Client): Promise<void> {
   if (!tableReady) {
     tableReady = (async () => {
       await db.executeMultiple(SCHEMA)
+      // Additive migration: CREATE TABLE IF NOT EXISTS never adds a column
+      // to a table that predates tags.
+      try {
+        await db.execute(
+          "ALTER TABLE media ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'"
+        )
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err)
+        if (!/duplicate column/i.test(msg)) throw err
+      }
     })().catch((err) => {
       tableReady = null // reset on failure so next call retries
       throw err
     })
   }
   await tableReady
+}
+
+// Strip quote/backslash/control chars before lowercasing: the JSON column
+// is matched with LIKE '%"tag"%', so these would break the delimiter or
+// introduce LIKE escapes.
+const TAG_UNSAFE = /["\\\u0000-\u001f]/g
+
+function normalizeMediaTags(tags: string[]): string[] {
+  return normalizeTags(
+    tags.map((tag) => tag.replace(TAG_UNSAFE, "").toLowerCase())
+  )
 }
 
 // ── Records ─────────────────────────────────────────────────────────────
@@ -42,6 +65,7 @@ export interface MediaRecord {
   size: number
   data: Uint8Array
   githubSha: string | null
+  tags: string[]
   createdAt: string
 }
 
@@ -54,6 +78,7 @@ export interface MediaMeta {
   size: number
   createdAt: string
   githubSha: string | null
+  tags: string[]
 }
 
 // ── Queries ─────────────────────────────────────────────────────────────
@@ -64,17 +89,19 @@ export async function insertMedia(record: {
   size: number
   data: Uint8Array
   githubSha?: string | null
+  tags?: string[]
 }): Promise<void> {
   const db = requireDb()
   await ensureTable(db)
   await db.execute({
-    sql: "INSERT INTO media (filename, content_type, size, data, github_sha) VALUES (?, ?, ?, ?, ?)",
+    sql: "INSERT INTO media (filename, content_type, size, data, github_sha, tags) VALUES (?, ?, ?, ?, ?, ?)",
     args: [
       record.filename,
       record.contentType,
       record.size,
       record.data,
       record.githubSha ?? null,
+      JSON.stringify(normalizeMediaTags(record.tags ?? [])),
     ],
   })
 
@@ -105,6 +132,8 @@ export interface MediaFilter {
   from?: string
   to?: string
   q?: string
+  /** Exact tag match (stored lowercase; matched case-insensitively). */
+  tag?: string
 }
 
 /** Escape LIKE wildcards so a user query matches literally (% and _ in a
@@ -126,8 +155,16 @@ function filterSql(filter?: MediaFilter): { sql: string; args: string[] } {
     args.push(filter.to)
   }
   if (filter?.q) {
-    clauses.push("filename LIKE ? ESCAPE '\\' COLLATE NOCASE")
-    args.push(`%${escapeLike(filter.q)}%`)
+    const pattern = `%${escapeLike(filter.q)}%`
+    clauses.push(
+      "(filename LIKE ? ESCAPE '\\' COLLATE NOCASE OR tags LIKE ? ESCAPE '\\' COLLATE NOCASE)"
+    )
+    args.push(pattern, pattern)
+  }
+  if (filter?.tag) {
+    // Quoted match keeps "cat" from hitting "catalog".
+    clauses.push("tags LIKE ? ESCAPE '\\' COLLATE NOCASE")
+    args.push(`%"${escapeLike(filter.tag)}"%`)
   }
   return { sql: clauses.length ? `WHERE ${clauses.join(" AND ")}` : "", args }
 }
@@ -145,11 +182,11 @@ export async function listMedia(
   const { sql: where, args } = filterSql(filter)
   const result = limit
     ? await db.execute({
-        sql: `SELECT filename, content_type, size, created_at, github_sha FROM media ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+        sql: `SELECT filename, content_type, size, created_at, github_sha, tags FROM media ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
         args: [...args, limit, offset],
       })
     : await db.execute(
-        `SELECT filename, content_type, size, created_at, github_sha FROM media ${where} ORDER BY created_at DESC`,
+        `SELECT filename, content_type, size, created_at, github_sha, tags FROM media ${where} ORDER BY created_at DESC`,
         args
       )
   return result.rows.map((row) => ({
@@ -158,6 +195,7 @@ export async function listMedia(
     size: row.size as number,
     createdAt: row.created_at as string,
     githubSha: (row.github_sha as string | null) ?? null,
+    tags: parseTags(row.tags),
   }))
 }
 
@@ -178,7 +216,7 @@ export async function getMediaData(
   const db = requireDb()
   await ensureTable(db)
   const result = await db.execute({
-    sql: "SELECT filename, content_type, size, data, github_sha, created_at FROM media WHERE filename = ?",
+    sql: "SELECT filename, content_type, size, data, github_sha, tags, created_at FROM media WHERE filename = ?",
     args: [filename],
   })
   const row = result.rows[0]
@@ -191,6 +229,7 @@ export async function getMediaData(
     // union types it more loosely, so cast through unknown.
     data: row.data as unknown as Uint8Array,
     githubSha: (row.github_sha as string | null) ?? null,
+    tags: parseTags(row.tags),
     createdAt: row.created_at as string,
   }
 }
