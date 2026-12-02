@@ -5,6 +5,7 @@ import {
   setMediaSha,
   listMedia,
   countMedia,
+  countMediaTags,
   deleteMedia,
 } from "@zlog/database"
 import { cdnUrl } from "@/lib/github-image"
@@ -85,14 +86,17 @@ export async function GET(request: NextRequest) {
         ? toParam
         : undefined
     : undefined
-  // Filename search: case-insensitive substring, trimmed.
+  // Filename-or-tag search: case-insensitive substring, trimmed.
   const q = params.get("q")?.trim() || undefined
-  const filter = from || to || q ? { from, to, q } : undefined
+  // Tag filter: stored tags are lowercase, so normalize the argument too.
+  const tag = params.get("tag")?.trim().toLowerCase() || undefined
+  const filter = from || to || q || tag ? { from, to, q, tag } : undefined
 
   try {
-    const [records, total] = await Promise.all([
+    const [records, total, tagFacets] = await Promise.all([
       listMedia(pageSize, (page - 1) * pageSize, filter),
       countMedia(filter),
+      countMediaTags(),
     ])
     return NextResponse.json({
       images: records.map((record) => ({
@@ -104,11 +108,13 @@ export async function GET(request: NextRequest) {
           ? cdnUrl(record.name)
           : `/api/media/${encodeURIComponent(record.name)}`,
         createdAt: record.createdAt,
+        tags: record.tags,
       })),
       total,
       page,
       pageSize,
       totalPages: Math.max(1, Math.ceil(total / pageSize)),
+      tagFacets,
     })
   } catch (error) {
     // A 200-with-empty-array here would make the client's `!res.ok`
@@ -117,7 +123,7 @@ export async function GET(request: NextRequest) {
     // state instead of a dead-feeling empty grid.
     console.error("List media error:", error)
     return NextResponse.json(
-      { images: [], total: 0, page, pageSize, totalPages: 1 },
+      { images: [], total: 0, page, pageSize, totalPages: 1, tagFacets: [] },
       { status: 500 }
     )
   }
