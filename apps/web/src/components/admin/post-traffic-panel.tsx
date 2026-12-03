@@ -140,15 +140,7 @@ export function PostTrafficPanel() {
       </CardHeader>
       <CardContent>
         {loading ? (
-          <ul className="flex flex-col gap-1">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <li key={i} className="flex items-center gap-3 px-2 py-2">
-                <Skeleton className="h-4 min-w-0 flex-1" />
-                <Skeleton className="h-6 w-[120px] shrink-0" />
-                <Skeleton className="h-4 w-16 shrink-0" />
-              </li>
-            ))}
-          </ul>
+          <PostTrafficRowsSkeleton />
         ) : error ? (
           <p className="px-2 py-6 text-center text-sm text-muted-foreground">
             {t("admin.postTrafficLoadFailed")}
@@ -215,5 +207,53 @@ export function PostTrafficPanel() {
         )}
       </CardContent>
     </Card>
+  )
+}
+
+/** Row placeholders mirror the loaded list: title, sparkline, views.
+ *  Shared by the in-card loading state and the page-level skeleton. */
+function PostTrafficRowsSkeleton() {
+  return (
+    <ul className="flex flex-col gap-1">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <li key={i} className="flex items-center gap-3 px-2 py-2">
+          <Skeleton className="h-4 min-w-0 flex-1" />
+          <Skeleton className="h-6 w-[120px] shrink-0" />
+          <Skeleton className="h-4 w-16 shrink-0" />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Whole-card placeholder for the dashboard's page-level loading state.
+ *  Mirrors the real Card chrome — title + description beside the source
+ *  and window selects; the panel's own loading state swaps only the rows. */
+export function PostTrafficSkeleton() {
+  return (
+    <div className="flex flex-col gap-2 rounded-xl bg-card py-4 ring-1 ring-foreground/10">
+      <div className="grid grid-cols-[1fr_auto] items-start gap-1 px-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <Skeleton className="h-5 w-full max-w-28" />
+          {/* Phones squeeze this column to ~58px, so the real title and
+              description wrap to several lines; mirror that stack. */}
+          <div className="flex flex-col gap-1 sm:hidden">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+          <Skeleton className="hidden h-4 w-full max-w-56 sm:block" />
+        </div>
+        <div className="flex items-center gap-2 justify-self-end">
+          <Skeleton className="h-7 w-36 rounded-lg" />
+          <Skeleton className="h-7 w-28 rounded-lg" />
+        </div>
+      </div>
+      <div className="px-4">
+        <PostTrafficRowsSkeleton />
+      </div>
+    </div>
   )
 }
