@@ -15,9 +15,9 @@ const LOGO_SOURCE = join(root, "..", "..", "apps", "web", "public", "zlog-logo.p
 const TRAY_MARK_SOURCE = join(root, "assets", "tray-mark.png")
 const ICON_TARGET = join(root, "build", "icon.png")
 const TRAY_TARGET = join(root, "assets", "tray.png")
-// 菜单栏模板图标（macOS）：18pt @1x 与 @2x（用户反馈 16pt 偏小，且原图
-// 四周留白等比缩到 16pt 后图形极小——见 boxDownsampleTemplate 的裁剪放大）；
-// 文件名以 Template 结尾；1x + @2x 由 tray.ts 编进同一张 NativeImage。
+// 菜单栏模板图标（macOS）：18pt @1x 与 @2x；图形填满画布，菜单栏里
+// 看到的 z 就是 18×18pt（见 boxDownsampleTemplate）。文件名以 Template
+// 结尾；1x + @2x 由 tray.ts 编进同一张 NativeImage。
 const TRAY_TEMPLATES = [
   { size: 18, file: "trayTemplate.png" },
   { size: 36, file: "trayTemplate@2x.png" },
@@ -147,13 +147,12 @@ function toTemplateAlpha(src) {
   return out
 }
 
-/** 菜单栏模板图标：裁剪图形包围盒 → 放大填充画布（四周各留 2px）。
+/** 菜单栏模板图标：裁剪图形包围盒 → 放大填满画布。
  *  原图是 1024 方块、图形居中且四周留白大，若直接降采样到 18px，
- *  图形在菜单栏里会小到看不清；裁剪后图形占满画布，视觉权重正常。 */
+ *  图形在菜单栏里会小到看不清；填满画布后才符合 18×18pt 的要求。 */
 function boxDownsampleTemplate(src, size) {
   const alpha = toTemplateAlpha(src)
   const { width, height } = src
-  const PAD = 2
   // 图形包围盒（alpha 覆盖度 > 32 的像素）
   let minX = width, minY = height, maxX = -1, maxY = -1
   for (let y = 0; y < height; y++) {
@@ -168,9 +167,8 @@ function boxDownsampleTemplate(src, size) {
   }
   if (maxX < 0) return Buffer.alloc(size * size * 4) // 全透明兜底
   const bw = maxX - minX + 1, bh = maxY - minY + 1
-  // 目标尺寸（画布减两侧留白），等比缩放
-  const target = size - PAD * 2
-  const scale = Math.min(target / bw, target / bh)
+  // 等比放大到填满画布
+  const scale = Math.min(size / bw, size / bh)
   const sw = Math.max(1, Math.round(bw * scale))
   const sh = Math.max(1, Math.round(bh * scale))
   const offX = Math.floor((size - sw) / 2)
