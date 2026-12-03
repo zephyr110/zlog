@@ -15,6 +15,20 @@ export const pageBannerMinClass =
 export const pageBannerDecorClass =
   "hidden w-56 shrink-0 lg:block xl:w-64 2xl:w-72"
 
+/** banner 底边溶入页面背景的遮罩。无封面 banner 与文章页封面头图共用，
+ *  高度随 banner 最小高度（22/28/34rem）分档，消掉底边硬切线又不吃掉内容。 */
+export function BandDissolve({ className }: { className?: string }) {
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        "pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-background to-transparent md:h-36 lg:h-44",
+        className
+      )}
+    />
+  )
+}
+
 /** 与首页 hero 相同的网格、扫光和粒子层。 */
 export function BannerArt({ className }: { className?: string }) {
   return (
@@ -46,7 +60,7 @@ export function BannerArt({ className }: { className?: string }) {
           <HeroParticle key={`float-${i}`} p={p} className="hero-particle" />
         ))}
       </div>
-      <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-band to-transparent" />
+      <BandDissolve />
     </div>
   )
 }

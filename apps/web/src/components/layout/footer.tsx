@@ -38,7 +38,14 @@ export function Footer() {
   if (pathname?.startsWith("/admin")) return null
 
   return (
-    <footer className="bg-band">
+    <footer
+      className="bg-band"
+      style={{
+        // 顶边 128px 内从页面背景溶入 band，消掉与正文之间的硬切线
+        backgroundImage:
+          "linear-gradient(to bottom, var(--background), transparent 128px)",
+      }}
+    >
       <div className="container mx-auto max-w-5xl px-4 pb-8 pt-16 2xl:max-w-7xl">
         <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
           {/* Brand */}

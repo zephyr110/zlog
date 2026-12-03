@@ -11,7 +11,7 @@ import { FormattedDate } from "@/components/blog/formatted-date"
 import { Container } from "@/components/ui/container"
 import { ShareMenu } from "@/components/blog/share-menu"
 import { CommentSection } from "@/components/blog/comment-section"
-import { BannerArt, pageBannerMinClass } from "@/components/layout/banner-art"
+import { BandDissolve, BannerArt, pageBannerMinClass } from "@/components/layout/banner-art"
 import { cn } from "@/lib/utils"
 import { Trans } from "@/components/layout/trans"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -132,6 +132,7 @@ export default async function PostPage({ params }: PostPageProps) {
                 className="absolute inset-0 h-full w-full object-cover"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-band via-band/55 to-band/25" />
+              <BandDissolve />
             </>
           ) : (
             <BannerArt />
