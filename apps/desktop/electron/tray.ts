@@ -45,16 +45,18 @@ const SYNC_SUFFIX: Record<
  *   createFromPath 只读一个文件，不会带上旁边的 @2x，所以这里用
  *   createFromBuffer({ scaleFactor: 2 }) 把 36px 标成 18pt，Retina 才不糊。
  * - Windows/Linux：模板图语义不适用，用彩色图标。
- * - 模板图缺失（派生失败/旧资源）时回退彩色图标。
+ * - 模板图缺失（派生失败/旧资源）时回退彩色图标；macOS 回退图也按
+ *   18pt 缩放，与其他平台的 16px 区分开。
  */
 function trayIcon(): Electron.NativeImage {
   if (process.platform === "darwin") {
     const template = macTrayTemplate()
     if (template) return template
   }
+  const size = process.platform === "darwin" ? 18 : 16
   return nativeImage
     .createFromPath(join(__dirname, "..", "assets", "tray.png"))
-    .resize({ width: 16, height: 16 })
+    .resize({ width: size, height: size })
 }
 
 function readPng(file: string): Buffer | null {
