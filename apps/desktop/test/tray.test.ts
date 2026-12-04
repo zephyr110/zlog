@@ -70,15 +70,19 @@ function templateInk(file: string) {
 }
 
 describe("macOS 菜单栏模板尺寸", () => {
-  it("1x 18pt / @2x 36px，图形填满画布（菜单栏里即 18×18pt）", () => {
+  it("画布 18pt / @2x 36px，图形按 13pt 光学尺寸居中留白", () => {
     const one = templateInk("trayTemplate.png")
     expect([one.width, one.height]).toEqual([18, 18])
-    expect(one.inkWidth).toBeGreaterThanOrEqual(17)
-    expect(one.inkHeight).toBeGreaterThanOrEqual(17)
+    expect(one.inkWidth).toBeGreaterThanOrEqual(12)
+    expect(one.inkWidth).toBeLessThanOrEqual(14)
+    expect(one.inkHeight).toBeGreaterThanOrEqual(12)
+    expect(one.inkHeight).toBeLessThanOrEqual(14)
 
     const two = templateInk("trayTemplate@2x.png")
     expect([two.width, two.height]).toEqual([36, 36])
-    expect(two.inkWidth).toBeGreaterThanOrEqual(35)
-    expect(two.inkHeight).toBeGreaterThanOrEqual(35)
+    expect(two.inkWidth).toBeGreaterThanOrEqual(25)
+    expect(two.inkWidth).toBeLessThanOrEqual(27)
+    expect(two.inkHeight).toBeGreaterThanOrEqual(25)
+    expect(two.inkHeight).toBeLessThanOrEqual(27)
   })
 })

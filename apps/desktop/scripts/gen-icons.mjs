@@ -15,13 +15,16 @@ const LOGO_SOURCE = join(root, "..", "..", "apps", "web", "public", "zlog-logo.p
 const TRAY_MARK_SOURCE = join(root, "assets", "tray-mark.png")
 const ICON_TARGET = join(root, "build", "icon.png")
 const TRAY_TARGET = join(root, "assets", "tray.png")
-// 菜单栏模板图标（macOS）：18pt @1x 与 @2x；图形填满画布，菜单栏里
-// 看到的 z 就是 18×18pt（见 boxDownsampleTemplate）。文件名以 Template
-// 结尾；1x + @2x 由 tray.ts 编进同一张 NativeImage。
+// 菜单栏模板图标（macOS）：画布 18pt @1x 与 @2x；图形不填满画布，而是
+// 缩到 13pt 光学尺寸居中——Apple 系统图标（Wi-Fi/音量）在菜单栏里的
+// 图形本身也只有约 12pt，满幅画布会显大一圈。文件名以 Template 结尾；
+// 1x + @2x 由 tray.ts 编进同一张 NativeImage。
 const TRAY_TEMPLATES = [
   { size: 18, file: "trayTemplate.png" },
   { size: 36, file: "trayTemplate@2x.png" },
 ]
+// 光学尺寸占画布的比例（13pt / 18pt）
+const TRAY_INK_RATIO = 13 / 18
 
 if (existsSync(LOGO_SOURCE)) {
   mkdirSync(join(root, "assets"), { recursive: true })
@@ -167,8 +170,9 @@ function boxDownsampleTemplate(src, size) {
   }
   if (maxX < 0) return Buffer.alloc(size * size * 4) // 全透明兜底
   const bw = maxX - minX + 1, bh = maxY - minY + 1
-  // 等比放大到填满画布
-  const scale = Math.min(size / bw, size / bh)
+  // 等比缩放到 13pt 光学尺寸后居中（四周留白），而非填满画布
+  const ink = Math.max(1, Math.round(size * TRAY_INK_RATIO))
+  const scale = Math.min(ink / bw, ink / bh)
   const sw = Math.max(1, Math.round(bw * scale))
   const sh = Math.max(1, Math.round(bh * scale))
   const offX = Math.floor((size - sw) / 2)
