@@ -164,7 +164,7 @@ export function ProjectFormDialog({
 
           <div className="space-y-4">
             {/* 标题 */}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="project-title">{t("admin.projectTitle") as string}</Label>
               <Input
                 id="project-title"
@@ -176,7 +176,7 @@ export function ProjectFormDialog({
             </div>
 
             {/* 简介 */}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="project-description">
                 {t("admin.projectDescription") as string}
               </Label>
@@ -194,7 +194,7 @@ export function ProjectFormDialog({
             </div>
 
             {/* GitHub 仓库 + 演示 */}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="project-repo">{t("admin.projectRepoUrl") as string}</Label>
               <div className="flex items-center gap-1.5">
                 <Input
@@ -214,7 +214,7 @@ export function ProjectFormDialog({
                 </p>
               )}
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="project-demo">{t("admin.projectDemoUrl") as string}</Label>
               <div className="flex items-center gap-1.5">
                 <Input
@@ -236,7 +236,7 @@ export function ProjectFormDialog({
             </div>
 
             {/* 封面 */}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="project-cover">{t("admin.projectCover") as string}</Label>
               <div className="flex items-center gap-1.5">
                 <Input
@@ -280,7 +280,7 @@ export function ProjectFormDialog({
             </div>
 
             {/* 技术栈标签 */}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="project-tags">{t("admin.projectTags") as string}</Label>
               {form.tags.length > 0 && (
                 <div className="flex flex-wrap gap-1">

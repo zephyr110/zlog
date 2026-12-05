@@ -30,3 +30,7 @@
 ## CI 触发边界
 
 - desktop.yml 只对 `v[0-9]*` 的 tag 触发；非 SemVer tag 不会触发构建（这是特性，不是 bug）
+
+# UI 间距
+
+后台面板（`/admin`）的 gap / padding / margin 遵循 `docs/guides/ui-spacing.md`。

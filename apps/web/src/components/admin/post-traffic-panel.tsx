@@ -94,7 +94,7 @@ export function PostTrafficPanel() {
   const entries = report?.posts ?? []
 
   return (
-    <Card className="gap-2 [--card-spacing:--spacing(4)]">
+    <Card>
       <CardHeader>
         <CardTitle className="text-base">{t("admin.postTraffic")}</CardTitle>
         <CardDescription>{t("admin.postTrafficDesc")}</CardDescription>
@@ -238,7 +238,7 @@ function PostTrafficRowsSkeleton() {
  *  and window selects; the panel's own loading state swaps only the rows. */
 export function PostTrafficSkeleton() {
   return (
-    <div className="flex flex-col gap-2 rounded-xl bg-card py-4 ring-1 ring-foreground/10">
+    <div className="flex flex-col gap-4 rounded-xl bg-card py-4 ring-1 ring-foreground/10">
       <div className="grid grid-cols-[1fr_auto] items-start gap-1 px-4">
         <div className="flex min-w-0 flex-col gap-1">
           <Skeleton className="h-5 w-full max-w-28" />
