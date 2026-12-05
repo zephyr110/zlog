@@ -22,6 +22,7 @@ import { AdminBlockEmpty } from "@/components/admin/admin-block-empty"
 import { useT } from "@/components/layout/trans"
 import { apiFetch } from "@/lib/api-client"
 import { type AnalyticsSource } from "@/lib/analytics-shared"
+import { cn } from "@/lib/utils"
 import {
   sparklinePoints,
   type PostTrafficReport,
@@ -31,6 +32,9 @@ type MonthsWindow = "6" | "12" | "all"
 
 const SPARK_W = 120
 const SPARK_H = 24
+
+/** 25px sticky header + 7 × 40px rows ≈ 19rem; longer lists scroll. */
+const LIST_VIEWPORT_CLASS = "max-h-[19rem]"
 
 /** Per-post traffic attribution — top posts by archived views over the
  *  selected window, each with a monthly sparkline. Self-fetching panel;
@@ -153,8 +157,13 @@ export function PostTrafficPanel() {
             </p>
           </div>
         ) : (
-          <ul className="flex flex-col">
-            <li className="flex items-center gap-3 border-b px-2 pb-2 text-xs text-muted-foreground">
+          <ul
+            className={cn(
+              "flex flex-col overflow-y-auto overscroll-contain [scrollbar-width:thin]",
+              LIST_VIEWPORT_CLASS
+            )}
+          >
+            <li className="sticky top-0 z-10 flex items-center gap-3 border-b bg-card px-2 pb-2 text-xs text-muted-foreground">
               <span className="min-w-0 flex-1">{t("admin.posts")}</span>
               <span className="w-[120px] shrink-0 text-center">
                 {monthsLabel}
@@ -211,10 +220,11 @@ export function PostTrafficPanel() {
 }
 
 /** Row placeholders mirror the loaded list: title, sparkline, views.
- *  Shared by the in-card loading state and the page-level skeleton. */
+ *  Seven rows fill the 19rem viewport; shared by the in-card loading
+ *  state and the page-level skeleton. */
 function PostTrafficRowsSkeleton() {
   return (
-    <ul className="flex flex-col">
+    <ul className={cn("flex flex-col overflow-hidden", LIST_VIEWPORT_CLASS)}>
       {/* Column labels ride on the real list too — without them the rows
           shift 24px when the data lands. */}
       <li className="flex items-center gap-3 border-b px-2 pb-2">
@@ -222,7 +232,7 @@ function PostTrafficRowsSkeleton() {
         <Skeleton className="h-3.5 w-[120px] shrink-0" />
         <Skeleton className="h-3.5 w-16 shrink-0" />
       </li>
-      {Array.from({ length: 5 }).map((_, i) => (
+      {Array.from({ length: 7 }).map((_, i) => (
         <li key={i} className="flex items-center gap-3 px-2 py-2">
           <Skeleton className="h-4 min-w-0 flex-1" />
           <Skeleton className="h-6 w-[120px] shrink-0" />
