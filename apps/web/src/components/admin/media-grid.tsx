@@ -13,6 +13,12 @@ import { formatUtcDateTime } from "@/lib/date"
 export function MediaGridSkeleton() {
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
+      {/* Upload tile — the live grid always leads with it; without a
+          placeholder every card would shift one cell on load. */}
+      <div className="flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-muted-foreground/25 bg-card">
+        <Skeleton className="size-[22px] rounded-md" />
+        <Skeleton className="h-4 w-16" />
+      </div>
       {Array.from({ length: 8 }).map((_, i) => (
         <div
           key={i}

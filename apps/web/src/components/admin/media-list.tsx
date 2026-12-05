@@ -12,6 +12,11 @@ import { formatUtcDateTime } from "@/lib/date"
 export function MediaListSkeleton() {
   return (
     <div className="flex flex-col gap-2">
+      {/* Upload row — first in the live list, so reserve its slot. */}
+      <div className="flex h-14 items-center gap-3 rounded-lg border border-dashed border-muted-foreground/25 bg-card px-3">
+        <Skeleton className="size-10 shrink-0 rounded-md" />
+        <Skeleton className="h-4 w-24" />
+      </div>
       {Array.from({ length: 8 }).map((_, i) => (
         <div
           key={i}

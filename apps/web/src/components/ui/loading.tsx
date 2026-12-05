@@ -65,18 +65,21 @@ export function PostFeedSkeleton({ count = 6 }: { count?: number }) {
 function TableSkeleton({ rows = 5 }: { rows?: number }) {
   return (
     <div className="min-h-0 flex-1 overflow-hidden rounded-xl border bg-card">
-      {/* Header row — title ~32%, status/date wider, tags take the rest */}
-      <div className="flex items-center gap-4 border-b px-4 py-3">
+      {/* Header row — checkbox, title ~32%, status/date wider, tags take
+          the rest. h-11 / py-3 match TableHead h-11 and TableCell py-3. */}
+      <div className="flex h-11 items-center gap-4 border-b px-4">
+        <Skeleton className="size-4 shrink-0 rounded-sm" />
         <Skeleton className="h-3.5 w-[32%] min-w-0 shrink-0" />
-        <Skeleton className="h-3.5 w-36 shrink-0" />
-        <Skeleton className="h-3.5 w-12 shrink-0" />
+        <Skeleton className="h-3.5 w-44 shrink-0" />
+        <Skeleton className="h-3.5 w-16 shrink-0" />
         <Skeleton className="h-3.5 w-36 shrink-0" />
         <Skeleton className="h-3.5 min-w-0 flex-1" />
         <Skeleton className="h-3.5 w-24 shrink-0" />
       </div>
       <div className="divide-y">
         {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className="flex items-center gap-4 px-4 py-3.5">
+          <div key={i} className="flex items-center gap-4 px-4 py-3">
+            <Skeleton className="size-4 shrink-0 rounded-sm" />
             <Skeleton className="h-4 w-[32%] min-w-0 shrink-0" />
             <Skeleton className="h-5 w-24 shrink-0 rounded-full" />
             <Skeleton className="size-3.5 shrink-0 rounded-sm" />
@@ -149,16 +152,18 @@ export function CommentInboxCardSkeleton({
 export function PostsListSkeleton({ rows = 5 }: { rows?: number }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6">
-      <div className="flex shrink-0 flex-wrap items-center gap-3">
-        <Skeleton className="h-9 w-44 rounded-lg" />
-        <Skeleton className="h-9 w-44 rounded-lg" />
-        <Skeleton className="h-9 min-w-40 max-w-sm flex-1 rounded-lg" />
+      {/* Same h-8 controls and gap-2 row as the live filter bar. */}
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <Skeleton className="h-8 w-44 rounded-lg" />
+        <Skeleton className="h-8 w-44 rounded-lg" />
+        <Skeleton className="h-8 min-w-40 max-w-sm flex-1 rounded-lg" />
       </div>
-      <div className="flex flex-col gap-3 md:hidden">
+      <div className="flex flex-col gap-4 md:hidden">
         {Array.from({ length: rows }).map((_, i) => (
           <div key={i} className="rounded-xl border bg-card p-4">
             <div className="flex items-start justify-between gap-2">
-              <Skeleton className="mt-1 h-4 w-3/4 rounded-md" />
+              <Skeleton className="mt-0.5 size-4 shrink-0 rounded-sm" />
+              <Skeleton className="mt-1 h-4 min-w-0 flex-1 rounded-md" />
               <Skeleton className="-mr-2 -mt-1 size-8 shrink-0 rounded-lg" />
             </div>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
