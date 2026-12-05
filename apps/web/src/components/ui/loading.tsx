@@ -100,7 +100,7 @@ function TableSkeleton({ rows = 5 }: { rows?: number }) {
 /** Admin comment inbox card — mirrors CardHeader / CardContent:
  *  avatar + name/time with corner actions, optional thread line, body
  *  + source meta. Actions are icon-only below sm (two size-8 chips)
- *  and labeled buttons from sm up. */
+ *  and h-7 labeled buttons from sm up. */
 export function CommentInboxCardSkeleton({
   withThread = false,
 }: {
@@ -111,16 +111,16 @@ export function CommentInboxCardSkeleton({
       {/* Author header + corner actions */}
       <div className="flex items-center gap-3 px-3">
         <Skeleton className="size-8 shrink-0 rounded-full" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <div className="flex items-center gap-2">
-            <Skeleton className="h-4 w-32 max-w-[40%]" />
+            <Skeleton className="h-5 w-32 max-w-[40%]" />
             <Skeleton className="size-1.5 shrink-0 rounded-full" />
           </div>
-          <Skeleton className="h-3 w-40 max-w-[55%]" />
+          <Skeleton className="h-4 w-40 max-w-[55%]" />
         </div>
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          <Skeleton className="size-8 rounded-md sm:h-8 sm:w-24" />
-          <Skeleton className="size-8 rounded-md sm:h-8 sm:w-16" />
+          <Skeleton className="size-8 rounded-md sm:h-7 sm:w-24" />
+          <Skeleton className="size-8 rounded-md sm:h-7 sm:w-16" />
         </div>
       </div>
 
@@ -157,6 +157,12 @@ export function PostsListSkeleton({ rows = 5 }: { rows?: number }) {
         <Skeleton className="h-8 w-44 rounded-lg" />
         <Skeleton className="h-8 w-44 rounded-lg" />
         <Skeleton className="h-8 min-w-40 max-w-sm flex-1 rounded-lg" />
+      </div>
+      {/* Mobile select-all row — the table's header checkbox is md+ only,
+          so the mobile stack must reserve this row to avoid a swap shift. */}
+      <div className="flex items-center gap-2 md:hidden">
+        <Skeleton className="size-4 shrink-0 rounded-sm" />
+        <Skeleton className="h-3 w-16" />
       </div>
       <div className="flex flex-col gap-4 md:hidden">
         {Array.from({ length: rows }).map((_, i) => (

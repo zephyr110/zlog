@@ -11,6 +11,7 @@ import { ProjectRow } from "@/components/admin/project-row"
 import { ProjectFormDialog } from "@/components/admin/project-form-dialog"
 import { ConfirmDeleteDialog } from "@/components/admin/confirm-delete-dialog"
 import { EmptyState } from "@/components/ui/empty-state"
+import { Skeleton } from "@/components/ui/skeleton"
 import { apiFetch } from "@/lib/api-client"
 import { useT } from "@/components/layout/trans"
 import { useSiteConfig } from "@/components/layout/site-config-provider"
@@ -190,11 +191,17 @@ export default function AdminProjectsPage() {
               key={i}
               className="flex items-center gap-4 rounded-xl border bg-card p-3"
             >
-              {/* 与 ProjectRow 同构：封面决定行高，右侧两行文案 */}
-              <div className="aspect-video w-40 shrink-0 animate-pulse rounded-md bg-muted" />
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <div className="h-4 w-2/5 animate-pulse rounded bg-muted" />
-                <div className="h-3.5 w-3/5 animate-pulse rounded bg-muted" />
+              {/* 与 ProjectRow 同构：封面决定行高，右侧两行文案 + 固定宽度操作区 */}
+              <Skeleton className="aspect-video w-40 shrink-0 rounded-md" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <Skeleton className="h-4 w-2/5 rounded" />
+                <Skeleton className="h-3.5 w-3/5 rounded" />
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Skeleton className="h-5 w-9 rounded-full" />
+                {[0, 1, 2, 3].map((j) => (
+                  <Skeleton key={j} className="size-8 rounded-md" />
+                ))}
               </div>
             </div>
           ))}
