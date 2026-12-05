@@ -125,7 +125,7 @@ export function CommentInboxCardSkeleton({
       </div>
 
       {/* Body — thread, content, source */}
-      <div className="flex flex-col gap-2.5 px-3">
+      <div className="flex flex-col gap-3 px-3">
         {withThread && (
           <div className="flex items-center gap-1.5 border-l-2 border-foreground/10 pl-2.5">
             <Skeleton className="size-3 shrink-0 rounded-sm" />
@@ -138,7 +138,7 @@ export function CommentInboxCardSkeleton({
           <Skeleton className="h-3.5 w-4/5" />
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/50 pt-2.5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/50 pt-3">
           <Skeleton className="h-3 w-24" />
           <Skeleton className="h-3 w-36 max-sm:hidden" />
         </div>
@@ -166,11 +166,11 @@ export function PostsListSkeleton({ rows = 5 }: { rows?: number }) {
               <Skeleton className="mt-1 h-4 min-w-0 flex-1 rounded-md" />
               <Skeleton className="-mr-2 -mt-1 size-8 shrink-0 rounded-lg" />
             </div>
-            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <Skeleton className="h-5 w-16 rounded-full" />
               <Skeleton className="h-3.5 w-20 rounded-md" />
             </div>
-            <div className="mt-2.5 flex flex-wrap gap-1">
+            <div className="mt-3 flex flex-wrap gap-1">
               <Skeleton className="h-5 w-14 rounded-md" />
               <Skeleton className="h-5 w-12 rounded-md" />
               <Skeleton className="h-5 w-10 rounded-md" />

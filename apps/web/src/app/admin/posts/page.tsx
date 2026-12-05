@@ -792,7 +792,7 @@ function AdminPostsContent() {
                       {renderPostActions(post)}
                     </div>
                   </div>
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
                     <StatusBadge post={post} />
                     {post.pinnedAt ? (
                       <Pin
@@ -810,7 +810,7 @@ function AdminPostsContent() {
                     />
                   </div>
                   {post.tags.length > 0 ? (
-                    <div className="mt-2.5">
+                    <div className="mt-3">
                       <TagChips tags={post.tags} />
                     </div>
                   ) : null}

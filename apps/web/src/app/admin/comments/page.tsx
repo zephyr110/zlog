@@ -261,7 +261,7 @@ export default function AdminCommentsPage() {
                   </div>
                 </CardHeader>
 
-                <CardContent className="flex flex-col gap-2.5">
+                <CardContent className="flex flex-col gap-3">
                   {comment.parentName != null && (
                     <div className="flex items-center gap-1.5 border-l-2 border-foreground/10 pl-2.5 text-xs text-muted-foreground">
                       <Reply size={12} className="shrink-0" />
@@ -275,7 +275,7 @@ export default function AdminCommentsPage() {
                     {comment.content}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/50 pt-2.5 text-xs text-muted-foreground/80">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/50 pt-3 text-xs text-muted-foreground/80">
                     <Link
                       href={`/posts/${encodeURIComponent(comment.postSlug)}`}
                       className="inline-flex min-w-0 items-center gap-1.5 text-primary hover:underline"

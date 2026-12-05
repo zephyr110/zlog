@@ -58,7 +58,7 @@ export function RecoveryKeyPanel({
         <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
           {t("admin.recoveryKeyOnceOnly")}
         </p>
-        <div className="rounded-lg border bg-muted/50 px-3 py-2.5">
+        <div className="rounded-lg border bg-muted/50 px-3 py-3">
           <p className="select-all break-all text-center font-mono text-sm font-semibold tracking-[0.12em]">
             {newRecoveryKey}
           </p>

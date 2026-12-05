@@ -857,7 +857,7 @@ export function PostEditor({ initialPost, isNew = false }: PostEditorProps) {
 
       {/* Content Editor — split view on desktop, tabs on mobile */}
       <Card>
-        <CardContent className="pt-6">
+        <CardContent>
           <EditorToolbar
             onApplyToolbar={applyToolbar}
             onInsertImage={() => setImagePickerOpen(true)}

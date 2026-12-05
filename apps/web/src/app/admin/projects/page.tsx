@@ -153,7 +153,7 @@ export default function AdminProjectsPage() {
 
       {/* 总开关卡片 */}
       <Card>
-        <CardContent className="flex items-start justify-between gap-6 pt-6">
+        <CardContent className="flex items-start justify-between gap-6">
           <div className="space-y-1">
             <Label htmlFor="projects-enabled" className="text-sm font-medium">
               {t("admin.projectsEnabled") as string}
@@ -184,9 +184,19 @@ export default function AdminProjectsPage() {
           }
         />
       ) : projects === null ? (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />
+            <div
+              key={i}
+              className="flex items-center gap-4 rounded-xl border bg-card p-3"
+            >
+              {/* 与 ProjectRow 同构：封面决定行高，右侧两行文案 */}
+              <div className="aspect-video w-40 shrink-0 animate-pulse rounded-md bg-muted" />
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <div className="h-4 w-2/5 animate-pulse rounded bg-muted" />
+                <div className="h-3.5 w-3/5 animate-pulse rounded bg-muted" />
+              </div>
+            </div>
           ))}
         </div>
       ) : projects.length === 0 ? (
@@ -207,7 +217,7 @@ export default function AdminProjectsPage() {
           }
         />
       ) : (
-        <div className="space-y-4">
+        <div className="flex flex-col gap-4">
           {projects.map((project, index) => (
             <ProjectRow
               key={project.id}

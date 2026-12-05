@@ -31,7 +31,7 @@ export default function AdminSettingsPage() {
   }, [])
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="flex max-w-2xl flex-col gap-6">
       {/* Site Info */}
       <Card>
         <CardHeader>

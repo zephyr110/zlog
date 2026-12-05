@@ -92,7 +92,7 @@ export default function AdminDashboardPage() {
     // Mirrors the loaded layout 1:1 — Statistics, Insights charts, Traffic,
     // post traffic, then recent posts.
     return (
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6">
         <section className="flex flex-col gap-4">
           <Skeleton className="h-7 w-32" />
 
@@ -249,7 +249,7 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       {/* 首次登录引导；关闭或完成后自行隐藏。 */}
       <OnboardingChecklist />
 
