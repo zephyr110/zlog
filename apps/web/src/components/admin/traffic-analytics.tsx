@@ -1128,10 +1128,12 @@ function DonutSkeleton() {
 
 /** Totals + 4-panel placeholder. Exported so the dashboard page-level
  *  loading state mirrors the same shapes (header is rendered there).
- *  Panel order mirrors the real grid: client attrs, sources, pages, countries. */
+ *  Panel order mirrors the real grid: client attrs, sources, pages, countries.
+ *  间距由自身 gap-6 提供：调用方既有 gap-6 的 section，也有无间距的
+ *  fade 容器（切换数据源/区间时），不能依赖父级。 */
 export function TrafficSkeleton() {
   return (
-    <>
+    <div className="flex min-w-0 flex-col gap-6">
       <div className="grid grid-cols-2 gap-4">
         {[0, 1].map((i) => (
           <div
@@ -1176,6 +1178,6 @@ export function TrafficSkeleton() {
           </div>
         </PanelChrome>
       </div>
-    </>
+    </div>
   )
 }

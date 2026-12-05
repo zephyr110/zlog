@@ -230,9 +230,12 @@ export default function AdminDashboardPage() {
                 key={i}
                 className="flex items-center justify-between rounded-xl bg-card px-4 py-4 ring-1 ring-foreground/10"
               >
-                <div className="flex min-w-0 flex-col gap-2">
-                  <Skeleton className="h-4 w-48" />
-                  <Skeleton className="h-3 w-36" />
+                {/* Title + date are both text-sm lines with mt-1 between
+                    them (20 + 4 + 20), so the loading card keeps the same
+                    height as the live one. */}
+                <div className="flex min-w-0 flex-col gap-1">
+                  <Skeleton className="h-5 w-48" />
+                  <Skeleton className="h-5 w-36" />
                 </div>
                 <Skeleton className="h-8 w-14 rounded-lg" />
               </div>

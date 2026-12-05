@@ -33,10 +33,12 @@ export function ArchiveFeedSkeleton() {
         <Skeleton className="h-4 w-12" />
         <Skeleton className="ml-auto size-7 shrink-0 rounded-full" />
       </div>
-      {/* Dense list rows — with tag badges on the right (md+, as live) */}
+      {/* Dense list rows — with tag badges on the right (md+, as live).
+          py-3.5 matches the live row padding; the title bar stands in for
+          the leading-relaxed text line. */}
       <div className="divide-y divide-border/50 border-y border-border/50">
         {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-4 py-3">
+          <div key={i} className="flex items-center gap-4 py-3.5">
             <Skeleton className="h-3.5 w-14" />
             <Skeleton
               className="h-4"

@@ -214,7 +214,14 @@ export function PostTrafficPanel() {
  *  Shared by the in-card loading state and the page-level skeleton. */
 function PostTrafficRowsSkeleton() {
   return (
-    <ul className="flex flex-col gap-1">
+    <ul className="flex flex-col">
+      {/* Column labels ride on the real list too — without them the rows
+          shift 24px when the data lands. */}
+      <li className="flex items-center gap-3 border-b px-2 pb-2">
+        <Skeleton className="h-3.5 min-w-0 flex-1" />
+        <Skeleton className="h-3.5 w-[120px] shrink-0" />
+        <Skeleton className="h-3.5 w-16 shrink-0" />
+      </li>
       {Array.from({ length: 5 }).map((_, i) => (
         <li key={i} className="flex items-center gap-3 px-2 py-2">
           <Skeleton className="h-4 min-w-0 flex-1" />
