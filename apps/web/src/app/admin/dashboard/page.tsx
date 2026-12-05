@@ -92,88 +92,90 @@ export default function AdminDashboardPage() {
     // Mirrors the loaded layout 1:1 — Statistics, Insights charts, Traffic,
     // post traffic, then recent posts.
     return (
-      <div className="flex flex-col gap-6">
-        <section className="flex flex-col gap-6">
+      <div className="flex flex-col gap-8">
+        <section className="flex flex-col gap-4">
           <Skeleton className="h-7 w-32" />
 
-          {/* Stat cards — same grid as the loaded view (2-up on phones;
-              the odd last card spans both columns there). */}
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div
-                key={i}
-                className="flex flex-col gap-4 rounded-xl bg-card py-4 ring-1 ring-foreground/10 max-lg:last:col-span-2"
-              >
-                <div className="flex items-start justify-between px-4">
-                  <Skeleton className="h-4 w-16" />
-                  <Skeleton className="size-8 rounded-lg" />
-                </div>
-                <div className="px-4">
-                  <Skeleton className="h-9 w-10" />
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Contribution calendar card — the header carries the title,
-              the writing-streak cluster and the year filter (the loaded
-              card wraps them, action column on the right). Heatmap
-              skeleton is breakpoint-split: phones get a clipped
-              multi-column hint; md+ fills the card like the real flex
-              year grid. */}
-          <div className="flex flex-col gap-4 rounded-xl bg-card py-4 ring-1 ring-foreground/10">
-            <div className="grid grid-cols-[1fr_auto] items-start gap-1 px-4">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-                <Skeleton className="h-5 w-28" />
-                <Skeleton className="hidden h-4 w-px sm:block" />
-                {/* Phones fold the streak cluster under the title — the
-                    real items wrap across ~3 lines in a ~178px column. */}
-                <div className="flex w-full flex-col gap-1.5 sm:hidden">
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-2/3" />
-                </div>
-                <Skeleton className="hidden h-4 w-64 sm:block" />
-              </div>
-              <Skeleton className="h-7 w-36 shrink-0 rounded-lg" />
-            </div>
-            <div className="flex flex-col gap-2.5 px-4">
-              {/* Mobile — ~24 weeks visible + left fade (scroll affordance). */}
-              <div className="relative overflow-hidden md:hidden">
+          <div className="flex flex-col gap-6">
+            {/* Stat cards — same grid as the loaded view (2-up on phones;
+                the odd last card spans both columns there). */}
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+              {Array.from({ length: 5 }).map((_, i) => (
                 <div
-                  aria-hidden
-                  className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-card to-transparent"
-                />
-                <div className="mb-1.5 flex gap-[3px]">
-                  {Array.from({ length: 8 }).map((_, i) => (
-                    <Skeleton key={i} className="h-3.5 flex-1 rounded-sm" />
-                  ))}
+                  key={i}
+                  className="flex flex-col gap-4 rounded-xl bg-card py-4 ring-1 ring-foreground/10 max-lg:last:col-span-2"
+                >
+                  <div className="flex items-start justify-between px-4">
+                    <Skeleton className="h-4 w-16" />
+                    <Skeleton className="size-8 rounded-lg" />
+                  </div>
+                  <div className="px-4">
+                    <Skeleton className="h-9 w-10" />
+                  </div>
                 </div>
-                <div className="grid h-[90px] auto-cols-[minmax(0,1fr)] grid-flow-col grid-rows-7 gap-[3px]">
-                  {Array.from({ length: 7 * 24 }).map((_, i) => (
-                    <Skeleton key={i} className="rounded-[3px]" />
-                  ))}
+              ))}
+            </div>
+
+            {/* Contribution calendar card — the header carries the title,
+                the writing-streak cluster and the year filter (the loaded
+                card wraps them, action column on the right). Heatmap
+                skeleton is breakpoint-split: phones get a clipped
+                multi-column hint; md+ fills the card like the real flex
+                year grid. */}
+            <div className="flex flex-col gap-4 rounded-xl bg-card py-4 ring-1 ring-foreground/10">
+              <div className="grid grid-cols-[1fr_auto] items-start gap-1 px-4">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+                  <Skeleton className="h-5 w-28" />
+                  <Skeleton className="hidden h-4 w-px sm:block" />
+                  {/* Phones fold the streak cluster under the title — the
+                      real items wrap across ~3 lines in a ~178px column. */}
+                  <div className="flex w-full flex-col gap-1.5 sm:hidden">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-2/3" />
+                  </div>
+                  <Skeleton className="hidden h-4 w-64 sm:block" />
                 </div>
+                <Skeleton className="h-7 w-36 shrink-0 rounded-lg" />
               </div>
-              {/* Desktop — full-width year block (≈53 weeks stretched). */}
-              <div className="hidden md:block">
-                <div className="mb-1.5 flex gap-[3px]">
-                  {Array.from({ length: 12 }).map((_, i) => (
-                    <Skeleton key={i} className="h-3.5 flex-1 rounded-sm" />
-                  ))}
+              <div className="flex flex-col gap-2.5 px-4">
+                {/* Mobile — ~24 weeks visible + left fade (scroll affordance). */}
+                <div className="relative overflow-hidden md:hidden">
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-card to-transparent"
+                  />
+                  <div className="mb-1.5 flex gap-[3px]">
+                    {Array.from({ length: 8 }).map((_, i) => (
+                      <Skeleton key={i} className="h-3.5 flex-1 rounded-sm" />
+                    ))}
+                  </div>
+                  <div className="grid h-[90px] auto-cols-[minmax(0,1fr)] grid-flow-col grid-rows-7 gap-[3px]">
+                    {Array.from({ length: 7 * 24 }).map((_, i) => (
+                      <Skeleton key={i} className="rounded-[3px]" />
+                    ))}
+                  </div>
                 </div>
-                <div className="grid h-[118px] auto-cols-[minmax(0,1fr)] grid-flow-col grid-rows-7 gap-[3px]">
-                  {Array.from({ length: 7 * 53 }).map((_, i) => (
-                    <Skeleton key={i} className="rounded-[3px]" />
-                  ))}
+                {/* Desktop — full-width year block (≈53 weeks stretched). */}
+                <div className="hidden md:block">
+                  <div className="mb-1.5 flex gap-[3px]">
+                    {Array.from({ length: 12 }).map((_, i) => (
+                      <Skeleton key={i} className="h-3.5 flex-1 rounded-sm" />
+                    ))}
+                  </div>
+                  <div className="grid h-[118px] auto-cols-[minmax(0,1fr)] grid-flow-col grid-rows-7 gap-[3px]">
+                    {Array.from({ length: 7 * 53 }).map((_, i) => (
+                      <Skeleton key={i} className="rounded-[3px]" />
+                    ))}
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-center justify-end gap-1.5">
-                <Skeleton className="h-2.5 w-8" />
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Skeleton key={i} className="size-2.5 rounded-[3px]" />
-                ))}
-                <Skeleton className="h-2.5 w-8" />
+                <div className="flex items-center justify-end gap-1.5">
+                  <Skeleton className="h-2.5 w-8" />
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Skeleton key={i} className="size-2.5 rounded-[3px]" />
+                  ))}
+                  <Skeleton className="h-2.5 w-8" />
+                </div>
               </div>
             </div>
           </div>
@@ -181,13 +183,13 @@ export default function AdminDashboardPage() {
 
         {/* Charts — section title + same 2-up grid, 240px plot area as
             the loaded view */}
-        <section className="flex flex-col gap-6">
+        <section className="flex flex-col gap-4">
           <Skeleton className="h-7 w-28" />
           <div className="grid gap-4 lg:grid-cols-2">
             {[0, 1].map((i) => (
               <div
                 key={i}
-                className="flex flex-col gap-2 rounded-xl bg-card py-4 ring-1 ring-foreground/10"
+                className="flex flex-col gap-4 rounded-xl bg-card py-4 ring-1 ring-foreground/10"
               >
                 <div className="flex items-center justify-between px-4">
                   <Skeleton className="h-5 w-36" />
@@ -202,7 +204,7 @@ export default function AdminDashboardPage() {
         </section>
 
         {/* Traffic — section chrome + shared panel skeletons */}
-        <section className="flex flex-col gap-6">
+        <section className="flex flex-col gap-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <Skeleton className="h-7 w-24" />
             <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
@@ -219,7 +221,7 @@ export default function AdminDashboardPage() {
         <PostTrafficSkeleton />
 
         {/* Recent posts — section header + list */}
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <Skeleton className="h-7 w-32" />
             <Skeleton className="h-4 w-16" />
@@ -247,72 +249,74 @@ export default function AdminDashboardPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-8">
       {/* 首次登录引导；关闭或完成后自行隐藏。 */}
       <OnboardingChecklist />
 
       {/* Statistics — stat cards + contribution calendar */}
-      <section className="flex flex-col gap-6">
+      <section className="flex flex-col gap-4">
         <h2 className="text-xl font-semibold tracking-tight">
           {t("admin.statistics")}
         </h2>
-        {/* 2-up on phones — five stacked cards burned ~2.5 screens of
-            scroll; the odd 5th card spans the row below lg. */}
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-          {stats.map((stat) => {
-            const Icon = stat.icon
-            const inner = (
-              <>
-                <CardHeader>
-                  <CardTitle className="text-sm font-medium text-muted-foreground">
-                    {stat.label}
-                  </CardTitle>
-                  <CardAction>
-                    <span
-                      className={cn(
-                        "flex size-8 items-center justify-center rounded-lg",
-                        stat.tile
-                      )}
-                    >
-                      <Icon size={16} />
-                    </span>
-                  </CardAction>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-3xl font-bold tracking-tight tabular-nums">
-                    {stat.value}
-                  </p>
-                </CardContent>
-              </>
-            )
-            return stat.href ? (
-              <Link
-                key={stat.label}
-                href={stat.href}
-                className="block rounded-xl transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:last:col-span-2"
-              >
-                <Card className="h-full transition-all hover:border-primary/20 hover:shadow-md hover:shadow-foreground/[0.04]">
+        <div className="flex flex-col gap-6">
+          {/* 2-up on phones — five stacked cards burned ~2.5 screens of
+              scroll; the odd 5th card spans the row below lg. */}
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+            {stats.map((stat) => {
+              const Icon = stat.icon
+              const inner = (
+                <>
+                  <CardHeader>
+                    <CardTitle className="text-sm font-medium text-muted-foreground">
+                      {stat.label}
+                    </CardTitle>
+                    <CardAction>
+                      <span
+                        className={cn(
+                          "flex size-8 items-center justify-center rounded-lg",
+                          stat.tile
+                        )}
+                      >
+                        <Icon size={16} />
+                      </span>
+                    </CardAction>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-3xl font-bold tracking-tight tabular-nums">
+                      {stat.value}
+                    </p>
+                  </CardContent>
+                </>
+              )
+              return stat.href ? (
+                <Link
+                  key={stat.label}
+                  href={stat.href}
+                  className="block rounded-xl transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:last:col-span-2"
+                >
+                  <Card className="h-full transition-all hover:border-primary/20 hover:shadow-md hover:shadow-foreground/[0.04]">
+                    {inner}
+                  </Card>
+                </Link>
+              ) : (
+                <Card
+                  key={stat.label}
+                  className="transition-all hover:border-primary/10 hover:shadow-md hover:shadow-foreground/[0.04] max-lg:last:col-span-2"
+                >
                   {inner}
                 </Card>
-              </Link>
-            ) : (
-              <Card
-                key={stat.label}
-                className="transition-all hover:border-primary/10 hover:shadow-md hover:shadow-foreground/[0.04] max-lg:last:col-span-2"
-              >
-                {inner}
-              </Card>
-            )
-          })}
-        </div>
+              )
+            })}
+          </div>
 
-        {/* Contribution calendar — owns its Card so the year filter
-            sits in CardAction beside the title (same row on mobile). */}
-        <ContributionCalendar posts={posts} />
+          {/* Contribution calendar — owns its Card so the year filter
+              sits in CardAction beside the title (same row on mobile). */}
+          <ContributionCalendar posts={posts} />
+        </div>
       </section>
 
       {/* Charts */}
-      <section className="flex flex-col gap-6">
+      <section className="flex flex-col gap-4">
         <h2 className="text-xl font-semibold tracking-tight">
           {t("admin.insights")}
         </h2>
@@ -325,7 +329,7 @@ export default function AdminDashboardPage() {
       <PostTrafficPanel />
 
       {/* Recent Posts */}
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-xl font-semibold tracking-tight">
             {t("admin.recentPosts")}

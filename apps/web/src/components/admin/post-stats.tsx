@@ -195,16 +195,14 @@ export function PostStats({ posts }: PostStatsProps) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      {/* Timeline Chart — tighter card chrome: less gap between the
-          title row and the plot area than the default 16px spacing. */}
-      <Card className="gap-2 [--card-spacing:--spacing(4)]">
-        <CardHeader className="pb-0">
+      <Card>
+        <CardHeader>
           <CardTitle className="text-base">{t("admin.postsOverTime")}</CardTitle>
           <CardAction>
             {renderTimeRangeSelect(timelineRange, setTimelineRange)}
           </CardAction>
         </CardHeader>
-        <CardContent className="pt-0">
+        <CardContent>
           {timelineData.length === 0 ? (
             <AdminBlockEmpty className="h-[240px] py-0" />
           ) : (
@@ -266,15 +264,15 @@ export function PostStats({ posts }: PostStatsProps) {
         </CardContent>
       </Card>
 
-      {/* Topics Chart — same tightened chrome as the timeline card. */}
-      <Card className="gap-2 [--card-spacing:--spacing(4)]">
-        <CardHeader className="pb-0">
+      {/* Topics Chart — same card chrome as the timeline card. */}
+      <Card>
+        <CardHeader>
           <CardTitle className="text-base">{t("admin.postsByTopic")}</CardTitle>
           <CardAction>
             {renderTimeRangeSelect(topicRange, setTopicRange)}
           </CardAction>
         </CardHeader>
-        <CardContent className="pt-0">
+        <CardContent>
           {topicData.length === 0 ? (
             <AdminBlockEmpty className="h-[240px] py-0" />
           ) : (

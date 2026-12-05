@@ -531,7 +531,7 @@ function ClientAttrsPanel({
 
   return (
     <Card className="flex min-w-0 flex-col py-4">
-      <Tabs defaultValue="device" className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+      <Tabs defaultValue="device" className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
         <CardHeader className="min-w-0 px-4">
           {/* Equal-width tabs so EN/ZH labels don’t overflow half-width
               cards on tablet; shrink padding on the narrowest phones. */}
@@ -809,7 +809,7 @@ export function TrafficAnalytics() {
   })()
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
           <h2 className="text-xl font-semibold tracking-tight">
@@ -1081,7 +1081,7 @@ function RankListSkeleton({ rows = 6 }: { rows?: number }) {
 /** Client attrs card — 3 equal tabs + default Devices stacked-bar body. */
 function ClientAttrsSkeleton() {
   return (
-    <div className="flex min-w-0 flex-col gap-3 rounded-xl bg-card py-4 ring-1 ring-foreground/10">
+    <div className="flex min-w-0 flex-col gap-4 rounded-xl bg-card py-4 ring-1 ring-foreground/10">
       <div className="min-w-0 px-4">
         <div className="grid h-7 w-full grid-cols-3 gap-[3px] rounded-lg bg-muted p-[3px]">
           <Skeleton className="h-full rounded-md" />
@@ -1129,7 +1129,7 @@ function DonutSkeleton() {
 /** Totals + 4-panel placeholder. Exported so the dashboard page-level
  *  loading state mirrors the same shapes (header is rendered there).
  *  Panel order mirrors the real grid: client attrs, sources, pages, countries.
- *  间距由自身 gap-6 提供：调用方既有 gap-6 的 section，也有无间距的
+ *  间距由自身 gap-6 提供：调用方既有 gap-4 的 section，也有无间距的
  *  fade 容器（切换数据源/区间时），不能依赖父级。 */
 export function TrafficSkeleton() {
   return (
