@@ -16,15 +16,15 @@ const TRAY_MARK_SOURCE = join(root, "assets", "tray-mark.png")
 const ICON_TARGET = join(root, "build", "icon.png")
 const TRAY_TARGET = join(root, "assets", "tray.png")
 // 菜单栏模板图标（macOS）：画布 18pt @1x 与 @2x；图形不填满画布，而是
-// 缩到 13pt 光学尺寸居中——Apple 系统图标（Wi-Fi/音量）在菜单栏里的
-// 图形本身也只有约 12pt，满幅画布会显大一圈。文件名以 Template 结尾；
-// 1x + @2x 由 tray.ts 编进同一张 NativeImage。
+// 缩到 12pt 光学尺寸居中——菜单栏系统字形（Wi-Fi/音量）实测 24px@2x，
+// 13pt 仍比它们高一头。文件名以 Template 结尾；1x + @2x 由 tray.ts
+// 编进同一张 NativeImage。
 const TRAY_TEMPLATES = [
   { size: 18, file: "trayTemplate.png" },
   { size: 36, file: "trayTemplate@2x.png" },
 ]
-// 光学尺寸占画布的比例（13pt / 18pt）
-const TRAY_INK_RATIO = 13 / 18
+// 光学尺寸占画布的比例（12pt / 18pt）
+const TRAY_INK_RATIO = 12 / 18
 
 if (existsSync(LOGO_SOURCE)) {
   mkdirSync(join(root, "assets"), { recursive: true })
@@ -170,7 +170,7 @@ function boxDownsampleTemplate(src, size) {
   }
   if (maxX < 0) return Buffer.alloc(size * size * 4) // 全透明兜底
   const bw = maxX - minX + 1, bh = maxY - minY + 1
-  // 等比缩放到 13pt 光学尺寸后居中（四周留白），而非填满画布
+  // 等比缩放到 12pt 光学尺寸后居中（四周留白），而非填满画布
   const ink = Math.max(1, Math.round(size * TRAY_INK_RATIO))
   const scale = Math.min(ink / bw, ink / bh)
   const sw = Math.max(1, Math.round(bw * scale))
