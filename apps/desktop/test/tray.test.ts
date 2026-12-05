@@ -3,6 +3,12 @@ import { readFileSync } from "node:fs"
 import { inflateSync } from "node:zlib"
 import { fileURLToPath } from "node:url"
 import { trayMenuLabels } from "../electron/tray"
+import {
+  TRAY_CANVAS_PT,
+  TRAY_INK_PT,
+  TRAY_TEMPLATES,
+  boxDownsampleTemplate,
+} from "../scripts/tray-template.mjs"
 
 describe("trayMenuLabels", () => {
   it("中文菜单：立即同步之后是检查更新，退出在最后", () => {
@@ -30,6 +36,36 @@ describe("trayMenuLabels", () => {
   })
 })
 
+/** alpha 覆盖度 > 32 的包围盒。 */
+function inkBounds(
+  width: number,
+  height: number,
+  alphaAt: (x: number, y: number) => number
+) {
+  let minX = width,
+    minY = height,
+    maxX = -1,
+    maxY = -1
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (alphaAt(x, y) > 32) {
+        if (x < minX) minX = x
+        if (x > maxX) maxX = x
+        if (y < minY) minY = y
+        if (y > maxY) maxY = y
+      }
+    }
+  }
+  return {
+    minX,
+    minY,
+    maxX,
+    maxY,
+    inkWidth: maxX - minX + 1,
+    inkHeight: maxY - minY + 1,
+  }
+}
+
 /** 模板图的画布尺寸与 alpha 包围盒。gen-icons 写出的 PNG 是 RGBA、
  *  每行 filter 0，这里只需要 alpha 通道。 */
 function templateInk(file: string) {
@@ -47,42 +83,87 @@ function templateInk(file: string) {
     pos += 12 + len
   }
   const raw = inflateSync(Buffer.concat(idat))
-  let minX = width,
-    minY = height,
-    maxX = -1,
-    maxY = -1
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      if (raw[y * (width * 4 + 1) + 1 + x * 4 + 3] > 32) {
-        if (x < minX) minX = x
-        if (x > maxX) maxX = x
-        if (y < minY) minY = y
-        if (y > maxY) maxY = y
-      }
-    }
-  }
+  const stride = width * 4 + 1
   return {
     width,
     height,
-    inkWidth: maxX - minX + 1,
-    inkHeight: maxY - minY + 1,
+    ...inkBounds(width, height, (x, y) => raw[y * stride + 1 + x * 4 + 3]),
   }
 }
 
 describe("macOS 菜单栏模板尺寸", () => {
-  it("画布 18pt / @2x 36px，图形按 12pt 光学尺寸居中留白（与系统字形等高）", () => {
-    const one = templateInk("trayTemplate.png")
-    expect([one.width, one.height]).toEqual([18, 18])
-    expect(one.inkWidth).toBeGreaterThanOrEqual(11)
-    expect(one.inkWidth).toBeLessThanOrEqual(13)
-    expect(one.inkHeight).toBeGreaterThanOrEqual(11)
-    expect(one.inkHeight).toBeLessThanOrEqual(13)
+  it("画布 18pt / @2x 36px，图形与系统字形等高（12pt）且居中", () => {
+    for (const { size, file } of TRAY_TEMPLATES) {
+      const ink = templateInk(file)
+      expect([ink.width, ink.height]).toEqual([size, size])
+      // 高度是标定量：1x 恰 12px，@2x 恰 24px
+      expect(ink.inkHeight).toBe(TRAY_INK_PT * (size / TRAY_CANVAS_PT))
+      // 居中：两轴留白各自相差不超过 1px（奇数边长无法绝对居中）
+      expect(ink.minX).toBe(Math.floor((size - ink.inkWidth) / 2))
+      expect(ink.minY).toBe(Math.floor((size - ink.inkHeight) / 2))
+      expect(size - 1 - ink.maxX - ink.minX).toBeLessThanOrEqual(1)
+      expect(size - 1 - ink.maxY - ink.minY).toBeLessThanOrEqual(1)
+      // 图形不贴边：留白是 12pt 光学尺寸的一部分
+      expect(ink.minX).toBeGreaterThan(0)
+      expect(ink.minY).toBeGreaterThan(0)
+    }
+  })
+})
 
-    const two = templateInk("trayTemplate@2x.png")
-    expect([two.width, two.height]).toEqual([36, 36])
-    expect(two.inkWidth).toBeGreaterThanOrEqual(22)
-    expect(two.inkWidth).toBeLessThanOrEqual(24)
-    expect(two.inkHeight).toBeGreaterThanOrEqual(23)
-    expect(two.inkHeight).toBeLessThanOrEqual(25)
+/** 深底白色矩形源图，模拟 tray-mark.png 的「图形 + 四周底色」。 */
+function syntheticMark(
+  width: number,
+  height: number,
+  mark: { x: number; y: number; w: number; h: number }
+) {
+  const data = Buffer.alloc(width * height * 4)
+  for (let y = mark.y; y < mark.y + mark.h; y++) {
+    for (let x = mark.x; x < mark.x + mark.w; x++) {
+      const o = (y * width + x) * 4
+      data[o] = data[o + 1] = data[o + 2] = data[o + 3] = 255
+    }
+  }
+  return { width, height, data }
+}
+
+function squareInk(rgba: Buffer, size: number) {
+  return inkBounds(size, size, (x, y) => rgba[(y * size + x) * 4 + 3])
+}
+
+describe("boxDownsampleTemplate", () => {
+  it("竖长图形：高度恰为 12pt，两轴居中", () => {
+    // 60:100 的竖长图形（源图 100×120，四周留白）
+    const src = syntheticMark(100, 120, { x: 20, y: 10, w: 60, h: 100 })
+    for (const { size } of TRAY_TEMPLATES) {
+      const ink = squareInk(boxDownsampleTemplate(src, size), size)
+      const height = TRAY_INK_PT * (size / TRAY_CANVAS_PT)
+      expect(ink.inkHeight).toBe(height)
+      expect(ink.inkWidth).toBe(Math.round((60 * height) / 100))
+      expect(ink.minX).toBe(Math.floor((size - ink.inkWidth) / 2))
+      expect(ink.minY).toBe(Math.floor((size - ink.inkHeight) / 2))
+    }
+  })
+
+  it("横宽图形：宽度在画布内时仍按高度对齐 12pt", () => {
+    // 80:60：按高度对齐得 16×12；按最长边对齐只有 12×9，菜单栏里会矮一截
+    const src = syntheticMark(80, 60, { x: 0, y: 0, w: 80, h: 60 })
+    const ink = squareInk(
+      boxDownsampleTemplate(src, TRAY_CANVAS_PT),
+      TRAY_CANVAS_PT
+    )
+    expect(ink.inkHeight).toBe(TRAY_INK_PT)
+    expect(ink.inkWidth).toBe(16)
+    expect(ink.minY).toBe(Math.floor((TRAY_CANVAS_PT - TRAY_INK_PT) / 2))
+  })
+
+  it("超宽图形夹到画布宽度，不溢出", () => {
+    const src = syntheticMark(360, 100, { x: 20, y: 20, w: 320, h: 60 })
+    const ink = squareInk(
+      boxDownsampleTemplate(src, TRAY_CANVAS_PT),
+      TRAY_CANVAS_PT
+    )
+    expect(ink.inkWidth).toBe(TRAY_CANVAS_PT)
+    expect(ink.minX).toBe(0)
+    expect(ink.inkHeight).toBe(3)
   })
 })

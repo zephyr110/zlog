@@ -3,6 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { join, dirname } from "node:path"
 import { fileURLToPath } from "node:url"
 import { applySquircleMask, composeMacAppIcon } from "./mac-icon-mask.mjs"
+import { TRAY_TEMPLATES, boxDownsampleTemplate } from "./tray-template.mjs"
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, "..")
@@ -15,16 +16,6 @@ const LOGO_SOURCE = join(root, "..", "..", "apps", "web", "public", "zlog-logo.p
 const TRAY_MARK_SOURCE = join(root, "assets", "tray-mark.png")
 const ICON_TARGET = join(root, "build", "icon.png")
 const TRAY_TARGET = join(root, "assets", "tray.png")
-// 菜单栏模板图标（macOS）：画布 18pt @1x 与 @2x；图形不填满画布，而是
-// 缩到 12pt 光学尺寸居中——菜单栏系统字形（Wi-Fi/音量）实测 24px@2x，
-// 13pt 仍比它们高一头。文件名以 Template 结尾；1x + @2x 由 tray.ts
-// 编进同一张 NativeImage。
-const TRAY_TEMPLATES = [
-  { size: 18, file: "trayTemplate.png" },
-  { size: 36, file: "trayTemplate@2x.png" },
-]
-// 光学尺寸占画布的比例（12pt / 18pt）
-const TRAY_INK_RATIO = 12 / 18
 
 if (existsSync(LOGO_SOURCE)) {
   mkdirSync(join(root, "assets"), { recursive: true })
@@ -61,6 +52,7 @@ function writeMaskedAppIcon(sourcePath, destPath) {
 // 菜单栏图标必须是"模板图"：黑色图形 + alpha 透明通道，系统自动按
 // 浅色/深色菜单栏渲染黑/白（HIG）。源图应是深底白标（tray-mark.png）；
 // 按亮度阈值提取图形为黑色 + 透明背景。彩色 logo 亮度不够，抽出来会发淡。
+// 画布尺寸、12pt 光学尺寸与缩放算法见 ./tray-template.mjs。
 function deriveTrayTemplates(sourcePath) {
   let src
   try {
@@ -133,70 +125,6 @@ function decodePng(buf) {
     prev.set(cur)
   }
   return { width, height, data: out }
-}
-
-/** 亮度 → 模板 alpha：亮部（图形）变黑色不透明，暗部（底色）变透明；
- *  阈值附近的像素线性过渡，保留抗锯齿边缘。 */
-function toTemplateAlpha(src) {
-  const { width, height, data } = src
-  const out = Buffer.alloc(width * height * 4)
-  for (let i = 0; i < width * height; i++) {
-    const o = i * 4
-    const lum = (data[o] + data[o + 1] + data[o + 2]) / 3
-    // 系数 2.55：图形中心像素 alpha 达 255（2 会停在 244，菜单栏里约 4% 半透明）
-    const alpha = Math.max(0, Math.min(255, Math.round((lum - 128) * 2.55)))
-    out[o] = 0; out[o + 1] = 0; out[o + 2] = 0; out[o + 3] = alpha
-  }
-  return out
-}
-
-/** 菜单栏模板图标：裁剪图形包围盒 → 放大填满画布。
- *  原图是 1024 方块、图形居中且四周留白大，若直接降采样到 18px，
- *  图形在菜单栏里会小到看不清；填满画布后才符合 18×18pt 的要求。 */
-function boxDownsampleTemplate(src, size) {
-  const alpha = toTemplateAlpha(src)
-  const { width, height } = src
-  // 图形包围盒（alpha 覆盖度 > 32 的像素）
-  let minX = width, minY = height, maxX = -1, maxY = -1
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      if (alpha[(y * width + x) * 4 + 3] > 32) {
-        if (x < minX) minX = x
-        if (x > maxX) maxX = x
-        if (y < minY) minY = y
-        if (y > maxY) maxY = y
-      }
-    }
-  }
-  if (maxX < 0) return Buffer.alloc(size * size * 4) // 全透明兜底
-  const bw = maxX - minX + 1, bh = maxY - minY + 1
-  // 等比缩放到 12pt 光学尺寸后居中（四周留白），而非填满画布
-  const ink = Math.max(1, Math.round(size * TRAY_INK_RATIO))
-  const scale = Math.min(ink / bw, ink / bh)
-  const sw = Math.max(1, Math.round(bw * scale))
-  const sh = Math.max(1, Math.round(bh * scale))
-  const offX = Math.floor((size - sw) / 2)
-  const offY = Math.floor((size - sh) / 2)
-  const out = Buffer.alloc(size * size * 4)
-  // 面积平均：每个输出像素对源覆盖区域求 alpha 均值（最近邻会锯齿）
-  for (let y = 0; y < sh; y++) {
-    const sy0 = Math.floor(y / scale)
-    const sy1 = Math.max(sy0 + 1, Math.floor((y + 1) / scale))
-    for (let x = 0; x < sw; x++) {
-      const sx0 = Math.floor(x / scale)
-      const sx1 = Math.max(sx0 + 1, Math.floor((x + 1) / scale))
-      let sum = 0
-      let n = 0
-      for (let sy = sy0; sy < sy1; sy++) {
-        for (let sx = sx0; sx < sx1; sx++) {
-          sum += alpha[((minY + sy) * width + (minX + sx)) * 4 + 3]
-          n++
-        }
-      }
-      out[((offY + y) * size + offX + x) * 4 + 3] = Math.round(sum / n)
-    }
-  }
-  return out
 }
 
 /** 由 RGBA 缓冲编码 PNG（filter 0）。 */
