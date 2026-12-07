@@ -325,8 +325,8 @@ export default function AdminMediaPage() {
           {/* Filename search — debounced, resets to page 1 on query */}
           <div className="relative">
             <Search
-              size={14}
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+              size={16}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
             />
             <Input
               value={searchInput}
@@ -335,7 +335,7 @@ export default function AdminMediaPage() {
               aria-label={t("admin.searchMedia")}
               aria-keyshortcuts="/"
               data-search-input="page"
-              className="h-8 w-44 pl-8 text-xs"
+              className="w-44 pl-9"
             />
           </div>
           {/* Date range filter — one trigger opens a two-month range
@@ -356,7 +356,7 @@ export default function AdminMediaPage() {
                 aria-label={t("admin.clearFilter")}
                 onClick={clearDateFilter}
               >
-                <X size={14} />
+                <X size={16} />
               </IconButton>
             )}
           </div>
@@ -375,7 +375,7 @@ export default function AdminMediaPage() {
               className={cn("h-full w-7", viewMode === "grid" && "bg-muted text-foreground")}
               onClick={() => switchView("grid")}
             >
-              <LayoutGrid size={14} />
+              <LayoutGrid size={16} />
             </IconButton>
             <IconButton
               size="sm"
@@ -384,13 +384,14 @@ export default function AdminMediaPage() {
               className={cn("h-full w-7", viewMode === "list" && "bg-muted text-foreground")}
               onClick={() => switchView("list")}
             >
-              <List size={14} />
+              <List size={16} />
             </IconButton>
           </div>
           <Button
             disabled={isUploading}
             onClick={openFileInput}
           >
+            <Upload size={16} />
             {isUploading && uploadStats
               ? t("admin.uploadProgress")(uploadStats.done, uploadStats.total)
               : (t("admin.uploadImage"))}
@@ -415,7 +416,7 @@ export default function AdminMediaPage() {
               className={cn("h-full w-7 pointer-coarse:min-w-9", viewMode === "grid" && "bg-muted text-foreground")}
               onClick={() => switchView("grid")}
             >
-              <LayoutGrid size={14} />
+              <LayoutGrid size={16} />
             </IconButton>
             <IconButton
               size="sm"
@@ -424,7 +425,7 @@ export default function AdminMediaPage() {
               className={cn("h-full w-7 pointer-coarse:min-w-9", viewMode === "list" && "bg-muted text-foreground")}
               onClick={() => switchView("list")}
             >
-              <List size={14} />
+              <List size={16} />
             </IconButton>
           </div>
           {/* Mobile header controls share h-8 / size-sm — comfortable
@@ -437,7 +438,7 @@ export default function AdminMediaPage() {
             onClick={openFileInput}
             className="bg-primary text-primary-foreground hover:bg-primary/90 pointer-coarse:size-10"
           >
-            {isUploading ? <Spinner className="size-3.5" /> : <Upload size={14} />}
+            {isUploading ? <Spinner size="sm" /> : <Upload size={16} />}
           </IconButton>
           <Popover>
             <PopoverTrigger
@@ -447,7 +448,7 @@ export default function AdminMediaPage() {
                   aria-label={t("admin.filters")}
                   className="relative bg-muted transition-colors duration-200 hover:bg-muted/80 data-popup-open:bg-accent data-popup-open:text-accent-foreground [&_svg]:transition-transform [&_svg]:duration-200 data-popup-open:[&_svg]:rotate-90 pointer-coarse:size-10"
                 >
-                  <SlidersHorizontal size={14} />
+                  <SlidersHorizontal size={16} />
                   {/* Active-filter dot — the controls live behind this
                       popover, so the trigger must advertise engagement. */}
                   {(searchQuery || dateFrom || dateTo || tagFilter) && (
@@ -460,8 +461,8 @@ export default function AdminMediaPage() {
               <div className="flex flex-col gap-3">
                 <div className="relative">
                   <Search
-                    size={14}
-                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+                    size={16}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
                   />
                   <Input
                     value={searchInput}
@@ -470,7 +471,7 @@ export default function AdminMediaPage() {
                     aria-label={t("admin.searchMedia")}
                     aria-keyshortcuts="/"
                     data-search-input="page"
-                    className="h-8 w-full pl-8 text-xs"
+                    className="w-full pl-9"
                   />
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -488,7 +489,7 @@ export default function AdminMediaPage() {
                       aria-label={t("admin.clearFilter")}
                       onClick={clearDateFilter}
                     >
-                      <X size={14} />
+                      <X size={16} />
                     </IconButton>
                   )}
                 </div>
@@ -512,7 +513,7 @@ export default function AdminMediaPage() {
           role="alert"
           className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
         >
-          <TriangleAlert size={15} className="mt-0.5 shrink-0" />
+          <TriangleAlert size={16} className="mt-0.5 shrink-0" />
           <span className="flex-1">{t("admin.mediaApiError")}</span>
           <button
             type="button"
@@ -520,7 +521,7 @@ export default function AdminMediaPage() {
             onClick={() => setApiError(false)}
             className="rounded-md p-0.5 text-destructive/70 transition-colors hover:text-destructive"
           >
-            <X size={14} />
+            <X size={16} />
           </button>
         </div>
       )}
@@ -576,7 +577,6 @@ export default function AdminMediaPage() {
                 tagFilter ? (
                   <Button
                     variant="outline"
-                    size="sm"
                     onClick={() => setTagFilter(null)}
                   >
                     {t("admin.clearTagFilter")}

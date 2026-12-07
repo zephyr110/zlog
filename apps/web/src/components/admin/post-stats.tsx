@@ -181,7 +181,7 @@ export function PostStats({ posts }: PostStatsProps) {
       value={range}
       onValueChange={(v) => onRangeChange(v as TimeRange)}
     >
-      <SelectTrigger size="sm" className="w-28">
+      <SelectTrigger className="w-28">
         <SelectValue>{timeRangeLabels[range]}</SelectValue>
       </SelectTrigger>
       <SelectContent align="end">

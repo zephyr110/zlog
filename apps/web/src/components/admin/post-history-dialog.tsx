@@ -114,12 +114,8 @@ export function PostHistoryDialog({
         {preview ? (
           <div className="flex min-w-0 flex-col gap-3">
             <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setPreview(null)}
-              >
-                <ArrowLeft size={14} />
+              <Button variant="ghost" onClick={() => setPreview(null)}>
+                <ArrowLeft size={16} />
                 {t("admin.historyBack")}
               </Button>
               <span className="truncate text-xs text-muted-foreground">
@@ -127,7 +123,6 @@ export function PostHistoryDialog({
               </span>
               <Button
                 variant="outline"
-                size="sm"
                 className="ml-auto"
                 onClick={() => void restore(preview.id)}
                 disabled={restoringId !== null}

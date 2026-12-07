@@ -227,7 +227,7 @@ export default function AdminCommentsPage() {
                   <div className="ml-auto flex shrink-0 items-center gap-1">
                     {comment.isRead ? (
                       <span className="inline-flex items-center gap-1 px-1 text-xs text-muted-foreground/70">
-                        <Check size={13} />
+                        <Check size={14} />
                         {t("admin.commentRead")}
                       </span>
                     ) : (

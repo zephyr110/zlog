@@ -92,7 +92,7 @@ export function ProjectRow({
                 disabled={busy || isFirst}
                 onClick={() => onMove("up")}
               >
-                <ArrowUp size={14} />
+                <ArrowUp size={16} />
               </IconButton>
             }
           />
@@ -107,14 +107,14 @@ export function ProjectRow({
                 disabled={busy || isLast}
                 onClick={() => onMove("down")}
               >
-                <ArrowDown size={14} />
+                <ArrowDown size={16} />
               </IconButton>
             }
           />
           <TooltipContent>{t("admin.moveDown") as string}</TooltipContent>
         </Tooltip>
         <IconButton size="sm" aria-label={t("admin.editProject") as string} onClick={onEdit}>
-          <SquarePen size={14} />
+          <SquarePen size={16} />
         </IconButton>
         <IconButton
           size="sm"
@@ -122,7 +122,7 @@ export function ProjectRow({
           onClick={onDelete}
           className="hover:text-destructive"
         >
-          <Trash2 size={14} />
+          <Trash2 size={16} />
         </IconButton>
       </div>
     </div>

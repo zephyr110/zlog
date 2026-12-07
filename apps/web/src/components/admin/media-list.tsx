@@ -68,7 +68,7 @@ export function MediaList({
         className="flex h-14 w-full items-center gap-3 rounded-lg border border-dashed border-muted-foreground/25 bg-card px-3 text-muted-foreground transition-colors hover:border-primary/50 hover:bg-muted/30 hover:text-foreground disabled:opacity-60 cursor-pointer"
       >
         <span className="flex size-10 shrink-0 items-center justify-center rounded-md border border-dashed border-muted-foreground/25 bg-muted/30">
-          <Upload size={15} />
+          <Upload size={16} />
         </span>
         <span className="text-sm font-medium">
           {t("admin.uploadImage")}

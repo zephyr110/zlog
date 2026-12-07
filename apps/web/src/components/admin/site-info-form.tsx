@@ -295,14 +295,13 @@ export function SiteInfoForm({
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
                 disabled={uploading}
                 onClick={() => fileRef.current?.click()}
               >
                 {uploading ? (
                   <Spinner size="sm" />
                 ) : (
-                  <Upload className="size-3.5" />
+                  <Upload className="size-4" />
                 )}
                 {uploading
                   ? (t("admin.uploading"))
@@ -312,7 +311,6 @@ export function SiteInfoForm({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
                   disabled={uploading}
                   onClick={() => {
                     patch("logoUrl", "")
@@ -324,7 +322,7 @@ export function SiteInfoForm({
                     })
                   }}
                 >
-                  <X className="size-3.5" />
+                  <X className="size-4" />
                   {t("admin.removeLogo")}
                 </Button>
               ) : (

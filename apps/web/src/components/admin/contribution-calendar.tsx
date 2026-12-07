@@ -319,7 +319,7 @@ export function ContributionCalendar({ posts }: ContributionCalendarProps) {
         setSelectedYear(v === "recent" ? null : Number(v))
       }
     >
-      <SelectTrigger size="sm" className="w-36">
+      <SelectTrigger className="w-36">
         {/* Explicit children: Base UI's SelectValue only renders the
             matched item label when items/itemToStringLabel are given —
             otherwise it falls back to the raw value string ("recent"

@@ -536,13 +536,13 @@ function ClientAttrsPanel({
           {/* Equal-width tabs so EN/ZH labels don’t overflow half-width
               cards on tablet; shrink padding on the narrowest phones. */}
           <TabsList className="grid h-7 w-full max-w-full grid-cols-3">
-            <TabsTrigger value="device" className="px-1 text-[11px] sm:px-2 sm:text-xs">
+            <TabsTrigger value="device" className="px-1 text-xs sm:px-2">
               {t("admin.analyticsDevices")}
             </TabsTrigger>
-            <TabsTrigger value="browser" className="px-1 text-[11px] sm:px-2 sm:text-xs">
+            <TabsTrigger value="browser" className="px-1 text-xs sm:px-2">
               {t("admin.analyticsBrowsers")}
             </TabsTrigger>
-            <TabsTrigger value="os" className="px-1 text-[11px] sm:px-2 sm:text-xs">
+            <TabsTrigger value="os" className="px-1 text-xs sm:px-2">
               {t("admin.analyticsOperatingSystems")}
             </TabsTrigger>
           </TabsList>
@@ -852,7 +852,6 @@ export function TrafficAnalytics() {
             }}
           >
             <SelectTrigger
-              size="sm"
               aria-label={t("admin.analyticsSource") as string}
               className="w-full sm:w-56"
             >
@@ -869,7 +868,7 @@ export function TrafficAnalytics() {
           <div
             // 移动端 flex-1 等分（不写死列数，RANGES 增减自然适配），
             // ≥sm 恢复内容宽度；nowrap 防窄屏标签折行破坏行高。
-            className="flex w-full flex-wrap gap-1 rounded-lg bg-muted/60 p-1 sm:w-auto sm:flex-nowrap sm:items-center"
+            className="flex w-full flex-wrap items-center gap-1 rounded-lg bg-muted/60 p-0.5 sm:h-8 sm:w-auto sm:flex-nowrap"
             role="group"
             aria-label={t("admin.analyticsDateRange")}
           >
@@ -891,7 +890,7 @@ export function TrafficAnalytics() {
                   setState({ status: "loading" })
                 }}
                 className={cn(
-                  "min-w-0 flex-1 cursor-pointer rounded-md px-1.5 py-1 text-xs font-medium whitespace-nowrap transition-colors sm:flex-none sm:px-2.5",
+                  "min-w-0 flex-1 cursor-pointer rounded-md px-1.5 py-1.5 text-sm font-medium whitespace-nowrap transition-colors sm:h-full sm:flex-none sm:px-2.5 sm:py-0",
                   range === r
                     ? "bg-background text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground"

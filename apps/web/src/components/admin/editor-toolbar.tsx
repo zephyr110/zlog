@@ -74,7 +74,7 @@ export function EditorToolbar({
                   aria-label={t(item.i18nKey) as string}
                   onClick={() => onApplyToolbar(item)}
                 >
-                  <Icon size={15} />
+                  <Icon size={16} />
                 </IconButton>
               }
             />
@@ -93,7 +93,7 @@ export function EditorToolbar({
               aria-label={t("admin.insertImage")}
               onClick={onInsertImage}
             >
-              <ImageIcon size={15} />
+              <ImageIcon size={16} />
             </IconButton>
           }
         />
@@ -122,9 +122,9 @@ export function EditorToolbar({
                 }
               >
                 {previewCollapsed ? (
-                  <Eye size={15} />
+                  <Eye size={16} />
                 ) : (
-                  <EyeOff size={15} />
+                  <EyeOff size={16} />
                 )}
               </IconButton>
             }

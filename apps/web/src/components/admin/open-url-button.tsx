@@ -26,7 +26,7 @@ export function OpenUrlButton({ href, label }: { href: string | null; label: str
   if (!href) {
     return (
       <span className={className} aria-hidden="true">
-        <ExternalLink size={14} />
+        <ExternalLink size={16} />
       </span>
     )
   }
@@ -39,7 +39,7 @@ export function OpenUrlButton({ href, label }: { href: string | null; label: str
       aria-label={label}
       className={className}
     >
-      <ExternalLink size={14} />
+      <ExternalLink size={16} />
     </a>
   )
 }

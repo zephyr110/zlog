@@ -9,7 +9,7 @@ import { HeaderActions } from "@/components/admin/header-actions"
 import { PaginationBar } from "@/components/admin/pagination-bar"
 import { ConfirmDeleteDialog } from "@/components/admin/confirm-delete-dialog"
 import { AdminBlockEmpty } from "@/components/admin/admin-block-empty"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -595,14 +595,14 @@ function AdminPostsContent() {
         <a
           href="/api/admin/export"
           title={t("admin.exportSiteHint")}
-          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-sm font-medium transition-all hover:bg-muted"
+          className={buttonVariants({ variant: "outline" })}
         >
           <Download size={16} />
           {t("admin.exportSite")}
         </a>
         <Link
           href="/admin/posts/new"
-          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-primary text-primary-foreground text-sm font-medium px-2.5 hover:bg-primary/80 transition-all"
+          className={buttonVariants()}
         >
           {t("admin.newPost")}
         </Link>
@@ -633,7 +633,7 @@ function AdminPostsContent() {
                         : `/admin/posts?status=${s}`
                     )
                   }}
-                  className={`flex h-full items-center px-3 text-xs font-medium rounded-md transition-all ${
+                  className={`flex h-full items-center rounded-md px-2.5 text-sm font-medium transition-all ${
                     statusFilter === s
                       ? "bg-background text-foreground shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
@@ -702,7 +702,6 @@ function AdminPostsContent() {
               </p>
               <div className="ml-auto flex flex-wrap items-center gap-2">
                 <Button
-                  size="sm"
                   variant="outline"
                   onClick={() => handleBulkAction("hide")}
                   disabled={bulkPending}
@@ -711,7 +710,6 @@ function AdminPostsContent() {
                   {t("admin.bulkHide")}
                 </Button>
                 <Button
-                  size="sm"
                   variant="outline"
                   onClick={() => handleBulkAction("show")}
                   disabled={bulkPending}
@@ -720,7 +718,6 @@ function AdminPostsContent() {
                   {t("admin.bulkShow")}
                 </Button>
                 <Button
-                  size="sm"
                   variant="outline"
                   onClick={() => handleBulkAction("draft")}
                   disabled={bulkPending}
@@ -729,7 +726,6 @@ function AdminPostsContent() {
                   {t("admin.bulkDraft")}
                 </Button>
                 <Button
-                  size="sm"
                   variant="ghost"
                   onClick={() => setSelectedSlugs(new Set())}
                   disabled={bulkPending}

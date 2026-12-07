@@ -88,11 +88,10 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
                   aria-current={active ? "page" : undefined}
                   onClick={() => selectPanel(item.id)}
                   className={cn(
-                    "h-8 shrink-0 justify-start px-2.5 text-sm sm:w-full",
+                    "shrink-0 justify-start sm:w-full",
                     active
                       ? "bg-accent font-medium text-accent-foreground hover:bg-accent hover:text-accent-foreground"
                       : "text-muted-foreground"

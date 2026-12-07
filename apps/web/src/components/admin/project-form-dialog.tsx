@@ -248,11 +248,10 @@ export function ProjectFormDialog({
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
-                  className="h-8 shrink-0"
+                  className="shrink-0"
                   onClick={() => setPickerOpen(true)}
                 >
-                  <ImageIcon size={14} />
+                  <ImageIcon size={16} />
                   {t("admin.projectCoverPick") as string}
                 </Button>
               </div>
@@ -339,11 +338,11 @@ export function ProjectFormDialog({
           </div>
 
           <div className="flex justify-end gap-2">
-            <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
               {t("admin.cancel") as string}
             </Button>
-            <Button size="sm" disabled={!canSave} onClick={() => void handleSave()}>
-              {saving && <Spinner className="size-3.5" />}
+            <Button disabled={!canSave} onClick={() => void handleSave()}>
+              {saving && <Spinner size="sm" />}
               {t("admin.save") as string}
             </Button>
           </div>

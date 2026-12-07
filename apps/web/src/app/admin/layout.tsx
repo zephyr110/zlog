@@ -201,11 +201,11 @@ export default function AdminLayout({
           <DesktopModeSwitch />
           {/* Page primary actions portaled in via <HeaderActions />.
               empty:hidden keeps the empty slot out of the header's flex
-              gap — otherwise the trailing search button sits one gap
-              (12px) short of the content edge it should align with. */}
+              gap — otherwise the trailing search button sits a gap short
+              of the content edge it should align with. */}
           <div
             id="admin-header-actions"
-            className="flex shrink-0 items-center gap-1.5 sm:gap-2 empty:hidden"
+            className="flex shrink-0 items-center gap-2 empty:hidden"
           />
           {/* ⌘K 命令面板触发（面板本体在页面底部挂载，全局监听快捷键）。
               最后一枚子元素 + ml-auto：搜索按钮永远贴内容右缘，页面
@@ -222,7 +222,7 @@ export default function AdminLayout({
                     onClick={() => setPaletteOpen(true)}
                     className="ml-auto rounded-lg border-border bg-background"
                   >
-                    <Search size={14} />
+                    <Search size={16} />
                   </IconButton>
                 }
               />

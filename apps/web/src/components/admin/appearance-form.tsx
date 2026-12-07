@@ -140,7 +140,7 @@ export function AppearanceForm({ className }: { className?: string }) {
                 data-base-color={c.id}
                 onClick={() => setBaseColor(c.id)}
                 className={cn(
-                  "flex flex-col items-center gap-1.5 rounded-lg border p-2 text-[11px] leading-none transition-colors",
+                  "flex flex-col items-center gap-1.5 rounded-lg border p-2 text-xs leading-none transition-colors",
                   selected
                     ? "border-ring text-foreground ring-2 ring-ring"
                     : "border-border text-muted-foreground hover:border-muted-foreground/50"
@@ -184,7 +184,7 @@ export function AppearanceForm({ className }: { className?: string }) {
                 data-theme-color={c.id}
                 onClick={() => setThemeColor(c.id)}
                 className={cn(
-                  "flex flex-col items-center gap-1.5 rounded-lg border p-2 text-[11px] leading-none transition-colors",
+                  "flex flex-col items-center gap-1.5 rounded-lg border p-2 text-xs leading-none transition-colors",
                   selected
                     ? "border-ring text-foreground ring-2 ring-ring"
                     : "border-border text-muted-foreground hover:border-muted-foreground/50"
