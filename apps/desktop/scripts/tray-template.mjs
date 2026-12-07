@@ -1,8 +1,7 @@
-// 菜单栏模板图（macOS）：画布 18pt；墨迹高度对齐 financial-signal 的
-// tray 图标——其 alpha 包围盒 15×18 @1x、31×36 @2x，上下贴边。
+// 菜单栏模板图（macOS）：画布 18pt；墨迹 16×16pt（左右各留 1pt）。
 // 文件名以 Template 结尾，1x + @2x 由 electron/tray.ts 编进同一张 NativeImage。
 export const TRAY_CANVAS_PT = 18
-export const TRAY_INK_PT = 18
+export const TRAY_INK_PT = 16
 export const TRAY_INK_RATIO = TRAY_INK_PT / TRAY_CANVAS_PT
 export const TRAY_TEMPLATES = [
   { size: TRAY_CANVAS_PT, file: "trayTemplate.png" },
