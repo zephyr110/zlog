@@ -1,7 +1,7 @@
-// 菜单栏模板图（macOS）：画布 18pt；墨迹 16×16pt（左右各留 1pt）。
+// 菜单栏模板图（macOS）：画布 18pt；墨迹 14×14pt（四周各留 2pt）。
 // 文件名以 Template 结尾，1x + @2x 由 electron/tray.ts 编进同一张 NativeImage。
 export const TRAY_CANVAS_PT = 18
-export const TRAY_INK_PT = 16
+export const TRAY_INK_PT = 14
 export const TRAY_INK_RATIO = TRAY_INK_PT / TRAY_CANVAS_PT
 export const TRAY_TEMPLATES = [
   { size: TRAY_CANVAS_PT, file: "trayTemplate.png" },

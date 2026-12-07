@@ -92,18 +92,18 @@ function templateInk(file: string) {
 }
 
 describe("macOS 菜单栏模板尺寸", () => {
-  it("画布 18pt / @2x 36px，图形墨迹 16×16pt 且居中", () => {
+  it("画布 18pt / @2x 36px，图形墨迹 14×14pt 且居中", () => {
     for (const { size, file } of TRAY_TEMPLATES) {
       const ink = templateInk(file)
       expect([ink.width, ink.height]).toEqual([size, size])
-      // 高度是标定量：1x 恰 16px，@2x 恰 32px
+      // 高度是标定量：1x 恰 14px，@2x 恰 28px
       expect(ink.inkHeight).toBe(TRAY_INK_PT * (size / TRAY_CANVAS_PT))
       // 居中：两轴留白各自相差不超过 1px（奇数边长无法绝对居中）
       expect(ink.minX).toBe(Math.floor((size - ink.inkWidth) / 2))
       expect(ink.minY).toBe(Math.floor((size - ink.inkHeight) / 2))
       expect(size - 1 - ink.maxX - ink.minX).toBeLessThanOrEqual(1)
       expect(size - 1 - ink.maxY - ink.minY).toBeLessThanOrEqual(1)
-      // 16pt 墨迹在 18pt 画布内，四周仍有留白
+      // 14pt 墨迹在 18pt 画布内，四周仍有留白
       expect(ink.minX).toBeGreaterThan(0)
       expect(ink.minY).toBeGreaterThan(0)
     }
@@ -131,7 +131,7 @@ function squareInk(rgba: Buffer, size: number) {
 }
 
 describe("boxDownsampleTemplate", () => {
-  it("竖长图形：高度恰为 16pt，两轴居中", () => {
+  it("竖长图形：高度恰为 14pt，两轴居中", () => {
     // 60:100 的竖长图形（源图 100×120，四周留白）
     const src = syntheticMark(100, 120, { x: 20, y: 10, w: 60, h: 100 })
     for (const { size } of TRAY_TEMPLATES) {
@@ -145,7 +145,7 @@ describe("boxDownsampleTemplate", () => {
   })
 
   it("横宽图形：按高度放大后超宽，夹到画布宽度", () => {
-    // 80:60：按 16pt 高度会是 21×16，超宽 → 夹到 18×14
+    // 80:60：按 14pt 高度会是 19×14，超宽 → 夹到 18×14
     const src = syntheticMark(80, 60, { x: 0, y: 0, w: 80, h: 60 })
     const ink = squareInk(
       boxDownsampleTemplate(src, TRAY_CANVAS_PT),
