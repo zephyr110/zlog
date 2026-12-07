@@ -52,7 +52,7 @@ function writeMaskedAppIcon(sourcePath, destPath) {
 // 菜单栏图标必须是"模板图"：黑色图形 + alpha 透明通道，系统自动按
 // 浅色/深色菜单栏渲染黑/白（HIG）。源图应是深底白标（tray-mark.png）；
 // 按亮度阈值提取图形为黑色 + 透明背景。彩色 logo 亮度不够，抽出来会发淡。
-// 画布尺寸、12pt 光学尺寸与缩放算法见 ./tray-template.mjs。
+// 画布尺寸、18pt 墨迹尺寸与缩放算法见 ./tray-template.mjs。
 function deriveTrayTemplates(sourcePath) {
   let src
   try {

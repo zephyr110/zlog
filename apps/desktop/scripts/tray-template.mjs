@@ -1,8 +1,8 @@
-// 菜单栏模板图（macOS）：画布 18pt；墨迹与系统字形等高——Wi-Fi/音量
-// 实测 24px@2x 即 12pt，13pt 仍高出一头。文件名以 Template 结尾，
-// 1x + @2x 由 electron/tray.ts 编进同一张 NativeImage。
+// 菜单栏模板图（macOS）：画布 18pt；墨迹高度对齐 financial-signal 的
+// tray 图标——其 alpha 包围盒 15×18 @1x、31×36 @2x，上下贴边。
+// 文件名以 Template 结尾，1x + @2x 由 electron/tray.ts 编进同一张 NativeImage。
 export const TRAY_CANVAS_PT = 18
-export const TRAY_INK_PT = 12
+export const TRAY_INK_PT = 18
 export const TRAY_INK_RATIO = TRAY_INK_PT / TRAY_CANVAS_PT
 export const TRAY_TEMPLATES = [
   { size: TRAY_CANVAS_PT, file: "trayTemplate.png" },
@@ -25,7 +25,7 @@ export function toTemplateAlpha(src) {
 }
 
 /** 菜单栏模板图标：裁剪包围盒 → 按高度缩放到 TRAY_INK_PT（超宽再夹到画布内），
- *  居中留白。以高度为准是因为标定的就是系统字形高度。 */
+ *  居中留白。以高度为准是因为标定的就是参考 tray 图标的墨迹高度。 */
 export function boxDownsampleTemplate(src, size) {
   const alpha = toTemplateAlpha(src)
   const { width, height } = src
@@ -53,10 +53,12 @@ export function boxDownsampleTemplate(src, size) {
   // 面积平均：每个输出像素对源覆盖区域求 alpha 均值（最近邻会锯齿）
   for (let y = 0; y < sh; y++) {
     const sy0 = Math.floor(y / scale)
-    const sy1 = Math.max(sy0 + 1, Math.floor((y + 1) / scale))
+    // 非整数缩放时终点会越过裁剪框；不夹住的话末行/末列读到框外（undefined→0），
+    // 墨迹边缘会被吃掉 1px。
+    const sy1 = Math.min(bh, Math.max(sy0 + 1, Math.floor((y + 1) / scale)))
     for (let x = 0; x < sw; x++) {
       const sx0 = Math.floor(x / scale)
-      const sx1 = Math.max(sx0 + 1, Math.floor((x + 1) / scale))
+      const sx1 = Math.min(bw, Math.max(sx0 + 1, Math.floor((x + 1) / scale)))
       let sum = 0
       let n = 0
       for (let sy = sy0; sy < sy1; sy++) {
