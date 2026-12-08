@@ -1,8 +1,10 @@
 import {
   AnalyticsFetchError,
+  VERCEL_RETENTION_DAYS,
   addMonths,
   currentMonthKey,
   dbAggToParts,
+  isCustomLiveWindow,
   mergeParts,
   minusDays,
   monthOfDay,
@@ -33,10 +35,6 @@ const COUNTRY_FETCH_LIMIT = "100"
 const VISITS_COUNT = "https://api.vercel.com/v1/query/web-analytics/visits/count"
 const VISITS_AGG =
   "https://api.vercel.com/v1/query/web-analytics/visits/aggregate"
-
-/** Vercel Hobby retention is a 30-day rolling window — a calendar month is
- *  never fully fetchable, so archives store only the tail still retained. */
-export const VERCEL_RETENTION_DAYS = 30
 
 type CacheEntry = { expires: number; report: AnalyticsReport }
 const reportCache = new Map<string, CacheEntry>()
@@ -420,9 +418,15 @@ export async function fetchVercelAnalyticsReport(
   range: AnalyticsRange,
   custom: AnalyticsCustomRange | null = null
 ): Promise<AnalyticsReport> {
-  if (range === "all" || range === "custom") {
+  if (range === "custom") {
+    // 保留期内的窗口实时即精确；走归档会被吸附成整月，返回超出所选
+    // 区间的数据。
+    if (custom && isCustomLiveWindow("vercel", custom)) {
+      return fetchCustomLiveReport(custom)
+    }
     return fetchVercelMergedReport(range, custom)
   }
+  if (range === "all") return fetchVercelMergedReport(range, custom)
 
   const hit = reportCache.get(range)
   if (hit && hit.expires > Date.now()) return hit.report
@@ -445,6 +449,29 @@ export async function fetchVercelAnalyticsReport(
     []
   )
   reportCache.set(range, { expires: Date.now() + CACHE_TTL_MS, report })
+  return report
+}
+
+/** Fully-in-retention custom window: one live query over the exact dates —
+ *  no monthly snapping, so the report never covers more than requested. */
+async function fetchCustomLiveReport(
+  custom: AnalyticsCustomRange
+): Promise<AnalyticsReport> {
+  const cacheKey = `custom-live:${custom.start}:${custom.end}`
+  const hit = reportCache.get(cacheKey)
+  if (hit && hit.expires > Date.now()) return hit.report
+
+  const { since } = dayWindow(custom.start)
+  const { until } = dayWindow(custom.end)
+  const d = await fetchVercelDimensions(since, until, "10", COUNTRY_FETCH_LIMIT)
+  const report = liveToReport(
+    d,
+    "custom",
+    custom,
+    await vercelAvailableFrom(),
+    []
+  )
+  reportCache.set(cacheKey, { expires: Date.now() + CACHE_TTL_MS, report })
   return report
 }
 

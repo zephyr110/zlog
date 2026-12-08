@@ -129,16 +129,51 @@ export function daysBetween(a: string, b: string): number {
   return Math.floor((Date.parse(b) - Date.parse(a)) / DAY_MS) + 1
 }
 
+/** Vercel Web Analytics retention — a rolling 30-day window. */
+export const VERCEL_RETENTION_DAYS = 30
+
+/** GA4 standard-property event retention, in months. */
+export const GA_RETENTION_MONTHS = 14
+
+/** Earliest day Vercel can still answer live (30 days inclusive). */
+export function vercelRetainedFromDay(
+  today: string,
+  retentionDays = VERCEL_RETENTION_DAYS
+): string {
+  return minusDays(today, retentionDays - 1)
+}
+
+/** Earliest day GA4 can still answer live (month floor). */
+export function gaRetainedFromDay(today: string): string {
+  return monthStartDay(addMonths(monthOfDay(today), -GA_RETENTION_MONTHS))
+}
+
+/** A custom window fully inside live retention must be served live:
+ *  monthly archives would silently widen it to whole months, so totals
+ *  and breakdowns would cover different windows. */
+export function isCustomLiveWindow(
+  source: AnalyticsSource,
+  custom: AnalyticsCustomRange,
+  today: string = todayKey()
+): boolean {
+  if (custom.start > custom.end) return false
+  const floor =
+    source === "vercel" ? vercelRetainedFromDay(today) : gaRetainedFromDay(today)
+  return custom.start >= floor
+}
+
 /** Effective (snapped) window for all/custom: past months come from the
  *  DB archive, the current month from the live source. Returns the merged
- *  coverage window (start = request start clamped to 1st of its month,
- *  end = month end of request end) plus which past months lack archives. */
+ *  coverage window plus which past months lack archives. End snaps to the
+ *  month end once that month is fully archived — showing the request's
+ *  tail would understate what the data actually covers. */
 export function monthSnapRange(
   range: AnalyticsRange,
   custom: AnalyticsCustomRange | null,
   archivedMonths: string[],
   fallback: AnalyticsCustomRange,
-  knownEmpty: string[] = []
+  knownEmpty: string[] = [],
+  today: string = todayKey()
 ): {
   effective: AnalyticsCustomRange
   missingMonths: string[]
@@ -147,17 +182,18 @@ export function monthSnapRange(
     // 防御：range=custom 但缺 from/to（客户端半选等）→ 按默认窗口处理。
     return { effective: fallback, missingMonths: [] }
   }
+  const currentMonth = monthOfDay(today)
   if (range === "all") {
     const first = archivedMonths[0]
     if (!first) {
       // 还没归档任何月份 — 来源的保留期窗口仍在，回退到 30 天窗口。
       return { effective: fallback, missingMonths: [] }
     }
-    const missing = monthsBetween(first, addMonths(currentMonthKey(), -1)).filter(
+    const missing = monthsBetween(first, addMonths(currentMonth, -1)).filter(
       (m) => !archivedMonths.includes(m) && !knownEmpty.includes(m)
     )
     return {
-      effective: { start: monthStartDay(first), end: todayKey() },
+      effective: { start: monthStartDay(first), end: today },
       missingMonths: missing,
     }
   }
@@ -165,12 +201,13 @@ export function monthSnapRange(
   const c = custom!
   const fromMonth = monthOfDay(c.start)
   const toMonth = monthOfDay(c.end)
-  const lastArchivable = addMonths(currentMonthKey(), -1)
+  const lastArchivable = addMonths(currentMonth, -1)
   const missing = monthsBetween(fromMonth, toMonth).filter(
     (m) => m <= lastArchivable && !archivedMonths.includes(m) && !knownEmpty.includes(m)
   )
+  const end = toMonth < currentMonth ? monthEndDay(toMonth) : c.end
   return {
-    effective: { start: monthStartDay(fromMonth), end: c.end },
+    effective: { start: monthStartDay(fromMonth), end },
     missingMonths: missing,
   }
 }

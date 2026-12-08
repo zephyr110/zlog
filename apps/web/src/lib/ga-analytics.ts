@@ -1,9 +1,12 @@
 import { createSign } from "node:crypto"
 import {
   AnalyticsFetchError,
+  GA_RETENTION_MONTHS,
   addMonths,
   currentMonthKey,
   dbAggToParts,
+  gaRetainedFromDay,
+  isCustomLiveWindow,
   mergeParts,
   minusDays,
   monthEndDay,
@@ -52,10 +55,6 @@ const PRESET_RANGES: Record<
   "7d": { startDate: "7daysAgo", endDate: "today" },
   "30d": { startDate: "30daysAgo", endDate: "today" },
 }
-
-/** GA4 standard-property retention floor: archived months can't go back
- *  further than 14 months. */
-export const GA_RETENTION_MONTHS = 14
 
 /** Per-month archive depth. Display caps at 10; 25 keeps top-10 merges
  *  stable across many months (an item ranked #11 every single month can
@@ -539,8 +538,11 @@ const FALLBACK_WINDOW: AnalyticsCustomRange = {
   end: todayKey(),
 }
 
-/** Archive missing GA4 months (oldest first, capped per call). Returns how
- *  many months were written. Idempotent — safe to call on every request. */
+/** Archive missing GA4 months (newest first, capped per call). Newest first
+ *  because emptyMonths is per-process: under serverless cold starts an
+ *  oldest-first order could spend every call's quota re-probing the same
+ *  quiet early months and never reach recent gaps. Idempotent — safe to
+ *  call on every request. */
 export async function ensureGaArchives(): Promise<number> {
   const archived = new Set(await listArchivedMonths("ga"))
   const floor = addMonths(currentMonthKey(), -GA_RETENTION_MONTHS)
@@ -551,7 +553,7 @@ export async function ensureGaArchives(): Promise<number> {
   if (missing.length === 0) return 0
   const property = `properties/${process.env.GA_PROPERTY_ID!.trim()}`
   let done = 0
-  for (const month of missing.slice(0, MAX_ARCHIVE_MONTHS_PER_CALL)) {
+  for (const month of missing.slice(-MAX_ARCHIVE_MONTHS_PER_CALL).reverse()) {
     const batch = await batchRunReports(
       property,
       buildRequests(
@@ -576,10 +578,7 @@ export async function ensureGaArchives(): Promise<number> {
  *  GA4 retention floor when nothing is archived yet. */
 async function gaAvailableFrom(): Promise<string | null> {
   const archived = await listArchivedMonths("ga")
-  return (
-    archived[0] ??
-    monthStartDay(addMonths(currentMonthKey(), -GA_RETENTION_MONTHS))
-  )
+  return archived[0] ?? gaRetainedFromDay(todayKey())
 }
 
 /** Deduped totals for an arbitrary window inside GA retention — activeUsers
@@ -609,9 +608,15 @@ export async function fetchAnalyticsReport(
   range: AnalyticsRange,
   custom: AnalyticsCustomRange | null = null
 ): Promise<AnalyticsReport> {
-  if (range === "all" || range === "custom") {
+  if (range === "custom") {
+    // 保留期内的窗口实时即精确；走归档会被吸附到整月，且 totals 与
+    // 明细来自不同窗口。
+    if (custom && isCustomLiveWindow("ga", custom)) {
+      return fetchCustomLiveReport(custom)
+    }
     return fetchMergedReport(range, custom)
   }
+  if (range === "all") return fetchMergedReport(range, custom)
   return fetchPresetReport(range)
 }
 
@@ -637,6 +642,35 @@ async function fetchPresetReport(
     []
   )
   reportCache.set(range, { expires: Date.now() + CACHE_TTL_MS, report })
+  return report
+}
+
+/** Fully-in-retention custom window: one live batch over the exact dates —
+ *  no monthly snapping, so totals and breakdowns share the same window. */
+async function fetchCustomLiveReport(
+  custom: AnalyticsCustomRange
+): Promise<AnalyticsReport> {
+  const cacheKey = `custom-live:${custom.start}:${custom.end}`
+  const hit = reportCache.get(cacheKey)
+  if (hit && hit.expires > Date.now()) return hit.report
+
+  const property = `properties/${process.env.GA_PROPERTY_ID!.trim()}`
+  const batch = await batchRunReports(
+    property,
+    buildRequests(
+      { startDate: custom.start, endDate: custom.end },
+      "10",
+      GA_COUNTRY_LIMIT
+    )
+  )
+  const report = batchToLiveReport(
+    batch,
+    "custom",
+    custom,
+    await gaAvailableFrom(),
+    []
+  )
+  reportCache.set(cacheKey, { expires: Date.now() + CACHE_TTL_MS, report })
   return report
 }
 
@@ -696,9 +730,8 @@ async function fetchMergedReport(
 
   // Totals 走全区间去重查询（仅当窗口落在 14 个月保留期内）；
   // 更早的历史窗口退化为月度求和（近似，注释见 fetchTotalsWindow）。
-  const floor = addMonths(currentMonthKey(), -GA_RETENTION_MONTHS)
   const totals =
-    effective.start >= monthStartDay(floor)
+    effective.start >= gaRetainedFromDay(todayKey())
       ? await fetchTotalsWindow({ startDate: effective.start, endDate: effective.end })
       : {
           activeUsers:
