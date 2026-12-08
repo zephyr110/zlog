@@ -26,4 +26,7 @@ export const updateSchema = z.object({
   projectsEnabled: z.boolean().optional(),
   baseColor: z.enum(BASE_COLOR_IDS).optional(),
   themeColor: z.enum(THEME_COLOR_IDS).optional(),
+  /** /about「关于我」正文（中/英）。空行分段；空串 = 前台用内置默认文案。 */
+  aboutContent: z.string().max(4000).optional(),
+  aboutContentEn: z.string().max(4000).optional(),
 })

@@ -21,6 +21,8 @@ CREATE TABLE IF NOT EXISTS site_settings (
   projects_enabled INTEGER NOT NULL DEFAULT 0,
   base_color TEXT NOT NULL DEFAULT 'neutral',
   theme_color TEXT NOT NULL DEFAULT 'default',
+  about_content TEXT NOT NULL DEFAULT '',
+  about_content_en TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 `
@@ -46,6 +48,10 @@ export interface SiteSettingsRecord {
   baseColor: string
   /** 主题配色 — accent 主题 id（如 "default"/"blue"）。 */
   themeColor: string
+  /** /about「关于我」正文（中文）。空串 = 前台回退内置默认文案。 */
+  aboutContent: string
+  /** /about「关于我」正文（英文）。空串 = 前台回退内置默认文案。 */
+  aboutContentEn: string
 }
 
 export type SiteSettingsUpdate = Partial<SiteSettingsRecord>
@@ -101,6 +107,17 @@ async function ensureTable(db: Client): Promise<void> {
         const msg = err instanceof Error ? err.message : String(err)
         if (!/duplicate column/i.test(msg)) throw err
       }
+      // Migrate existing DBs that predate the editable About content.
+      for (const column of ["about_content", "about_content_en"]) {
+        try {
+          await db.execute(
+            `ALTER TABLE site_settings ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`
+          )
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err)
+          if (!/duplicate column/i.test(msg)) throw err
+        }
+      }
     })().catch((err) => {
       tableReady = null
       throw err
@@ -139,6 +156,8 @@ function rowToRecord(row: Record<string, unknown>): SiteSettingsRecord {
     baseColor: String(row.base_color ?? "neutral"),
     // Missing column (pre-migration read) or NULL → default (no accent).
     themeColor: String(row.theme_color ?? "default"),
+    aboutContent: String(row.about_content ?? ""),
+    aboutContentEn: String(row.about_content_en ?? ""),
   }
 }
 
@@ -176,12 +195,14 @@ export async function upsertSiteSettings(
     projectsEnabled: patch.projectsEnabled ?? existing?.projectsEnabled ?? false,
     baseColor: patch.baseColor ?? existing?.baseColor ?? "neutral",
     themeColor: patch.themeColor ?? existing?.themeColor ?? "default",
+    aboutContent: patch.aboutContent ?? existing?.aboutContent ?? "",
+    aboutContentEn: patch.aboutContentEn ?? existing?.aboutContentEn ?? "",
   }
 
   await db.execute({
     sql: `INSERT INTO site_settings
-            (id, name, title, description, author_name, logo_url, logo_invert_dark, github_url, twitter_url, comment_enabled, projects_enabled, base_color, theme_color, updated_at)
-          VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+            (id, name, title, description, author_name, logo_url, logo_invert_dark, github_url, twitter_url, comment_enabled, projects_enabled, base_color, theme_color, about_content, about_content_en, updated_at)
+          VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
           ON CONFLICT(id) DO UPDATE SET
             name = excluded.name,
             title = excluded.title,
@@ -195,6 +216,8 @@ export async function upsertSiteSettings(
             projects_enabled = excluded.projects_enabled,
             base_color = excluded.base_color,
             theme_color = excluded.theme_color,
+            about_content = excluded.about_content,
+            about_content_en = excluded.about_content_en,
             updated_at = excluded.updated_at`,
     args: [
       next.name,
@@ -209,6 +232,8 @@ export async function upsertSiteSettings(
       next.projectsEnabled ? 1 : 0,
       next.baseColor,
       next.themeColor,
+      next.aboutContent,
+      next.aboutContentEn,
     ],
   })
 

@@ -35,6 +35,8 @@ const fullRow: SiteSettingsRecord = {
   projectsEnabled: false,
   baseColor: "slate",
   themeColor: "blue",
+  aboutContent: "自定义中文正文",
+  aboutContentEn: "Custom English copy",
 }
 
 beforeEach(() => {
@@ -42,7 +44,7 @@ beforeEach(() => {
   state.staleCache = null
 })
 
-describe("getSiteConfig：缓存链路的配色字段", () => {
+describe("getSiteConfig：缓存链路的新增字段", () => {
   it("DB 行的 baseColor/themeColor 经 loadCachedConfig 透传后原样读出", async () => {
     state.record = fullRow
     const config = await getSiteConfig()
@@ -50,15 +52,23 @@ describe("getSiteConfig：缓存链路的配色字段", () => {
     expect(config.themeColor).toBe("blue")
   })
 
-  it("旧缓存条目缺配色字段 → ?? 兜底为编译期默认（不得渲染 undefined）", async () => {
+  it("DB 行的 About 正文经 loadCachedConfig 透传后原样读出", async () => {
+    state.record = fullRow
+    const config = await getSiteConfig()
+    expect(config.aboutContent).toBe("自定义中文正文")
+    expect(config.aboutContentEn).toBe("Custom English copy")
+  })
+
+  it("旧缓存条目缺新字段 → ?? 兜底（不得渲染 undefined）", async () => {
     // 先按当前版本完整读一次拿缓存对象的真实形状（cachedLoad 不产出
-    // siteUrl/ogImage），再剥掉 T6 新增的 baseColor/themeColor —— 即 T6
-    // 之前部署写入 Data Cache 的条目。
+    // siteUrl/ogImage），再剥掉旧部署写入 Data Cache 时没有的字段。
     state.record = fullRow
     const current = await getSiteConfig()
     const stale: Record<string, unknown> = { ...current }
     delete stale.baseColor
     delete stale.themeColor
+    delete stale.aboutContent
+    delete stale.aboutContentEn
     delete stale.siteUrl
     delete stale.ogImage
 
@@ -66,5 +76,7 @@ describe("getSiteConfig：缓存链路的配色字段", () => {
     const config = await getSiteConfig()
     expect(config.baseColor).toBe("neutral")
     expect(config.themeColor).toBe("default")
+    expect(config.aboutContent).toBe("")
+    expect(config.aboutContentEn).toBe("")
   })
 })

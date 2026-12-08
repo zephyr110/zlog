@@ -32,6 +32,10 @@ export type SiteConfig = {
   baseColor: BaseColorName
   /** 主题配色 — accent 主题（外观面板设置）。 */
   themeColor: ThemeColorName
+  /** /about「关于我」正文（中文，后台可编辑）。空串 = 使用 i18n 默认文案。 */
+  aboutContent: string
+  /** /about「关于我」正文（英文，后台可编辑）。空串 = 使用 i18n 默认文案。 */
+  aboutContentEn: string
 }
 
 /**
@@ -88,6 +92,8 @@ export const defaultSiteConfig: SiteConfig = {
   projectsEnabled: false,
   baseColor: DEFAULT_BASE_COLOR,
   themeColor: DEFAULT_THEME_COLOR,
+  aboutContent: "",
+  aboutContentEn: "",
 }
 
 /** 浅色底色标。浅色主题下的站点 Logo。 */

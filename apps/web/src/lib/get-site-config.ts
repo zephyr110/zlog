@@ -29,6 +29,8 @@ type SiteSettingsDto = {
   projectsEnabled: boolean
   baseColor: BaseColorName
   themeColor: ThemeColorName
+  aboutContent: string
+  aboutContentEn: string
 }
 
 /**
@@ -70,6 +72,8 @@ export function siteConfigFromRow(
     themeColor: isThemeColorName(row.themeColor)
       ? row.themeColor
       : DEFAULT_THEME_COLOR,
+    aboutContent: row.aboutContent ?? "",
+    aboutContentEn: row.aboutContentEn ?? "",
     siteUrl: defaultSiteConfig.siteUrl,
     ogImage: defaultSiteConfig.ogImage,
   }
@@ -89,6 +93,8 @@ export function toSettingsDto(config: SiteConfig): SiteSettingsDto {
     projectsEnabled: config.projectsEnabled,
     baseColor: config.baseColor,
     themeColor: config.themeColor,
+    aboutContent: config.aboutContent,
+    aboutContentEn: config.aboutContentEn,
   }
 }
 
@@ -114,6 +120,8 @@ async function loadCachedConfig(): Promise<
     projectsEnabled: config.projectsEnabled,
     baseColor: config.baseColor,
     themeColor: config.themeColor,
+    aboutContent: config.aboutContent,
+    aboutContentEn: config.aboutContentEn,
   }
 }
 
@@ -149,6 +157,10 @@ export const getSiteConfig = cache(async (): Promise<SiteConfig> => {
       // 无效的 data-* 值，用默认兜底（同 commentEnabled 先例）。
       baseColor: cached.baseColor ?? defaultSiteConfig.baseColor,
       themeColor: cached.themeColor ?? defaultSiteConfig.themeColor,
+      // ?? "": 跨部署旧缓存条目没有 About 字段——undefined 会让前台把
+      // "undefined" 当正文；空串触发 i18n 默认文案兜底（同配色先例）。
+      aboutContent: cached.aboutContent ?? "",
+      aboutContentEn: cached.aboutContentEn ?? "",
       siteUrl: defaultSiteConfig.siteUrl,
       ogImage: defaultSiteConfig.ogImage,
     }

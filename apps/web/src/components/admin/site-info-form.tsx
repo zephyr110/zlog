@@ -31,6 +31,8 @@ type FormState = {
   githubUrl: string
   twitterUrl: string
   commentEnabled: boolean
+  aboutContent: string
+  aboutContentEn: string
 }
 
 export function SiteInfoForm({
@@ -53,6 +55,8 @@ export function SiteInfoForm({
     githubUrl: "",
     twitterUrl: "",
     commentEnabled: true,
+    aboutContent: "",
+    aboutContentEn: "",
   })
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -85,6 +89,8 @@ export function SiteInfoForm({
           githubUrl: s.githubUrl ?? "",
           twitterUrl: s.twitterUrl ?? "",
           commentEnabled: s.commentEnabled ?? true,
+          aboutContent: s.aboutContent ?? "",
+          aboutContentEn: s.aboutContentEn ?? "",
         })
       } catch {
         if (!cancelled) {
@@ -101,6 +107,8 @@ export function SiteInfoForm({
             githubUrl: site.social.github,
             twitterUrl: site.social.twitter,
             commentEnabled: site.commentEnabled ?? true,
+            aboutContent: site.aboutContent ?? "",
+            aboutContentEn: site.aboutContentEn ?? "",
           })
         }
       } finally {
@@ -233,6 +241,8 @@ export function SiteInfoForm({
           twitter: s.twitterUrl,
         },
         commentEnabled: s.commentEnabled ?? prev.commentEnabled,
+        aboutContent: s.aboutContent ?? prev.aboutContent,
+        aboutContentEn: s.aboutContentEn ?? prev.aboutContentEn,
       }))
       touchedRef.current.clear()
       autoPersistedRef.current = false
@@ -453,6 +463,43 @@ export function SiteInfoForm({
               label={`${t("admin.openUrl") as string} — ${t("admin.twitter") as string}`}
             />
           </div>
+        </div>
+      </div>
+
+      {/* /about「关于我」正文：按语言分开，空行分段；留空回退内置文案。 */}
+      <div className="space-y-4">
+        <div className="space-y-1">
+          <h3 className="text-sm font-medium">
+            {t("admin.aboutContentTitle")}
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            {t("admin.aboutContentHint")}
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={`${idPrefix}-about`}>
+            {t("admin.aboutContentZh")}
+          </Label>
+          <Textarea
+            id={`${idPrefix}-about`}
+            value={form.aboutContent}
+            onChange={(e) => patch("aboutContent", e.target.value)}
+            rows={6}
+            maxLength={4000}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={`${idPrefix}-about-en`}>
+            {t("admin.aboutContentEn")}
+          </Label>
+          <Textarea
+            id={`${idPrefix}-about-en`}
+            lang="en"
+            value={form.aboutContentEn}
+            onChange={(e) => patch("aboutContentEn", e.target.value)}
+            rows={6}
+            maxLength={4000}
+          />
         </div>
       </div>
 
