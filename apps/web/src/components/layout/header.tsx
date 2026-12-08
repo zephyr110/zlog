@@ -195,7 +195,7 @@ export function Header({ categories }: { categories: NavCategory[] }) {
             <SearchInput />
 
             {/* 桌面端：阅读/写作切换（Web 构建下渲染为 null） */}
-            <DesktopModeSwitch className="ml-1" />
+            <DesktopModeSwitch className="ml-1 hidden md:flex" />
 
             {/* Mobile menu toggle */}
             <IconButton

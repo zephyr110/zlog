@@ -12,7 +12,12 @@ import { cn } from "@/lib/utils"
  * and on browser back/forward; only /archive consumes ?q=, so sync is
  * skipped on other routes (an old /?q=... bookmark is harmless to ignore).
  */
-export function SearchInput() {
+export function SearchInput({
+  variant = "header",
+}: {
+  /** sidebar = 桌面阅读壳里常驻展开的输入框 */
+  variant?: "header" | "sidebar"
+}) {
   const { t } = useT()
   const router = useRouter()
   const pathname = usePathname()
@@ -50,6 +55,45 @@ export function SearchInput() {
   function clear() {
     setValue("")
     inputRef.current?.focus()
+  }
+
+  if (variant === "sidebar") {
+    return (
+      <form onSubmit={handleSubmit} className="relative w-full">
+        <Search
+          aria-hidden
+          size={16}
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+        />
+        <input
+          ref={inputRef}
+          type="text"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape" && !e.nativeEvent.isComposing) {
+              setValue("")
+              inputRef.current?.blur()
+            }
+          }}
+          placeholder={t("site.searchPosts")}
+          aria-label={t("site.searchPosts")}
+          aria-keyshortcuts="/"
+          data-search-input="header"
+          className="h-9 w-full rounded-lg border border-sidebar-border bg-background/70 pl-9 pr-8 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground/50 focus:border-primary/40 focus:ring-1 focus:ring-primary/30"
+        />
+        {value && (
+          <button
+            type="button"
+            onClick={clear}
+            aria-label={t("site.clearFilter")}
+            className="absolute right-2 top-1/2 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <X size={13} />
+          </button>
+        )}
+      </form>
+    )
   }
 
   return (

@@ -7,12 +7,14 @@ import { I18nProvider } from "@/components/layout/i18n-provider"
 import { SiteConfigProvider } from "@/components/layout/site-config-provider"
 import { DocumentTitle } from "@/components/layout/document-title"
 import { DesktopShell } from "@/components/desktop/desktop-shell"
+import { DesktopReadingShell } from "@/components/desktop/desktop-reading-shell"
 import { SearchShortcut } from "@/components/layout/search-shortcut"
 import { SiteAnalytics } from "@/components/layout/site-analytics"
 import { ReplyNotifications } from "@/components/blog/reply-notifications"
 import { getSiteConfig } from "@/lib/get-site-config"
 import { FAVICON_DARK, FAVICON_LIGHT } from "@/lib/site-config"
 import { defaultLocale } from "@/lib/i18n"
+import { isDesktopBuild } from "@/lib/desktop"
 import { getAllTags } from "@zlog/database"
 import { unstable_cache } from "next/cache"
 import { categoryKeys } from "@/lib/categories"
@@ -112,6 +114,7 @@ export default async function RootLayout({
   const displayCategories = navCategories.length > 0
     ? navCategories
     : categoryKeys.map((key) => ({ key, count: 0 }))
+  const desktopShell = isDesktopBuild()
 
   return (
     <html
@@ -151,9 +154,17 @@ export default async function RootLayout({
               <DocumentTitle />
               <DesktopShell />
               <SearchShortcut />
-              <Header categories={displayCategories} />
-              <main className="flex-1">{children}</main>
-              <Footer />
+              {desktopShell ? (
+                <DesktopReadingShell categories={displayCategories}>
+                  {children}
+                </DesktopReadingShell>
+              ) : (
+                <>
+                  <Header categories={displayCategories} />
+                  <main className="flex-1">{children}</main>
+                  <Footer />
+                </>
+              )}
               <Toaster />
               <ReplyNotifications />
             </SiteConfigProvider>

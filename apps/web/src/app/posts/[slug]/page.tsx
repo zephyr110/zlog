@@ -20,6 +20,11 @@ import { rankRelatedPosts } from "@/lib/related"
 import { buildSeriesNav, publicTags, sameSeries } from "@/lib/series"
 import { POST_PROSE_CLASSES } from "@/lib/prose"
 import { skipStaticParamsAtBuild } from "@/lib/build-mode"
+import { isDesktopBuild } from "@/lib/desktop"
+import {
+  ArticleSidebar,
+  type ArticleSidebarSeries,
+} from "@/components/desktop/article-sidebar"
 
 /** 线上 ISR：内容变更最长 60s 后自动重新生成（桌面 standalone 构建注入
  *  force-dynamic，优先级更高、每请求实时，不受此影响）。 */
@@ -111,9 +116,32 @@ export default async function PostPage({ params }: PostPageProps) {
     3
   )
 
+  // 桌面阅读壳：系列信息移入侧栏，正文头部不再重复一条横幅
+  const desktop = isDesktopBuild()
+  const sidebarSeries: ArticleSidebarSeries | null = seriesNav
+    ? {
+        name: seriesNav.name,
+        position: seriesNav.position,
+        total: seriesNav.total,
+        posts: seriesNav.posts.map((item) => ({
+          slug: item.slug,
+          title: item.title,
+        })),
+        prev: seriesNav.prev
+          ? { slug: seriesNav.prev.slug, title: seriesNav.prev.title }
+          : null,
+        next: seriesNav.next
+          ? { slug: seriesNav.next.slug, title: seriesNav.next.title }
+          : null,
+      }
+    : null
+
   return (
     <>
       <ReadingProgress />
+      {desktop && (
+        <ArticleSidebar currentSlug={slug} series={sidebarSeries} />
+      )}
 
       <article className="min-h-screen">
         {/* Hero Header */}
@@ -222,7 +250,7 @@ export default async function PostPage({ params }: PostPageProps) {
 
         {/* Content */}
         <Container size="md">
-          {seriesNav && (
+          {seriesNav && !desktop && (
             <div className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border bg-card/60 px-4 py-3">
               <Link
                 href={`/series/${encodeURIComponent(seriesNav.name.toLowerCase())}`}
@@ -267,7 +295,7 @@ export default async function PostPage({ params }: PostPageProps) {
             </div>
           )}
 
-          <div className={POST_PROSE_CLASSES}>
+          <div className={POST_PROSE_CLASSES} data-post-content>
             <MDXRenderer post={post} />
           </div>
 

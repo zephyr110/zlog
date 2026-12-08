@@ -2,6 +2,7 @@
 
 import { Link } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { slugifyHeading } from "@/lib/slug"
 import { useT } from "@/components/layout/trans"
 import type { HTMLAttributes, ReactNode } from "react"
 
@@ -22,18 +23,9 @@ function extractText(node: ReactNode): string {
   return ""
 }
 
-function slugify(children: ReactNode): string {
-  return extractText(children)
-    .toLowerCase()
-    .replace(/[^\w\s-]/g, "")
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .trim()
-}
-
 export function HeadingLink({ as: Tag, id, children, className, ...props }: HeadingLinkProps) {
   const { t } = useT()
-  const anchor = id || slugify(children)
+  const anchor = id || slugifyHeading(extractText(children))
   const ariaLabel =
     typeof children === "string"
       ? t("a11y.linkTo")(children)
