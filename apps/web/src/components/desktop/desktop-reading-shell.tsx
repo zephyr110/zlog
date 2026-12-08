@@ -392,7 +392,49 @@ function ReadingSidebar({
             onClick={onNavigate}
           />
 
-          {/* 分类与首页同级：按钮展开带缩进的子菜单；收起态（图标栏）不展示 */}
+          {/* 图标栏放不下缩进子菜单，改为一枚分组图标：点击展开侧栏并打开分类 */}
+          {rail && categories.length > 0 && (
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategoriesOpen(true)
+                      onToggle?.()
+                    }}
+                    aria-label={t("site.topics")}
+                    className={cn(
+                      "group relative flex h-9 cursor-pointer items-center justify-center rounded-lg text-sm transition-colors",
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      pathname.startsWith("/topics/")
+                        ? "bg-primary/15 font-medium text-sidebar-foreground hover:bg-primary/20"
+                        : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                    )}
+                  >
+                    {pathname.startsWith("/topics/") && (
+                      <span
+                        aria-hidden
+                        className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-primary"
+                      />
+                    )}
+                    <FolderTree
+                      size={16}
+                      className={cn(
+                        "shrink-0",
+                        pathname.startsWith("/topics/") && "text-primary"
+                      )}
+                    />
+                  </button>
+                }
+              />
+              <TooltipContent side="right" sideOffset={8}>
+                {t("site.topics")}
+              </TooltipContent>
+            </Tooltip>
+          )}
+
+          {/* 分类与首页同级：按钮展开带缩进的子菜单（图标栏见上一分支） */}
           {!rail && categories.length > 0 && (
             <div>
               <button
