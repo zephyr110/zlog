@@ -14,6 +14,7 @@ import {
   monthSnapRange,
   monthStartDay,
   monthsBetween,
+  presetWindowDays,
   todayKey,
   type AnalyticsCustomRange,
   type AnalyticsRange,
@@ -631,13 +632,10 @@ async function fetchPresetReport(
     property,
     buildRequests(PRESET_RANGES[range], "10", GA_COUNTRY_LIMIT)
   )
-  const now = todayKey()
-  const start =
-    range === "today" ? now : range === "7d" ? minusDays(now, 6) : minusDays(now, 29)
   const report = batchToLiveReport(
     batch,
     range,
-    { start, end: now },
+    presetWindowDays(range),
     await gaAvailableFrom(),
     []
   )
