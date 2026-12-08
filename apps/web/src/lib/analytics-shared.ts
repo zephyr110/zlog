@@ -129,6 +129,16 @@ export function daysBetween(a: string, b: string): number {
   return Math.floor((Date.parse(b) - Date.parse(a)) / DAY_MS) + 1
 }
 
+/** 预设窗口按 UTC 自然日：与 GA 的 7daysAgo..today、Vercel 导出的日桶
+ *  口径一致——今天再加往前 7/30 天，共 8/31 个日期。 */
+export function presetWindowDays(
+  range: "today" | "7d" | "30d",
+  today: string = todayKey()
+): AnalyticsCustomRange {
+  if (range === "today") return { start: today, end: today }
+  return { start: minusDays(today, range === "7d" ? 7 : 30), end: today }
+}
+
 /** Vercel Web Analytics retention — a rolling 30-day window. */
 export const VERCEL_RETENTION_DAYS = 30
 

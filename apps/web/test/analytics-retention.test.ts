@@ -3,6 +3,7 @@ import {
   gaRetainedFromDay,
   isCustomLiveWindow,
   monthSnapRange,
+  presetWindowDays,
   vercelRetainedFromDay,
 } from "@/lib/analytics-shared"
 
@@ -63,6 +64,29 @@ describe("isCustomLiveWindow", () => {
         "2026-12-08"
       )
     ).toBe(false)
+  })
+})
+
+describe("presetWindowDays", () => {
+  it("7d = 今天再往前 7 天（与 Vercel 导出、GA 7daysAgo 一致）", () => {
+    expect(presetWindowDays("7d", "2026-12-08")).toEqual({
+      start: "2026-12-01",
+      end: "2026-12-08",
+    })
+  })
+
+  it("30d = 今天再往前 30 天", () => {
+    expect(presetWindowDays("30d", "2026-12-08")).toEqual({
+      start: "2026-11-08",
+      end: "2026-12-08",
+    })
+  })
+
+  it("today 只含当天", () => {
+    expect(presetWindowDays("today", "2026-12-08")).toEqual({
+      start: "2026-12-08",
+      end: "2026-12-08",
+    })
   })
 })
 
