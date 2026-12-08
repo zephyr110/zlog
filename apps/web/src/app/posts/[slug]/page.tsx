@@ -253,8 +253,8 @@ export default async function PostPage({ params }: PostPageProps) {
           </Container>
         </header>
 
-        {/* Content — 桌面端底的返回链接紧跟导航卡，容器底距同步收窄 */}
-        <Container size="md" className={desktop ? "pb-4 md:pb-4" : undefined}>
+        {/* Content — 桌面端头图已经很高，正文容器收窄上留白，底距也同步贴近导航卡 */}
+        <Container size="md" className={desktop ? "pt-6 pb-4 md:pt-8 md:pb-4" : undefined}>
           {seriesNav && !desktop && (
             <div className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border bg-card/60 px-4 py-3">
               <Link

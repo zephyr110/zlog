@@ -70,7 +70,7 @@ export default function PostLoading() {
       <div
         className={cn(
           "container mx-auto max-w-5xl px-4 py-12 md:py-16 2xl:max-w-7xl",
-          DESKTOP && "pb-4 md:pb-4"
+          DESKTOP && "pt-6 pb-4 md:pt-8 md:pb-4"
         )}
       >
         <div className="space-y-4">
