@@ -56,7 +56,7 @@ export function DesktopModeSwitch({
   className?: string
   /** 侧栏/抽屉内使用：两个分段撑满容器 */
   fullWidth?: boolean
-  /** 折叠侧栏：竖排、仅图标，标签走 tooltip */
+  /** 折叠侧栏：竖排滑块，仅图标，标签走 tooltip */
   compact?: boolean
 }) {
   const { t } = useT()
@@ -100,12 +100,10 @@ export function DesktopModeSwitch({
       role="group"
       aria-label={t("site.desktopMode")}
       className={cn(
-        // 展开态 h-8 对齐后台顶栏控件，分段填满内高；收起态与图标栏同为
-        // 一列 36px 方块，不再套边框胶囊
-        "flex items-center gap-0.5 rounded-lg",
-        compact
-          ? "flex-col"
-          : "h-8 border border-border bg-muted/40 p-0.5",
+        // 展开与收起共用同一枚分段滑块：展开态 h-8 对齐后台顶栏控件，
+        // 收起态竖排成 36px 分段，高亮块照旧表示当前模式
+        "flex items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5",
+        compact ? "flex-col" : "h-8",
         fullWidth && "w-full [&>button]:flex-1",
         className
       )}
@@ -149,14 +147,10 @@ function ModeButton({
       onClick={onClick}
       className={cn(
         "flex cursor-pointer items-center justify-center gap-1.5 text-sm font-medium transition-colors",
-        compact ? "size-9 rounded-lg px-0" : "h-full rounded-md px-2.5",
-        compact
-          ? active
-            ? "bg-sidebar-accent text-sidebar-foreground"
-            : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
-          : active
-            ? "bg-background text-foreground shadow-sm"
-            : "text-muted-foreground hover:text-foreground"
+        compact ? "size-9 rounded-md px-0" : "h-full rounded-md px-2.5",
+        active
+          ? "bg-background text-foreground shadow-sm"
+          : "text-muted-foreground hover:text-foreground"
       )}
     >
       {icon}
