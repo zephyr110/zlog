@@ -394,7 +394,7 @@ function ReadingSidebar({
 
           {/* 分类与首页同级：按钮展开带缩进的子菜单；收起态（图标栏）不展示 */}
           {!rail && categories.length > 0 && (
-            <div className="flex flex-col gap-1">
+            <div>
               <button
                 type="button"
                 aria-expanded={categoriesOpen}
@@ -417,29 +417,35 @@ function ReadingSidebar({
                   )}
                 />
               </button>
-              {categoriesOpen && (
-                // 缩进对齐父级文字，左侧细线标示层级
-                <div className="ml-4.5 flex flex-col gap-1 border-l border-border/60 pl-2">
-                  {categories.map((cat) => {
-                    const meta =
-                      categoryMeta[cat.key as keyof typeof categoryMeta]
-                    if (!meta) return null
-                    return (
-                      <SidebarRow
-                        key={cat.key}
-                        href={`/topics/${encodeURIComponent(cat.key)}`}
-                        label={t(meta.i18nKey) as string}
-                        icon={meta.icon}
-                        active={
-                          pathname === `/topics/${encodeURIComponent(cat.key)}`
-                        }
-                        count={cat.count}
-                        onClick={onNavigate}
-                      />
-                    )
-                  })}
+              {/* 0fr↔1fr 行高过渡给出展开/收起的动画过程；关闭时 inert 阻止焦点进入 */}
+              <div
+                className="grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none"
+                style={{ gridTemplateRows: categoriesOpen ? "1fr" : "0fr" }}
+              >
+                <div className="min-h-0 overflow-hidden" inert={!categoriesOpen}>
+                  {/* 缩进对齐父级文字，左侧细线标示层级 */}
+                  <div className="ml-4.5 flex flex-col gap-1 border-l border-border/60 pl-2 pt-1">
+                    {categories.map((cat) => {
+                      const meta =
+                        categoryMeta[cat.key as keyof typeof categoryMeta]
+                      if (!meta) return null
+                      return (
+                        <SidebarRow
+                          key={cat.key}
+                          href={`/topics/${encodeURIComponent(cat.key)}`}
+                          label={t(meta.i18nKey) as string}
+                          icon={meta.icon}
+                          active={
+                            pathname === `/topics/${encodeURIComponent(cat.key)}`
+                          }
+                          count={cat.count}
+                          onClick={onNavigate}
+                        />
+                      )
+                    })}
+                  </div>
                 </div>
-              )}
+              </div>
             </div>
           )}
 
