@@ -1,8 +1,8 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import {
   Archive,
   ChevronDown,
@@ -35,6 +35,12 @@ import { ThemeCycleButton } from "@/components/layout/theme-toggle"
 import { LanguageSwitcher } from "@/components/layout/language-switcher"
 import { categoryMeta } from "@/lib/categories"
 import type { NavCategory } from "@/lib/nav-links"
+import {
+  LAST_READING_COOKIE,
+  SIDEBAR_COLLAPSED_COOKIE,
+  readDesktopPref,
+  writeDesktopPref,
+} from "@/lib/desktop-prefs"
 
 type NavItem = {
   href: string
@@ -42,8 +48,6 @@ type NavItem = {
   icon: LucideIcon
   active: boolean
 }
-
-const SIDEBAR_COLLAPSED_KEY = "zlog.desktop.readingSidebarCollapsed"
 
 /**
  * 桌面客户端阅读模式的专用壳：左侧固定导航/搜索/文章上下文，右侧内容区，
@@ -53,31 +57,40 @@ const SIDEBAR_COLLAPSED_KEY = "zlog.desktop.readingSidebarCollapsed"
 export function DesktopReadingShell({
   categories,
   children,
+  initialCollapsed = false,
 }: {
   categories: NavCategory[]
   children: React.ReactNode
+  /** 服务端从 cookie 读出的折叠态，首帧即生效 */
+  initialCollapsed?: boolean
 }) {
   const { t } = useT()
   const pathname = usePathname()
+  const router = useRouter()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [prevPathname, setPrevPathname] = useState(pathname)
-  const [collapsed, setCollapsed] = useState(false)
+  const [collapsed, setCollapsed] = useState(initialCollapsed)
 
-  // 折叠只是桌面布局偏好；挂载后再读，避免 SSR 水合不一致
+  // 冷启动落在首页时回到上次阅读的文章。模式切换组件的记账 effect 挂载即把
+  // 当前页写回 cookie，所以要在渲染期先抄一份（仅客户端读到值）。
+  const coldStartReading = useRef<string | null | undefined>(undefined)
+  if (coldStartReading.current === undefined) {
+    coldStartReading.current =
+      pathname === "/" ? readDesktopPref(LAST_READING_COOKIE) : null
+  }
+  const resumedReading = useRef(false)
   useEffect(() => {
-    try {
-      if (localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1") {
-        setCollapsed(true) // eslint-disable-line react-hooks/set-state-in-effect -- localStorage is client-only
-      }
-    } catch {}
-  }, [])
+    if (resumedReading.current) return
+    resumedReading.current = true
+    const saved = coldStartReading.current
+    if (pathname !== "/" || !saved?.startsWith("/posts/")) return
+    router.replace(saved)
+  }, [pathname, router])
 
   function toggleSidebar() {
     const next = !collapsed
     setCollapsed(next)
-    try {
-      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? "1" : "0")
-    } catch {}
+    writeDesktopPref(SIDEBAR_COLLAPSED_COOKIE, next ? "1" : "0")
   }
 
   // 与后台侧栏一致的 ⌘/Ctrl+B；后台路由有自己的侧栏，不抢键
@@ -85,14 +98,13 @@ export function DesktopReadingShell({
     if (pathname?.startsWith("/admin")) return
     function onKeyDown(e: KeyboardEvent) {
       if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "b") return
+      if (e.repeat) return // 长按只切换一次
       if (e.defaultPrevented || !window.matchMedia("(min-width: 768px)").matches)
         return
       e.preventDefault()
       const next = !collapsed
       setCollapsed(next)
-      try {
-        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? "1" : "0")
-      } catch {}
+      writeDesktopPref(SIDEBAR_COLLAPSED_COOKIE, next ? "1" : "0")
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)

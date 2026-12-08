@@ -8,6 +8,8 @@ import { SiteConfigProvider } from "@/components/layout/site-config-provider"
 import { DocumentTitle } from "@/components/layout/document-title"
 import { DesktopShell } from "@/components/desktop/desktop-shell"
 import { DesktopReadingShell } from "@/components/desktop/desktop-reading-shell"
+import { SIDEBAR_COLLAPSED_COOKIE } from "@/lib/desktop-prefs"
+import { cookies } from "next/headers"
 import { SearchShortcut } from "@/components/layout/search-shortcut"
 import { SiteAnalytics } from "@/components/layout/site-analytics"
 import { ReplyNotifications } from "@/components/blog/reply-notifications"
@@ -115,6 +117,11 @@ export default async function RootLayout({
     ? navCategories
     : categoryKeys.map((key) => ({ key, count: 0 }))
   const desktopShell = isDesktopBuild()
+  // 只在桌面构建读 cookie（web/静态导出走不到）：服务端下发首帧折叠态，
+  // 用户不会再看到「展开 → 200ms 收拢」的启动动画。
+  const initialSidebarCollapsed = desktopShell
+    ? (await cookies()).get(SIDEBAR_COLLAPSED_COOKIE)?.value === "1"
+    : false
 
   return (
     <html
@@ -155,7 +162,10 @@ export default async function RootLayout({
               <DesktopShell />
               <SearchShortcut />
               {desktopShell ? (
-                <DesktopReadingShell categories={displayCategories}>
+                <DesktopReadingShell
+                  categories={displayCategories}
+                  initialCollapsed={initialSidebarCollapsed}
+                >
                   {children}
                 </DesktopReadingShell>
               ) : (

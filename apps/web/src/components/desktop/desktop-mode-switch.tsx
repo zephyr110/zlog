@@ -12,15 +12,19 @@ import {
 import { isDesktopBuild } from "@/lib/desktop"
 import { confirmDesktopNavigation } from "@/lib/desktop-commands"
 import { useT } from "@/components/layout/trans"
+import {
+  LAST_READING_COOKIE,
+  LAST_WRITING_COOKIE,
+  readDesktopPref,
+  writeDesktopPref,
+} from "@/lib/desktop-prefs"
 
-const LAST_WRITING_KEY = "zlog.desktop.lastWritingPath"
 const DEFAULT_WRITING_PATH = "/admin/dashboard"
-const LAST_READING_KEY = "zlog.desktop.lastReadingPath"
 
 function lastWritingPath(): string {
-  try {
-    const stored = localStorage.getItem(LAST_WRITING_KEY)
-    if (stored) {
+  const stored = readDesktopPref(LAST_WRITING_COOKIE)
+  if (stored) {
+    try {
       // 编辑页靠 ?slug= 定位；只存路径会把用户打回 /admin/posts
       const url = new URL(stored, "http://localhost")
       const isAdmin =
@@ -28,22 +32,22 @@ function lastWritingPath(): string {
       if (isAdmin && url.pathname !== "/admin/login") {
         return url.pathname + url.search
       }
-    }
-  } catch {}
+    } catch {}
+  }
   return DEFAULT_WRITING_PATH
 }
 
 /** 与写作侧对称：切回阅读时回到离开时那一页，而不是总是首页 */
 function lastReadingPath(): string {
-  try {
-    const stored = localStorage.getItem(LAST_READING_KEY)
-    if (stored) {
+  const stored = readDesktopPref(LAST_READING_COOKIE)
+  if (stored) {
+    try {
       const url = new URL(stored, "http://localhost")
       const isAdmin =
         url.pathname === "/admin" || url.pathname.startsWith("/admin/")
       if (!isAdmin) return url.pathname + url.search
-    }
-  } catch {}
+    } catch {}
+  }
   return "/"
 }
 
@@ -69,18 +73,14 @@ export function DesktopModeSwitch({
   // 记住最近停留的后台页面，切回写作模式时回到这里
   useEffect(() => {
     if (!isDesktopBuild() || !writing || !pathname) return
-    try {
-      localStorage.setItem(LAST_WRITING_KEY, pathname + window.location.search)
-    } catch {}
+    writeDesktopPref(LAST_WRITING_COOKIE, pathname + window.location.search)
   }, [pathname, writing])
 
   // 对称地记住阅读位置；登录页等后台路径不算阅读
   useEffect(() => {
     if (!isDesktopBuild() || writing || !pathname) return
     if (pathname.startsWith("/admin")) return
-    try {
-      localStorage.setItem(LAST_READING_KEY, pathname + window.location.search)
-    } catch {}
+    writeDesktopPref(LAST_READING_COOKIE, pathname + window.location.search)
   }, [pathname, writing])
 
   if (!isDesktopBuild()) return null
