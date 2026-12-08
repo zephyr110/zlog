@@ -10,6 +10,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu"
+import { SegmentedSlider } from "@/components/ui/segmented-slider"
 import {
   Tooltip,
   TooltipTrigger,
@@ -109,7 +110,7 @@ export function ThemeCycleButton() {
             type="button"
             onClick={cycle}
             aria-label={label}
-            className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             <Icon size={18} className={current.iconClass} />
           </button>
@@ -119,5 +120,35 @@ export function ThemeCycleButton() {
         {label}
       </TooltipContent>
     </Tooltip>
+  )
+}
+
+/** Footer-menu row: three-way sliding switch; menu stays open to preview. */
+export function ThemeSliderRow() {
+  const { theme, setTheme, options, current, mounted, t } = useThemeOptions()
+
+  if (!mounted) return null
+
+  const Icon = current.icon
+
+  return (
+    <div className="flex items-center gap-2.5 rounded-md px-1.5 py-1 text-sm">
+      <Icon size={16} className={current.iconClass} />
+      <span>{t("admin.theme")}</span>
+      <SegmentedSlider
+        className="ml-auto"
+        label={t("admin.theme")}
+        value={theme === "light" || theme === "dark" ? theme : "system"}
+        onValueChange={setTheme}
+        options={options.map((option) => {
+          const OptionIcon = option.icon
+          return {
+            value: option.key,
+            label: <OptionIcon size={13} />,
+            ariaLabel: option.label,
+          }
+        })}
+      />
+    </div>
   )
 }
