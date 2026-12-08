@@ -154,10 +154,25 @@
 }
 @media (min-width: 48rem) {
   .desktop-reading-shell { --shell-sidebar-w: 16rem; }
+  .desktop-reading-shell[data-sidebar-collapsed="true"] {
+    --shell-sidebar-w: 3.5rem;
+  }
 }
 /* 无头部时 5rem 的锚点留白太多，侧栏目录跳转只需一点呼吸。 */
 .desktop-reading-shell [data-post-content] :is(h1, h2, h3) {
   scroll-margin-top: 1.5rem;
+}
+/* 桌面客户端铺满内容区：Web 的居中 max-width 在壳内让位给窗口宽度。 */
+@media (min-width: 48rem) {
+  .desktop-reading-shell main .container {
+    max-width: none;
+    padding-inline: 2rem;
+  }
+}
+@media (min-width: 80rem) {
+  .desktop-reading-shell main .container {
+    padding-inline: 3rem;
+  }
 }
 
 @layer base {

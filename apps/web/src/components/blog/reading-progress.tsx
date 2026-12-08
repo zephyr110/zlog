@@ -21,7 +21,7 @@ export function ReadingProgress() {
   }, [])
 
   return (
-    <div className="fixed top-0 left-[var(--shell-sidebar-w)] right-0 z-[60] h-0.5 bg-transparent">
+    <div className="fixed top-0 left-[var(--shell-sidebar-w)] right-0 z-[60] h-0.5 bg-transparent transition-[left] duration-200 ease-out">
       <div
         className="h-full bg-primary transition-[width] duration-150 ease-out rounded-r-sm"
         style={{ width: `${progress}%` }}

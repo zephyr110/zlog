@@ -4,6 +4,11 @@ import { useEffect } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { BookOpen, PenLine } from "lucide-react"
 import { cn } from "@/lib/utils"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { isDesktopBuild } from "@/lib/desktop"
 import { confirmDesktopNavigation } from "@/lib/desktop-commands"
 import { useT } from "@/components/layout/trans"
@@ -31,10 +36,13 @@ function lastWritingPath(): string {
 export function DesktopModeSwitch({
   className,
   fullWidth = false,
+  compact = false,
 }: {
   className?: string
   /** 侧栏/抽屉内使用：两个分段撑满容器 */
   fullWidth?: boolean
+  /** 折叠侧栏：竖排、仅图标，标签走 tooltip */
+  compact?: boolean
 }) {
   const { t } = useT()
   const pathname = usePathname()
@@ -70,18 +78,21 @@ export function DesktopModeSwitch({
       className={cn(
         // h-8 matches the admin header's other trailing controls; the
         // segments fill the inner height (32px − border − p-0.5 ≈ 26px).
-        "flex h-8 items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5",
+        "flex items-center gap-0.5 rounded-lg border border-border bg-muted/40 p-0.5",
+        compact ? "flex-col" : "h-8",
         fullWidth && "w-full [&>button]:flex-1",
         className
       )}
     >
       <ModeButton
+        compact={compact}
         active={!writing}
         icon={<BookOpen size={16} />}
         label={t("site.desktopReading")}
         onClick={enterReading}
       />
       <ModeButton
+        compact={compact}
         active={writing}
         icon={<PenLine size={16} />}
         label={t("site.desktopWriting")}
@@ -96,26 +107,41 @@ function ModeButton({
   icon,
   label,
   onClick,
+  compact = false,
 }: {
   active: boolean
   icon: React.ReactNode
   label: string
   onClick: () => void
+  compact?: boolean
 }) {
-  return (
+  const button = (
     <button
       type="button"
       aria-pressed={active}
+      aria-label={compact ? label : undefined}
       onClick={onClick}
       className={cn(
-        "flex h-full cursor-pointer items-center justify-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors",
+        "flex cursor-pointer items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors",
+        compact ? "size-8 px-0" : "h-full px-2.5",
         active
           ? "bg-background text-foreground shadow-sm"
           : "text-muted-foreground hover:text-foreground"
       )}
     >
       {icon}
-      {label}
+      {!compact && label}
     </button>
+  )
+
+  return compact ? (
+    <Tooltip>
+      <TooltipTrigger render={button} />
+      <TooltipContent side="right" sideOffset={8}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
+  ) : (
+    button
   )
 }
