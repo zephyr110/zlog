@@ -221,7 +221,7 @@ export function MediaPickerDialog({
         <div
           role="tablist"
           aria-label={t("admin.media")}
-          className="flex w-fit items-center rounded-lg border border-border bg-background p-0.5"
+          className="flex h-8 w-fit items-center rounded-lg border border-border bg-background p-0.5"
         >
           <button
             type="button"
@@ -229,7 +229,7 @@ export function MediaPickerDialog({
             aria-selected={tab === "library"}
             onClick={() => setTab("library")}
             className={cn(
-              "rounded-md px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer",
+              "h-full cursor-pointer rounded-md px-2.5 text-sm font-medium transition-colors",
               tab === "library"
                 ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:text-foreground"
@@ -243,7 +243,7 @@ export function MediaPickerDialog({
             aria-selected={tab === "upload"}
             onClick={() => setTab("upload")}
             className={cn(
-              "rounded-md px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer",
+              "h-full cursor-pointer rounded-md px-2.5 text-sm font-medium transition-colors",
               tab === "upload"
                 ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:text-foreground"
@@ -257,15 +257,15 @@ export function MediaPickerDialog({
           <div className="flex flex-col gap-2">
             <div className="relative">
               <Search
-                size={14}
-                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
               />
               <Input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder={t("admin.searchMedia")}
                 aria-label={t("admin.searchMedia")}
-                className="h-8 w-full pl-8 text-xs"
+                className="w-full pl-9"
               />
             </div>
             <MediaTagFilterBar
@@ -403,7 +403,7 @@ export function MediaPickerDialog({
                   disabled={loadingMore}
                   onClick={() => void loadPage(page + 1, true)}
                   className={cn(
-                    buttonVariants({ variant: "outline", size: "sm" }),
+                    buttonVariants({ variant: "outline" }),
                     "gap-1.5"
                   )}
                 >
@@ -425,11 +425,11 @@ export function MediaPickerDialog({
             href="/admin/media"
             onClick={() => onOpenChange(false)}
             className={cn(
-              buttonVariants({ variant: "outline", size: "sm" }),
+              buttonVariants({ variant: "outline" }),
               "gap-1.5"
             )}
           >
-            <Upload size={14} />
+            <Upload size={16} />
             {t("admin.uploadImage")}
           </a>
         </div>

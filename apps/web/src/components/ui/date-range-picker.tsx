@@ -81,12 +81,12 @@ export function DateRangePicker({
             type="button"
             aria-label={ariaLabel}
             className={cn(
-              "flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2 text-xs transition-colors hover:bg-muted/50",
+              "flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-sm transition-colors hover:bg-muted/50",
               triggerClassName
             )}
           >
             <CalendarIcon
-              size={12}
+              size={16}
               className="shrink-0 text-muted-foreground"
               aria-hidden="true"
             />

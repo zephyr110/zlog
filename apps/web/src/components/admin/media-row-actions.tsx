@@ -34,7 +34,7 @@ export function MediaRowActions({
               aria-label={t("admin.copyURL")}
               onClick={() => onCopyUrl(file.url)}
             >
-              <Copy size={14} />
+              <Copy size={16} />
             </IconButton>
           }
         />
@@ -48,7 +48,7 @@ export function MediaRowActions({
               aria-label={t("admin.copyMD")}
               onClick={() => onCopyMarkdown(file.url)}
             >
-              <FileCode size={14} />
+              <FileCode size={16} />
             </IconButton>
           }
         />
@@ -63,7 +63,7 @@ export function MediaRowActions({
               className="ml-auto hover:bg-destructive/10 hover:text-destructive"
               onClick={() => onDelete(file)}
             >
-              <Trash2 size={14} />
+              <Trash2 size={16} />
             </IconButton>
           }
         />

@@ -147,7 +147,7 @@ export default function AdminProjectsPage() {
             setFormOpen(true)
           }}
         >
-          <FolderGit2 size={14} />
+          <FolderGit2 size={16} />
           {t("admin.newProject") as string}
         </Button>
       </HeaderActions>
@@ -179,7 +179,7 @@ export default function AdminProjectsPage() {
           icon={<FolderGit2 className="size-8" />}
           title={t("admin.loadFailed") as string}
           action={
-            <Button variant="outline" size="sm" onClick={() => void load()}>
+            <Button variant="outline" onClick={() => void load()}>
               {t("admin.retry") as string}
             </Button>
           }
@@ -213,7 +213,6 @@ export default function AdminProjectsPage() {
           description={t("admin.projectEmptyHint") as string}
           action={
             <Button
-              size="sm"
               onClick={() => {
                 setEditing(null)
                 setFormOpen(true)

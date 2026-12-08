@@ -152,9 +152,8 @@ export function PaginationBar({
               onValueChange={(v) => onPageSizeChange(Number(v))}
             >
               <SelectTrigger
-                size="sm"
                 aria-label={t("admin.pageSize")}
-                className="h-7 w-auto gap-1 px-2 text-xs tabular-nums"
+                className="w-auto tabular-nums"
               >
                 <SelectValue />
               </SelectTrigger>

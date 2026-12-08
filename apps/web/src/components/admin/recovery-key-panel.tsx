@@ -67,7 +67,6 @@ export function RecoveryKeyPanel({
           <Button
             type="button"
             variant="outline"
-            size="sm"
             onClick={() => {
               navigator.clipboard
                 .writeText(newRecoveryKey)
@@ -77,7 +76,7 @@ export function RecoveryKeyPanel({
           >
             {t("admin.copyRecoveryKey")}
           </Button>
-          <Button type="button" size="sm" onClick={handleSaved}>
+          <Button type="button" onClick={handleSaved}>
             {t("admin.recoveryKeySaved")}
           </Button>
         </div>
@@ -98,7 +97,6 @@ export function RecoveryKeyPanel({
       <Button
         type="button"
         variant="outline"
-        size="sm"
         disabled={generatingKey}
         onClick={handleGenerate}
       >

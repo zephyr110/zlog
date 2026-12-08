@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import { Card, CardAction, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { buttonVariants } from "@/components/ui/button"
 import { PostStats } from "@/components/admin/post-stats"
 import { TrafficAnalytics, TrafficSkeleton } from "@/components/admin/traffic-analytics"
 import { PostTrafficPanel, PostTrafficSkeleton } from "@/components/admin/post-traffic-panel"
@@ -136,7 +137,7 @@ export default function AdminDashboardPage() {
                   </div>
                   <Skeleton className="hidden h-4 w-64 sm:block" />
                 </div>
-                <Skeleton className="h-7 w-36 shrink-0 rounded-lg" />
+                <Skeleton className="h-8 w-36 shrink-0 rounded-lg" />
               </div>
               <div className="flex flex-col gap-2.5 px-4">
                 {/* Mobile — ~24 weeks visible + left fade (scroll affordance). */}
@@ -193,7 +194,7 @@ export default function AdminDashboardPage() {
               >
                 <div className="flex items-center justify-between px-4">
                   <Skeleton className="h-5 w-36" />
-                  <Skeleton className="h-7 w-28 rounded-md" />
+                  <Skeleton className="h-8 w-28 rounded-md" />
                 </div>
                 <div className="px-4">
                   <Skeleton className="h-[240px] w-full" />
@@ -208,7 +209,7 @@ export default function AdminDashboardPage() {
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <Skeleton className="h-7 w-24" />
             <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
-              <Skeleton className="h-7 w-full rounded-lg sm:w-56" />
+              <Skeleton className="h-8 w-full rounded-lg sm:w-56" />
               <Skeleton className="h-8 w-full rounded-lg sm:w-56" />
             </div>
           </div>
@@ -384,7 +385,7 @@ export default function AdminDashboardPage() {
                     href={`/admin/posts/edit?slug=${encodeURIComponent(
                       post.slug
                     )}`}
-                    className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-sm font-medium transition-all hover:bg-muted"
+                    className={buttonVariants({ variant: "outline" })}
                   >
                     {t("admin.edit")}
                   </Link>

@@ -26,7 +26,7 @@ export function MediaTagFilterBar({
     <div
       role="group"
       aria-label={t("admin.tagFilterAria")}
-      className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]"
+      className="flex items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none]"
     >
       <button
         type="button"
@@ -57,7 +57,7 @@ export function MediaTagFilterBar({
 
 function chipClass(active: boolean): string {
   return cn(
-    "inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors",
+    "inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-3 text-sm font-medium transition-colors",
     active
       ? "bg-primary text-primary-foreground"
       : "bg-muted text-muted-foreground hover:bg-muted/70 hover:text-foreground"

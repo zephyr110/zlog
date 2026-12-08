@@ -244,7 +244,7 @@ export function MediaLightbox({
               onClick={() => onCopyUrl(file.url)}
               className="inline-flex h-8 shrink-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/25 md:flex-none"
             >
-              <Copy size={13} />
+              <Copy size={14} />
               <span className="hidden md:inline">{t("admin.copyURL")}</span>
             </button>
             <button
@@ -253,7 +253,7 @@ export function MediaLightbox({
               onClick={() => onCopyMarkdown(file.url)}
               className="inline-flex h-8 shrink-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/25 md:flex-none"
             >
-              <FileCode size={13} />
+              <FileCode size={14} />
               <span className="hidden md:inline">{t("admin.copyMD")}</span>
             </button>
             <button
@@ -267,7 +267,7 @@ export function MediaLightbox({
               disabled={downloading}
               className="inline-flex h-8 shrink-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-white/10 px-2.5 text-xs font-medium text-white transition-colors hover:bg-white/25 disabled:opacity-50 md:flex-none"
             >
-              {downloading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+              {downloading ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
               <span className="hidden md:inline">
                 {downloading
                   ? (t("admin.downloading"))
@@ -280,7 +280,7 @@ export function MediaLightbox({
               onClick={() => onDelete(file)}
               className="inline-flex h-8 shrink-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-red-500/20 px-2.5 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/35 md:flex-none"
             >
-              <Trash2 size={13} />
+              <Trash2 size={14} />
               <span className="hidden md:inline">{t("admin.deleteImage")}</span>
             </button>
           </div>

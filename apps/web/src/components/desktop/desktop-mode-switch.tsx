@@ -69,13 +69,13 @@ export function DesktopModeSwitch({ className }: { className?: string }) {
     >
       <ModeButton
         active={!writing}
-        icon={<BookOpen size={14} />}
+        icon={<BookOpen size={16} />}
         label={t("site.desktopReading")}
         onClick={enterReading}
       />
       <ModeButton
         active={writing}
-        icon={<PenLine size={14} />}
+        icon={<PenLine size={16} />}
         label={t("site.desktopWriting")}
         onClick={enterWriting}
       />
@@ -100,7 +100,7 @@ function ModeButton({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "flex h-full cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors",
+        "flex h-full cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors",
         active
           ? "bg-background text-foreground shadow-sm"
           : "text-muted-foreground hover:text-foreground"

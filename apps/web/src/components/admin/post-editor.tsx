@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react"
 import { useRouter } from "next/navigation"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -771,11 +771,11 @@ export function PostEditor({ initialPost, isNew = false }: PostEditorProps) {
               render={
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   aria-label={t("admin.historyTitle")}
                   onClick={() => setHistoryOpen(true)}
                 >
-                  <History size={14} />
+                  <History size={16} />
                 </Button>
               }
             />
@@ -796,9 +796,12 @@ export function PostEditor({ initialPost, isNew = false }: PostEditorProps) {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t("admin.viewOnline")}
-                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-primary transition-colors hover:bg-primary/10 hover:text-primary"
+                  className={cn(
+                    buttonVariants({ variant: "ghost", size: "icon" }),
+                    "text-primary hover:bg-primary/10 hover:text-primary"
+                  )}
                 >
-                  <ExternalLink size={14} />
+                  <ExternalLink size={16} />
                 </a>
               }
             />
@@ -807,7 +810,6 @@ export function PostEditor({ initialPost, isNew = false }: PostEditorProps) {
         )}
         <Button
           variant="outline"
-          size="sm"
           onClick={() => savePost(false)}
           disabled={saving}
         >
@@ -820,7 +822,7 @@ export function PostEditor({ initialPost, isNew = false }: PostEditorProps) {
             </>
           )}
         </Button>
-        <Button size="sm" onClick={() => savePost(true)} disabled={saving}>
+        <Button onClick={() => savePost(true)} disabled={saving}>
           {saving ? t("admin.publishing") : t("admin.publish")}
         </Button>
       </HeaderActions>

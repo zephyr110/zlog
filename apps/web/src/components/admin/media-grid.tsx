@@ -74,7 +74,7 @@ export function MediaGrid({
           size={22}
           className="transition-transform duration-300 group-hover:scale-110"
         />
-        <span className="text-xs font-medium">
+        <span className="text-sm font-medium">
           {t("admin.uploadImage")}
         </span>
       </button>
@@ -121,7 +121,7 @@ export function MediaGrid({
               }}
               className="absolute top-2 right-2 inline-flex size-8 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white opacity-0 backdrop-blur-sm transition-opacity hover:bg-red-500/80 group-hover:opacity-100"
             >
-              <Trash2 size={14} />
+              <Trash2 size={16} />
             </button>
           </div>
           <CardContent className="shrink-0 space-y-1 border-t p-2">

@@ -108,7 +108,7 @@ export function PostTrafficPanel() {
               value={source}
               onValueChange={(v) => setSource(v as AnalyticsSource)}
             >
-              <SelectTrigger size="sm" className="w-36">
+              <SelectTrigger className="w-44">
                 <SelectValue>{sourceLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent align="end">
@@ -124,7 +124,7 @@ export function PostTrafficPanel() {
               value={months}
               onValueChange={(v) => setMonths(v as MonthsWindow)}
             >
-              <SelectTrigger size="sm" className="w-28">
+              <SelectTrigger className="w-28">
                 <SelectValue>{monthsLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent align="end">
@@ -264,8 +264,8 @@ export function PostTrafficSkeleton() {
           <Skeleton className="hidden h-4 w-full max-w-56 sm:block" />
         </div>
         <div className="flex items-center gap-2 justify-self-end">
-          <Skeleton className="h-7 w-36 rounded-lg" />
-          <Skeleton className="h-7 w-28 rounded-lg" />
+          <Skeleton className="h-8 w-44 rounded-lg" />
+          <Skeleton className="h-8 w-28 rounded-lg" />
         </div>
       </div>
       <div className="px-4">
