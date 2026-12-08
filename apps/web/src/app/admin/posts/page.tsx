@@ -567,7 +567,7 @@ function AdminPostsContent() {
               {t("admin.view")}
             </DropdownMenuItem>
           )}
-          <DropdownMenuSeparator />
+          <DropdownMenuSeparator className="mx-1" />
           <DropdownMenuItem
             variant="destructive"
             onClick={() => setDeleteTarget(post)}
