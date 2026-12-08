@@ -4,10 +4,11 @@
  * Excel 等系统应用大约一圈——系统图标在画布内留了透明边。
  *
  * n=5 是 Apple 连续圆角的常用近似；inset=0.1 约等于 1024 画布每边 100px。
- * glyphPad=0.125：板内每边 12.5%（图形占板的 75%），主体不贴边。
+ * glyphPad=0.175：图形占板约 65%。近似方形的粗笔画放在 75% 会显得比
+ * 系统中心图形（Music 音符、Safari 罗盘）更满，留白到系统图标的呼吸感。
  */
 export const MAC_ICON_INSET = 0.1
-export const MAC_ICON_GLYPH_PAD = 0.125
+export const MAC_ICON_GLYPH_PAD = 0.175
 
 export function applySquircleMask(rgba, size, { n = 5, inset = MAC_ICON_INSET } = {}) {
   if (!Number.isInteger(size) || size <= 0) {
