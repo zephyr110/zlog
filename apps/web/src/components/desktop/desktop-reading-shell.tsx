@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import {
   Archive,
   ChevronDown,
+  Ellipsis,
   FolderGit2,
   FolderTree,
   House,
@@ -29,10 +30,23 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { DesktopModeSwitch } from "@/components/desktop/desktop-mode-switch"
 import { SearchInput } from "@/components/layout/search-input"
-import { ThemeCycleButton } from "@/components/layout/theme-toggle"
-import { LanguageSwitcher } from "@/components/layout/language-switcher"
+import {
+  ThemeCycleButton,
+  ThemeSliderRow,
+} from "@/components/layout/theme-toggle"
+import {
+  LanguageSliderRow,
+  LanguageSwitcher,
+} from "@/components/layout/language-switcher"
 import { categoryMeta } from "@/lib/categories"
 import type { NavCategory } from "@/lib/nav-links"
 import {
@@ -600,39 +614,110 @@ function SidebarFooter({ collapsed = false }: { collapsed?: boolean }) {
 
   return (
     <div className="shrink-0">
-      <div aria-hidden className="mx-3 h-px bg-border/70" />
-      <div className={collapsed ? "px-2 py-3" : "px-3 py-3"}>
-        <div
-          className={cn(
-            "flex items-center gap-1",
-            collapsed ? "flex-col" : "flex-wrap"
-          )}
-        >
-          <ThemeCycleButton />
-          <LanguageSwitcher variant="footer" />
-          <SidebarIconLink
-            href={githubUrl}
-            label="GitHub"
-            icon={<GithubIcon size={16} />}
-            collapsed={collapsed}
-          />
-          {site.social.twitter && (
+      {/* 收起态只剩「更多」一枚，留白已足够分隔，不再画线 */}
+      {!collapsed && <div aria-hidden className="mx-3 h-px bg-border/70" />}
+      {/* key 切换重放入场动画；nowrap 防止宽度动画期间折行重排（曾表现为展开时按钮闪跳） */}
+      <div
+        key={collapsed ? "rail" : "full"}
+        className={
+          collapsed
+            ? "animate-in fade-in px-2 py-3 duration-200 motion-reduce:animate-none"
+            : "animate-in fade-in px-3 py-3 duration-200 motion-reduce:animate-none"
+        }
+      >
+        {collapsed ? (
+          <FooterMenu githubUrl={githubUrl} twitterUrl={site.social.twitter} />
+        ) : (
+          <div className="flex items-center gap-1">
+            <ThemeCycleButton />
+            <LanguageSwitcher variant="footer" />
             <SidebarIconLink
-              href={site.social.twitter}
-              label="Twitter"
-              icon={<XIcon size={16} />}
-              collapsed={collapsed}
+              href={githubUrl}
+              label="GitHub"
+              icon={<GithubIcon size={16} />}
             />
-          )}
-          <SidebarIconLink
-            href="/feed.xml"
-            label="RSS"
-            icon={<Rss size={16} />}
-            collapsed={collapsed}
-          />
-        </div>
+            {site.social.twitter && (
+              <SidebarIconLink
+                href={site.social.twitter}
+                label="Twitter"
+                icon={<XIcon size={16} />}
+              />
+            )}
+            <SidebarIconLink
+              href="/feed.xml"
+              label="RSS"
+              icon={<Rss size={16} />}
+            />
+          </div>
+        )}
       </div>
     </div>
+  )
+}
+
+/** 收起态只留一枚「更多」：外观开关与站外链接收进菜单，导航区多出一截高度。 */
+function FooterMenu({
+  githubUrl,
+  twitterUrl,
+}: {
+  githubUrl: string
+  twitterUrl?: string
+}) {
+  const { t } = useT()
+
+  return (
+    <DropdownMenu modal={false}>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              aria-label={t("site.more")}
+              className="inline-flex size-9 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-foreground"
+            >
+              <Ellipsis size={16} />
+            </DropdownMenuTrigger>
+          }
+        />
+        <TooltipContent side="right" sideOffset={8}>
+          {t("site.more")}
+        </TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent
+        side="right"
+        align="end"
+        sideOffset={8}
+        className="w-52"
+      >
+        <ThemeSliderRow />
+        <LanguageSliderRow />
+        <DropdownMenuSeparator className="mx-1.5" />
+        <FooterLinkItem href={githubUrl} label="GitHub" icon={<GithubIcon size={16} />} />
+        {twitterUrl && (
+          <FooterLinkItem href={twitterUrl} label="Twitter" icon={<XIcon size={16} />} />
+        )}
+        <FooterLinkItem href="/feed.xml" label="RSS" icon={<Rss size={16} />} />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function FooterLinkItem({
+  href,
+  label,
+  icon,
+}: {
+  href: string
+  label: string
+  icon: React.ReactNode
+}) {
+  return (
+    <DropdownMenuItem
+      render={<a href={href} target="_blank" rel="noopener noreferrer" />}
+      className="gap-2.5 py-1.5 transition-colors"
+    >
+      {icon}
+      <span>{label}</span>
+    </DropdownMenuItem>
   )
 }
 
@@ -640,38 +725,22 @@ function SidebarIconLink({
   href,
   label,
   icon,
-  collapsed = false,
 }: {
   href: string
   label: string
   icon: React.ReactNode
-  collapsed?: boolean
 }) {
   // 与主题/语言按钮统一 36px；展开态五枚单行仍放得下
-  const className =
-    "inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-
-  const link = (
+  return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={label}
-      title={collapsed ? undefined : label}
-      className={className}
+      title={label}
+      className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {icon}
     </a>
-  )
-
-  return collapsed ? (
-    <Tooltip>
-      <TooltipTrigger render={link} />
-      <TooltipContent side="right" sideOffset={8}>
-        {label}
-      </TooltipContent>
-    </Tooltip>
-  ) : (
-    link
   )
 }
