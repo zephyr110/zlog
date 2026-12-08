@@ -811,36 +811,9 @@ export function TrafficAnalytics() {
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 className="text-xl font-semibold tracking-tight">
-            {t("admin.traffic")}
-          </h2>
-          {/* 全部/自定义 的覆盖范围与回填进度（预设无覆盖提示，语义自明）。 */}
-          {state.status === "ok" &&
-            (range === "all" || range === "custom") && (
-              <p
-                key={`note:${range}:${state.data.customRange.start}:${state.data.customRange.end}`}
-                className="animate-in fade-in duration-300 text-xs text-muted-foreground"
-              >
-                {t("admin.analyticsEffectiveRange")(
-                  state.data.customRange.start,
-                  state.data.customRange.end
-                )}
-                {state.data.missingMonths.length > 0 && (
-                  <>
-                    {" · "}
-                    {state.data.source === "ga"
-                      ? t("admin.analyticsBackfilling")(
-                          state.data.missingMonths.length
-                        )
-                      : t("admin.analyticsVercelMissingMonths")(
-                          state.data.missingMonths.length
-                        )}
-                  </>
-                )}
-              </p>
-            )}
-        </div>
+        <h2 className="text-xl font-semibold tracking-tight">
+          {t("admin.traffic")}
+        </h2>
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:justify-end">
           <Select
             value={source}

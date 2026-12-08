@@ -1,12 +1,11 @@
 import { timingSafeEqual } from "node:crypto"
 
 /**
- * Desktop-shell request authentication: the Electron main process sends a
- * per-install random key (`ZLOG_DESKTOP_KEY` env ↔ `x-zlog-desktop-key`
- * header) on every loopback call it makes on the user's behalf. Pure so it
- * can be unit-tested without a Request object.
+ * 共享密钥的常量时间比较：桌面壳用每安装随机 key（`ZLOG_DESKTOP_KEY` ↔
+ * `x-zlog-desktop-key`），Vercel Cron 用 `CRON_SECRET` 的 Bearer。
+ * 纯函数，便于脱离 Request 单测。
  */
-export function validateDesktopKey(
+export function validateSharedSecret(
   supplied: string | null,
   expected: string | undefined
 ): boolean {
@@ -18,3 +17,6 @@ export function validateDesktopKey(
   if (a.length !== b.length) return false
   return timingSafeEqual(a, b)
 }
+
+/** 桌面通道的历史名称，调用点众多，保留别名。 */
+export const validateDesktopKey = validateSharedSecret

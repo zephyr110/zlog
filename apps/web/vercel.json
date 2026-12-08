@@ -1,6 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "rm -rf apps/web/.next/cache && pnpm build",
+  "crons": [
+    {
+      "path": "/api/cron/archive-analytics",
+      "schedule": "17 3 * * *"
+    }
+  ],
   "redirects": [
     {
       "source": "/category/:name",

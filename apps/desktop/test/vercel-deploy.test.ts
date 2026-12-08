@@ -329,6 +329,17 @@ describe("buildEnvList", () => {
     expect(env.find((e) => e.key === "SESSION_SECRET")?.value).toBe("s")
   })
 
+  it("注入由会话密钥派生的 CRON_SECRET（Vercel Cron 的 Bearer）", () => {
+    const env = buildEnvList({ ...base, syncUrl: "libsql://x", syncToken: "tok" })
+    const cron = env.find((e) => e.key === "CRON_SECRET")
+    expect(cron?.value).toBe(
+      createHash("sha256").update("zlog-cron:s").digest("hex")
+    )
+    expect(cron?.target).toEqual(["production"])
+    // 只下发派生值，不下发会话密钥本体
+    expect(cron?.value).not.toBe("s")
+  })
+
   it("透传 turnstile 评论防护凭据", () => {
     const env = buildEnvList({
       ...base,
@@ -645,8 +656,14 @@ describe("VercelDeployer", () => {
     })
     const p = deployer.setEnv("prj")
     await new Promise((r) => setTimeout(r, 20))
-    // 5 条必需 env 全部在途（串行实现此刻只发了 1 条）
-    expect(envFired).toHaveLength(5)
+    // 全部必需 env 同时在途（串行实现此刻只发了 1 条）；条数随清单
+    // 派生，新增环境变量不必回来改这个数
+    const expected = buildEnvList({
+      ...cfg,
+      syncUrl: "libsql://x",
+      syncToken: "tok",
+    }).length
+    expect(envFired).toHaveLength(expected)
     release.forEach((r) => r())
     await p
   })
