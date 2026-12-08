@@ -296,7 +296,7 @@ function ReadingSidebar({
             <TooltipTrigger
               render={
                 <IconButton
-                  size="sm"
+                  size="md"
                   onClick={onToggle}
                   aria-label={t("site.expandSidebar")}
                 >
@@ -577,8 +577,11 @@ function SidebarIconLink({
   onClick?: () => void
   collapsed?: boolean
 }) {
-  const className =
-    "inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  // 收起态与图标栏统一 36px；展开态 32px 才能让 6 枚图标单行放下
+  const className = cn(
+    "inline-flex shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    collapsed ? "size-9" : "size-8"
+  )
 
   const link = internal ? (
     <Link
