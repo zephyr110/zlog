@@ -97,7 +97,7 @@ export function ArticleSidebar({
     <div className="flex flex-col gap-5">
       <section
         aria-label={t("post.readingProgress")}
-        className="flex flex-col gap-1.5 px-2"
+        className="flex flex-col gap-1.5 px-2.5"
       >
         <div className="flex items-baseline justify-between gap-2">
           <span className={SECTION_LABEL}>{t("post.readingProgress")}</span>
@@ -105,7 +105,14 @@ export function ArticleSidebar({
             {progress}%
           </span>
         </div>
-        <div className="h-1 overflow-hidden rounded-full bg-border">
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          aria-label={t("post.readingProgress")}
+          className="h-1 overflow-hidden rounded-full bg-border"
+        >
           <div
             className="h-full rounded-full bg-primary transition-[width] duration-150 ease-out"
             style={{ width: `${progress}%` }}
@@ -115,8 +122,8 @@ export function ArticleSidebar({
 
       {headings.length > 0 && (
         <section className="flex flex-col gap-1">
-          <p className={cn(SECTION_LABEL, "px-2 pb-1")}>{t("post.toc")}</p>
-          <nav aria-label={t("post.toc")} className="flex flex-col">
+          <p className={cn(SECTION_LABEL, "px-2.5 pb-1")}>{t("post.toc")}</p>
+          <nav aria-label={t("post.toc")} className="flex flex-col gap-0.5">
             {headings.map((heading) => {
               const active = heading.id === activeId
               return (
@@ -127,8 +134,8 @@ export function ArticleSidebar({
                   aria-current={active ? "location" : undefined}
                   title={heading.text}
                   className={cn(
-                    "flex items-center rounded-md py-1.5 pr-2 text-sm transition-colors",
-                    heading.level === 3 ? "pl-5" : "pl-2",
+                    "flex items-center rounded-md py-1.5 pr-2.5 text-sm transition-colors",
+                    heading.level === 3 ? "pl-[22px]" : "pl-2.5",
                     active
                       ? "bg-primary/10 font-medium text-primary"
                       : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
@@ -144,7 +151,7 @@ export function ArticleSidebar({
 
       {series && (
         <section className="flex flex-col gap-2">
-          <div className="flex items-baseline justify-between gap-2 px-2">
+          <div className="flex items-baseline justify-between gap-2 px-2.5">
             <span className={SECTION_LABEL}>{t("post.seriesLabel")}</span>
             <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
               {series.position}/{series.total}
@@ -153,12 +160,12 @@ export function ArticleSidebar({
           <Link
             href={`/series/${encodeURIComponent(series.name.toLowerCase())}`}
             title={series.name}
-            className="mx-2 flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors hover:text-primary"
+            className="mx-2.5 flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors hover:text-primary"
           >
             <Layers size={14} className="shrink-0 text-muted-foreground" />
             <span className="truncate">{series.name}</span>
           </Link>
-          <ol className="flex flex-col">
+          <ol className="flex flex-col gap-0.5">
             {series.posts.map((post, index) => {
               const current = post.slug === currentSlug
               return (
@@ -168,7 +175,7 @@ export function ArticleSidebar({
                     title={post.title}
                     aria-current={current ? "page" : undefined}
                     className={cn(
-                      "flex items-center gap-2 rounded-md px-2 py-1.5 text-[13px] leading-5 transition-colors",
+                      "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] leading-5 transition-colors",
                       current
                         ? "bg-primary/10 font-medium text-primary"
                         : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
@@ -183,7 +190,7 @@ export function ArticleSidebar({
               )
             })}
           </ol>
-          <div className="mx-2 flex items-center gap-2">
+          <div className="mx-2.5 flex items-center gap-2">
             {series.prev && (
               <Link
                 href={`/posts/${encodeURIComponent(series.prev.slug)}`}

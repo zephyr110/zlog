@@ -318,7 +318,7 @@ function ReadingSidebar({
           </Tooltip>
         </div>
       ) : (
-        <div className="flex flex-col gap-4 px-4 pt-5">
+        <div className="flex flex-col gap-4 px-3 pt-5">
           <div className="flex items-center gap-2">
             <Link
               href="/"
@@ -368,10 +368,7 @@ function ReadingSidebar({
           rail ? "mt-3 gap-3 px-2 pb-4" : "mt-6 gap-5 px-3 pb-6"
         )}
       >
-        <nav
-          aria-label={t("site.navigate")}
-          className={cn("flex flex-col", rail ? "gap-1" : "gap-0.5")}
-        >
+        <nav aria-label={t("site.navigate")} className="flex flex-col gap-1">
           {navItems.map((item) => (
             <SidebarRow
               key={item.href}
@@ -385,11 +382,20 @@ function ReadingSidebar({
           ))}
         </nav>
 
+        {/* 阅读中目录比分类更常用，槽位放在主导航之下、分类之上，
+            常见的 1440×900 首屏内不用滚动就能看到 */}
+        {withContext && (
+          <div
+            id="desktop-article-context"
+            className={cn("empty:hidden", rail && "hidden")}
+          />
+        )}
+
         {categories.length > 0 && !rail && (
           <>
-            <div aria-hidden className="mx-3 h-px shrink-0 bg-border/70" />
-            <nav aria-label={t("site.topics")} className="flex flex-col gap-0.5">
-              <p className="px-2 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">
+            <div aria-hidden className="h-px shrink-0 bg-border/70" />
+            <nav aria-label={t("site.topics")} className="flex flex-col gap-1">
+              <p className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">
                 {t("site.topics")}
               </p>
               {categories.map((cat) => {
@@ -412,13 +418,6 @@ function ReadingSidebar({
               })}
             </nav>
           </>
-        )}
-
-        {withContext && (
-          <div
-            id="desktop-article-context"
-            className={cn("empty:hidden", rail && "hidden")}
-          />
         )}
       </div>
 
@@ -492,7 +491,7 @@ function SidebarFooter({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <div className="shrink-0">
       <div aria-hidden className="mx-3 h-px bg-border/70" />
-      <div className={collapsed ? "px-2 py-3" : "px-4 py-3"}>
+      <div className={collapsed ? "px-2 py-3" : "px-3 py-3"}>
         <div
           className={cn(
             "flex items-center gap-1",
@@ -538,11 +537,9 @@ function SidebarIconLink({
   icon: React.ReactNode
   collapsed?: boolean
 }) {
-  // 收起态与图标栏统一 36px；展开态 32px 才能让 5 枚图标单行放下
-  const className = cn(
-    "inline-flex shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-    collapsed ? "size-9" : "size-8"
-  )
+  // 与主题/语言按钮统一 36px；展开态五枚单行仍放得下
+  const className =
+    "inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 
   const link = (
     <a
