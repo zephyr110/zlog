@@ -452,6 +452,17 @@ export function buildEnvList(cfg: DesktopConfig): DeployEnv[] {
       target: ["production"],
     },
   ]
+  if (cfg.sessionSecret) {
+    env.push({
+      // Vercel Cron 配了 CRON_SECRET 会自动以 Bearer 携带；由会话密钥
+      // 派生，免去用户另配，也不把签名密钥本体交给 cron 端点。
+      key: "CRON_SECRET",
+      value: createHash("sha256")
+        .update(`zlog-cron:${cfg.sessionSecret}`)
+        .digest("hex"),
+      target: ["production"],
+    })
+  }
   // 可选透传：流量分析凭据
   if (cfg.vercelApiToken) {
     env.push({ key: "VERCEL_API_TOKEN", value: cfg.vercelApiToken, target: ["production"] })

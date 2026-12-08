@@ -63,6 +63,10 @@ one-time path to get a blog that anyone can visit:
    - `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` — generate the hash with
      `node -e "const b=require('bcryptjs');b.hash('YOUR_PASSWORD',10).then(h=>console.log(Buffer.from(h).toString('base64')))"`
    - `SESSION_SECRET` — `openssl rand -hex 32`
+   - `CRON_SECRET` (optional) — `openssl rand -hex 32`. Authorizes the daily
+     `/api/cron/archive-analytics` Vercel Cron that archives GA4/Vercel
+     traffic history before Vercel's 30-day retention drops it; without it
+     that route answers 503. One-click desktop deploys inject it automatically.
 4. **Redeploy** the project after saving env vars (Deployments → ⋯ →
    Redeploy), then visit your `*.vercel.app` URL.
 
