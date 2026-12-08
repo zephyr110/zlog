@@ -7,13 +7,11 @@ import {
   Archive,
   FolderGit2,
   House,
-  LayoutDashboard,
   Menu,
   PanelLeft,
   Rss,
   Search,
   UserRound,
-  UserRoundKey,
   X,
   type LucideIcon,
 } from "lucide-react"
@@ -33,7 +31,6 @@ import { DesktopModeSwitch } from "@/components/desktop/desktop-mode-switch"
 import { SearchInput } from "@/components/layout/search-input"
 import { ThemeCycleButton } from "@/components/layout/theme-toggle"
 import { LanguageSwitcher } from "@/components/layout/language-switcher"
-import { hasAdminSession } from "@/lib/api-client"
 import { categoryMeta } from "@/lib/categories"
 import type { NavCategory } from "@/lib/nav-links"
 
@@ -235,7 +232,6 @@ function ReadingSidebar({
   const { t } = useT()
   const site = useSiteConfig()
   const pathname = usePathname() ?? ""
-  const [loggedIn, setLoggedIn] = useState(false)
   const rail = collapsed && !!onToggle
 
   // 折叠时搜索框未挂载：先展开，等它渲染后再聚焦
@@ -249,12 +245,6 @@ function ReadingSidebar({
       })
     })
   }
-
-  // 会话标记存在 localStorage（JWT 在 HttpOnly cookie），只能挂载后读
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is client-only; avoids hydration mismatch
-    setLoggedIn(hasAdminSession())
-  }, [pathname])
 
   const navItems: NavItem[] = [
     {
@@ -432,11 +422,7 @@ function ReadingSidebar({
         )}
       </div>
 
-      <SidebarFooter
-        loggedIn={loggedIn}
-        onNavigate={onNavigate}
-        collapsed={rail}
-      />
+      <SidebarFooter collapsed={rail} />
     </div>
   )
 }
@@ -495,20 +481,13 @@ function SidebarRow({
   )
 }
 
-function SidebarFooter({
-  loggedIn,
-  onNavigate,
-  collapsed = false,
-}: {
-  loggedIn: boolean
-  onNavigate?: () => void
-  collapsed?: boolean
-}) {
-  const { t } = useT()
+/**
+ * 阅读侧栏的底部只放工具与站外链接；后台入口由顶部「写作」切换独占，
+ * 未登录时由它自然落到登录页，这里不再重复放登录/仪表盘。
+ */
+function SidebarFooter({ collapsed = false }: { collapsed?: boolean }) {
   const site = useSiteConfig()
   const githubUrl = site.social.github || defaultSiteConfig.social.github
-  const adminHref = loggedIn ? "/admin/dashboard" : "/admin/login"
-  const adminLabel = loggedIn ? t("admin.dashboard") : t("admin.signIn")
 
   return (
     <div className="shrink-0">
@@ -542,20 +521,6 @@ function SidebarFooter({
             icon={<Rss size={16} />}
             collapsed={collapsed}
           />
-          <SidebarIconLink
-            href={adminHref}
-            label={adminLabel}
-            icon={
-              loggedIn ? (
-                <LayoutDashboard size={16} />
-              ) : (
-                <UserRoundKey size={16} />
-              )
-            }
-            internal
-            onClick={onNavigate}
-            collapsed={collapsed}
-          />
         </div>
       </div>
     </div>
@@ -566,34 +531,20 @@ function SidebarIconLink({
   href,
   label,
   icon,
-  internal = false,
-  onClick,
   collapsed = false,
 }: {
   href: string
   label: string
   icon: React.ReactNode
-  internal?: boolean
-  onClick?: () => void
   collapsed?: boolean
 }) {
-  // 收起态与图标栏统一 36px；展开态 32px 才能让 6 枚图标单行放下
+  // 收起态与图标栏统一 36px；展开态 32px 才能让 5 枚图标单行放下
   const className = cn(
     "inline-flex shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     collapsed ? "size-9" : "size-8"
   )
 
-  const link = internal ? (
-    <Link
-      href={href}
-      onClick={onClick}
-      aria-label={label}
-      title={collapsed ? undefined : label}
-      className={className}
-    >
-      {icon}
-    </Link>
-  ) : (
+  const link = (
     <a
       href={href}
       target="_blank"
