@@ -22,6 +22,8 @@ const baseRow: SiteSettingsRecord = {
   projectsEnabled: false,
   baseColor: "neutral",
   themeColor: "default",
+  aboutContent: "",
+  aboutContentEn: "",
 }
 
 describe("siteConfigFromRow：配色字段", () => {

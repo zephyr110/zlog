@@ -2,6 +2,7 @@ import { type Metadata } from "next"
 import { Separator } from "@/components/ui/separator"
 import { getSiteConfig } from "@/lib/get-site-config"
 import { Trans } from "@/components/layout/trans"
+import { AboutMeProse } from "@/components/about/about-me-prose"
 import { defaultLocale, t } from "@/lib/i18n"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageHeaderDecor } from "@/components/layout/page-header-decor"
@@ -77,12 +78,7 @@ export default async function AboutPage() {
             <Trans k="about.aboutMe" />
           </h2>
           <div className="prose dark:prose-invert max-w-none text-muted-foreground leading-relaxed space-y-4">
-            <p>
-              <Trans k="about.aboutMeContent" />
-            </p>
-            <p>
-              <Trans k="about.aboutMeContent2" />
-            </p>
+            <AboutMeProse zh={site.aboutContent} en={site.aboutContentEn} />
           </div>
         </section>
 

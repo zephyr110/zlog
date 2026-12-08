@@ -69,6 +69,8 @@ export function SiteConfigProvider({
         themeColor: isThemeColorName(s.themeColor)
           ? s.themeColor
           : prev.themeColor,
+        aboutContent: s.aboutContent ?? prev.aboutContent,
+        aboutContentEn: s.aboutContentEn ?? prev.aboutContentEn,
       }))
     } catch {
       // ignore network errors — keep last known config

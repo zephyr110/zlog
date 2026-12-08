@@ -22,6 +22,21 @@ describe("projects showcase default", () => {
   })
 })
 
+describe("about content default", () => {
+  it("fresh tables default about content to empty (front end falls back to i18n)", () => {
+    expect(src).toMatch(/\n {2}about_content TEXT NOT NULL DEFAULT '',/)
+    expect(src).toMatch(/\n {2}about_content_en TEXT NOT NULL DEFAULT '',/)
+    expect(src).toMatch(
+      /aboutContent: patch\.aboutContent \?\? existing\?\.aboutContent \?\? ""/
+    )
+    expect(src).toMatch(
+      /aboutContentEn: patch\.aboutContentEn \?\? existing\?\.aboutContentEn \?\? ""/
+    )
+    expect(src).toMatch(/about_content = excluded\.about_content,/)
+    expect(src).toMatch(/about_content_en = excluded\.about_content_en,/)
+  })
+})
+
 describe("theme colors default", () => {
   it("fresh tables default base_color/theme_color to neutral/default", () => {
     expect(src).toMatch(/\n {2}base_color TEXT NOT NULL DEFAULT 'neutral',/)

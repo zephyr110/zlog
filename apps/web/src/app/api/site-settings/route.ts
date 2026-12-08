@@ -46,6 +46,8 @@ export async function PUT(request: NextRequest) {
     projectsEnabled: patch.projectsEnabled,
     baseColor: patch.baseColor,
     themeColor: patch.themeColor,
+    aboutContent: patch.aboutContent,
+    aboutContentEn: patch.aboutContentEn,
   }
 
   // First save with no existing row: fill missing fields from defaults so
@@ -66,6 +68,8 @@ export async function PUT(request: NextRequest) {
         projectsEnabled: patch.projectsEnabled ?? defaultSiteConfig.projectsEnabled,
         baseColor: patch.baseColor ?? defaultSiteConfig.baseColor,
         themeColor: patch.themeColor ?? defaultSiteConfig.themeColor,
+        aboutContent: patch.aboutContent ?? "",
+        aboutContentEn: patch.aboutContentEn ?? "",
       })
 
   revalidateTag(SITE_CONFIG_TAG, { expire: 0 })
