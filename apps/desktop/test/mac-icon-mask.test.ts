@@ -35,7 +35,7 @@ describe("applySquircleMask", () => {
 
   it("默认 inset 让画布边缘透明，视觉尺寸对齐系统图标", () => {
     expect(MAC_ICON_INSET).toBe(0.1)
-    expect(MAC_ICON_GLYPH_PAD).toBe(0.125)
+    expect(MAC_ICON_GLYPH_PAD).toBe(0.175)
     for (const size of [64, 1024]) {
       const out = applySquircleMask(opaqueSquare(size), size)
       const mid = size >> 1
