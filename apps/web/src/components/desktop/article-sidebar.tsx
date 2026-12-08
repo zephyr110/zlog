@@ -103,8 +103,9 @@ export function ArticleSidebar({
                   className={cn(
                     "flex items-center rounded-md py-1.5 pr-2.5 text-sm transition-colors",
                     heading.level === 3 ? "pl-[22px]" : "pl-2.5",
+                    // 深色彩色主题下 primary 文字叠 primary/10 几乎同亮度，选中标签用前景色
                     active
-                      ? "bg-primary/10 font-medium text-primary"
+                      ? "bg-primary/10 font-medium text-sidebar-foreground"
                       : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                   )}
                 >
@@ -144,7 +145,7 @@ export function ArticleSidebar({
                     className={cn(
                       "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] leading-5 transition-colors",
                       current
-                        ? "bg-primary/10 font-medium text-primary"
+                        ? "bg-primary/10 font-medium text-sidebar-foreground"
                         : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                     )}
                   >
