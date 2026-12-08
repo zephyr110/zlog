@@ -99,7 +99,9 @@ function RankList({
   /** Path-style clip (ellipsis on the left). Default truncates the end. */
   clipStart = false,
 }: {
-  rows: { label: string; value: number }[]
+  /** `muted` renders a summary row (e.g. the top-N remainder);
+   *  per-row `clipStart` overrides the list default. */
+  rows: { label: string; value: number; muted?: boolean; clipStart?: boolean }[]
   clipStart?: boolean
 }) {
   if (rows.length === 0) {
@@ -116,7 +118,10 @@ function RankList({
           {/* Background data-bar (Plausible/GA style): magnitude reads from
               the wash, so each row stays a single compact line. */}
           <div
-            className="absolute inset-y-0 left-0 rounded-md bg-chart-2/15"
+            className={cn(
+              "absolute inset-y-0 left-0 rounded-md",
+              row.muted ? "bg-chart-2/8" : "bg-chart-2/15"
+            )}
             style={{ width: `${Math.max(3, (row.value / max) * 100)}%` }}
             aria-hidden="true"
           />
@@ -130,12 +135,18 @@ function RankList({
             <TruncateTooltip
               className={cn(
                 "min-w-0 flex-1 font-medium [text-align:left]",
-                clipStart && "[direction:rtl]"
+                (row.clipStart ?? clipStart) && "[direction:rtl]",
+                row.muted && "text-muted-foreground"
               )}
             >
               {row.label}
             </TruncateTooltip>
-            <span className="shrink-0 tabular-nums text-muted-foreground">
+            <span
+              className={cn(
+                "shrink-0 tabular-nums",
+                row.muted ? "text-muted-foreground/70" : "text-muted-foreground"
+              )}
+            >
               {row.value.toLocaleString()}
             </span>
           </div>
@@ -513,7 +524,40 @@ function SourcesDonut({
     ...Object.fromEntries(data.map((d) => [d.key, { label: d.label, color: d.color }])),
   }
 
-  return <CompositionDonut data={data} config={chartConfig} />
+  return (
+    <div className="flex flex-1 flex-col gap-2">
+      <CompositionDonut data={data} config={chartConfig} />
+      {/* 环图中心是「来源合计」，与头部访客卡不同源 — 不说明会被当成数据错误。 */}
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        {t("admin.analyticsSourcesNote")}
+      </p>
+    </div>
+  )
+}
+
+/** Rows are top-N only; an explicit "other pages" row closes the list
+ *  against the page-view total instead of silently undercounting it. */
+function TopPagesPanel({
+  pages,
+  totalViews,
+}: {
+  pages: { path: string; views: number }[]
+  totalViews: number
+}) {
+  const { t } = useT()
+  const listed = pages.reduce((sum, p) => sum + p.views, 0)
+  const rest = Math.max(0, totalViews - listed)
+  const rows: { label: string; value: number; muted?: boolean; clipStart?: boolean }[] =
+    pages.map((p) => ({ label: p.path, value: p.views }))
+  if (rest > 0) {
+    rows.push({
+      label: t("admin.analyticsOtherPages"),
+      value: rest,
+      muted: true,
+      clipStart: false,
+    })
+  }
+  return <RankList clipStart rows={rows} />
 }
 
 /** Device / browser / OS share one card — all client attributes;
@@ -981,12 +1025,9 @@ export function TrafficAnalytics() {
               <SourcesDonut sources={state.data.sources} />
             </PanelCard>
             <PanelCard title={t("admin.analyticsTopPages")}>
-              <RankList
-                clipStart
-                rows={state.data.topPages.map((p) => ({
-                  label: p.path,
-                  value: p.views,
-                }))}
+              <TopPagesPanel
+                pages={state.data.topPages}
+                totalViews={state.data.totals.screenPageViews}
               />
             </PanelCard>
             <CountriesPanel
