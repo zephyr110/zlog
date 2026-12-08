@@ -5,7 +5,9 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   Archive,
+  ChevronDown,
   FolderGit2,
+  FolderTree,
   House,
   Menu,
   PanelLeft,
@@ -234,6 +236,17 @@ function ReadingSidebar({
   const pathname = usePathname() ?? ""
   const rail = collapsed && !!onToggle
 
+  // 分类子菜单默认收起；当前就在分类页（或从站内跳到分类页）时自动展开，
+  // 保证当前分类始终可见
+  const [categoriesOpen, setCategoriesOpen] = useState(() =>
+    pathname.startsWith("/topics/")
+  )
+  const [prevPath, setPrevPath] = useState(pathname)
+  if (pathname !== prevPath) {
+    setPrevPath(pathname)
+    if (pathname.startsWith("/topics/")) setCategoriesOpen(true)
+  }
+
   // 折叠时搜索框未挂载：先展开，等它渲染后再聚焦
   function expandForSearch() {
     onToggle?.()
@@ -276,6 +289,7 @@ function ReadingSidebar({
       active: pathname === "/about",
     },
   ]
+  const [homeItem, ...restNavItems] = navItems
 
   return (
     <div className="flex h-full w-full flex-col">
@@ -369,7 +383,67 @@ function ReadingSidebar({
         )}
       >
         <nav aria-label={t("site.navigate")} className="flex flex-col gap-1">
-          {navItems.map((item) => (
+          <SidebarRow
+            href={homeItem.href}
+            label={homeItem.label}
+            icon={homeItem.icon}
+            active={homeItem.active}
+            collapsed={rail}
+            onClick={onNavigate}
+          />
+
+          {/* 分类与首页同级：按钮展开带缩进的子菜单；收起态（图标栏）不展示 */}
+          {!rail && categories.length > 0 && (
+            <div className="flex flex-col gap-1">
+              <button
+                type="button"
+                aria-expanded={categoriesOpen}
+                onClick={() => setCategoriesOpen((open) => !open)}
+                className={cn(
+                  "group relative flex h-9 w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 text-sm transition-colors",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  categoriesOpen
+                    ? "text-sidebar-foreground hover:bg-sidebar-accent/60"
+                    : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
+                )}
+              >
+                <FolderTree size={16} className="shrink-0" />
+                <span className="truncate">{t("site.topics")}</span>
+                <ChevronDown
+                  size={14}
+                  className={cn(
+                    "ml-auto shrink-0 text-muted-foreground/70 transition-transform duration-200",
+                    categoriesOpen && "rotate-180"
+                  )}
+                />
+              </button>
+              {categoriesOpen && (
+                // 缩进对齐父级文字，左侧细线标示层级
+                <div className="ml-4.5 flex flex-col gap-1 border-l border-border/60 pl-2">
+                  {categories.map((cat) => {
+                    const meta =
+                      categoryMeta[cat.key as keyof typeof categoryMeta]
+                    if (!meta) return null
+                    return (
+                      <SidebarRow
+                        key={cat.key}
+                        href={`/topics/${encodeURIComponent(cat.key)}`}
+                        label={t(meta.i18nKey) as string}
+                        icon={meta.icon}
+                        active={
+                          pathname === `/topics/${encodeURIComponent(cat.key)}`
+                        }
+                        count={cat.count}
+                        onClick={onNavigate}
+                      />
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {restNavItems.map((item) => (
             <SidebarRow
               key={item.href}
               href={item.href}
@@ -382,42 +456,13 @@ function ReadingSidebar({
           ))}
         </nav>
 
-        {/* 阅读中目录比分类更常用，槽位放在主导航之下、分类之上，
+        {/* 阅读中目录比主导航更常用，槽位紧跟导航之后，
             常见的 1440×900 首屏内不用滚动就能看到 */}
         {withContext && (
           <div
             id="desktop-article-context"
             className={cn("empty:hidden", rail && "hidden")}
           />
-        )}
-
-        {categories.length > 0 && !rail && (
-          <>
-            <div aria-hidden className="h-px shrink-0 bg-border/70" />
-            <nav aria-label={t("site.topics")} className="flex flex-col gap-1">
-              <p className="px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">
-                {t("site.topics")}
-              </p>
-              {categories.map((cat) => {
-                const meta =
-                  categoryMeta[cat.key as keyof typeof categoryMeta]
-                if (!meta) return null
-                return (
-                  <SidebarRow
-                    key={cat.key}
-                    href={`/topics/${encodeURIComponent(cat.key)}`}
-                    label={t(meta.i18nKey) as string}
-                    icon={meta.icon}
-                    active={
-                      pathname === `/topics/${encodeURIComponent(cat.key)}`
-                    }
-                    count={cat.count}
-                    onClick={onNavigate}
-                  />
-                )
-              })}
-            </nav>
-          </>
         )}
       </div>
 
@@ -445,14 +490,14 @@ function SidebarRow({
         "group relative flex h-9 items-center rounded-lg text-sm transition-colors",
         collapsed ? "justify-center px-0" : "gap-3 px-2.5",
         active
-          ? "bg-sidebar-accent font-medium text-sidebar-foreground"
+          ? "bg-primary/15 font-medium text-sidebar-foreground hover:bg-primary/20"
           : "text-muted-foreground hover:bg-sidebar-accent/60 hover:text-sidebar-foreground"
       )}
     >
       {active && (
         <span
           aria-hidden
-          className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-full bg-primary"
+          className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-full bg-primary"
         />
       )}
       <Icon
@@ -461,7 +506,12 @@ function SidebarRow({
       />
       {!collapsed && <span className="truncate">{label}</span>}
       {!collapsed && count !== undefined && (
-        <span className="ml-auto font-mono text-[11px] tabular-nums text-muted-foreground/60">
+        <span
+          className={cn(
+            "ml-auto font-mono text-[11px] tabular-nums",
+            active ? "text-sidebar-foreground/60" : "text-muted-foreground/60"
+          )}
+        >
           {count}
         </span>
       )}
