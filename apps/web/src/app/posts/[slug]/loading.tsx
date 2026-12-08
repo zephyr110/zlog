@@ -1,6 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton"
 import { BannerArt, pageBannerMinClass } from "@/components/layout/banner-art"
 import { cn } from "@/lib/utils"
+import { isDesktopBuild } from "@/lib/desktop"
 
 // Deterministic widths keep the skeleton stable across re-renders
 // (Math.random in render breaks React purity rules).
@@ -10,6 +11,9 @@ const lineWidths = [92, 78, 85, 66, 90, 74, 88, 70, 82, 95, 64, 80]
 // comment section renders a "not available" notice there, so the
 // skeleton mirrors that instead of a form that can never materialize.
 const STATIC_MIRROR = !!process.env.NEXT_PUBLIC_SITE_URL?.includes("github.io")
+
+// 桌面阅读壳不渲染评论区，骨架同步省掉，避免加载完成后的塌陷
+const DESKTOP = isDesktopBuild()
 
 /** Skeleton mirroring the post page: hero header (breadcrumb, title,
  *  description, author meta + tags + share), prose content, the tag
@@ -63,7 +67,12 @@ export default function PostLoading() {
       </header>
 
       {/* Content — prose-lg sized lines, then a heading + image block */}
-      <div className="container mx-auto max-w-5xl px-4 py-12 md:py-16 2xl:max-w-7xl">
+      <div
+        className={cn(
+          "container mx-auto max-w-5xl px-4 py-12 md:py-16 2xl:max-w-7xl",
+          DESKTOP && "pt-6 pb-4 md:pt-8 md:pb-4"
+        )}
+      >
         <div className="space-y-4">
           {Array.from({ length: 12 }).map((_, i) => (
             <Skeleton key={i} className="h-5" style={{ width: `${lineWidths[i]}%` }} />
@@ -90,49 +99,63 @@ export default function PostLoading() {
             </div>
           </div>
         </div>
+
+        {/* 时间相邻文章导航（桌面端有，web 端没有） */}
+        {DESKTOP && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[1, 2].map((i) => (
+              <div key={i} className="rounded-2xl border bg-card p-5">
+                <Skeleton className="mb-2 h-3 w-16" />
+                <Skeleton className="h-5 w-3/4" />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Comments — same card + list + form shapes as the live section.
           On the static mirror the live section renders only the
           "not available" notice — mirror that instead of flashing a
-          form that can never materialize. */}
-      <section className="container mx-auto max-w-5xl px-4 py-12 2xl:max-w-7xl">
-        <div className="rounded-2xl border bg-card p-6 md:p-8">
-          <div className="mb-8 flex items-center gap-3">
-            <Skeleton className="size-9 rounded-xl" />
-            <Skeleton className="h-6 w-32" />
-          </div>
-          {STATIC_MIRROR ? (
-            <Skeleton className="h-16 w-full rounded-xl" />
-          ) : (
-            <>
-              <div className="space-y-3">
-                {[
-                  { name: "w-24", content: "w-3/4" },
-                  { name: "w-20", content: "w-2/3" },
-                ].map((w, i) => (
-                  <div key={i} className="rounded-xl border bg-muted/20 p-4">
-                    <div className="mb-2 flex items-center gap-2">
-                      <Skeleton className="size-6 rounded-full" />
-                      <Skeleton className={`h-4 ${w.name}`} />
+          form that can never materialize. Desktop has no comments at all. */}
+      {!DESKTOP && (
+        <section className="container mx-auto max-w-5xl px-4 py-12 2xl:max-w-7xl">
+          <div className="rounded-2xl border bg-card p-6 md:p-8">
+            <div className="mb-8 flex items-center gap-3">
+              <Skeleton className="size-9 rounded-xl" />
+              <Skeleton className="h-6 w-32" />
+            </div>
+            {STATIC_MIRROR ? (
+              <Skeleton className="h-16 w-full rounded-xl" />
+            ) : (
+              <>
+                <div className="space-y-3">
+                  {[
+                    { name: "w-24", content: "w-3/4" },
+                    { name: "w-20", content: "w-2/3" },
+                  ].map((w, i) => (
+                    <div key={i} className="rounded-xl border bg-muted/20 p-4">
+                      <div className="mb-2 flex items-center gap-2">
+                        <Skeleton className="size-6 rounded-full" />
+                        <Skeleton className={`h-4 ${w.name}`} />
+                      </div>
+                      <Skeleton className={`h-3.5 ${w.content}`} />
                     </div>
-                    <Skeleton className={`h-3.5 ${w.content}`} />
-                  </div>
-                ))}
-              </div>
-              {/* Form */}
-              <div className="mt-8 space-y-3">
-                <div className="flex gap-3">
-                  <Skeleton className="h-9 w-40 rounded-md" />
-                  <Skeleton className="h-9 w-56 rounded-md" />
+                  ))}
                 </div>
-                <Skeleton className="h-24 w-full rounded-lg" />
-                <Skeleton className="ml-auto h-9 w-28 rounded-md" />
-              </div>
-            </>
-          )}
-        </div>
-      </section>
+                {/* Form */}
+                <div className="mt-8 space-y-3">
+                  <div className="flex gap-3">
+                    <Skeleton className="h-9 w-40 rounded-md" />
+                    <Skeleton className="h-9 w-56 rounded-md" />
+                  </div>
+                  <Skeleton className="h-24 w-full rounded-lg" />
+                  <Skeleton className="ml-auto h-9 w-28 rounded-md" />
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Related posts — same 3-up card grid as live */}
       <section className="border-t bg-gradient-to-b from-muted/20 to-background">
@@ -156,7 +179,7 @@ export default function PostLoading() {
       </section>
 
       {/* Back to archive */}
-      <div className="py-8 text-center">
+      <div className={cn("py-8 text-center", DESKTOP && "pt-2 pb-8")}>
         <Skeleton className="mx-auto h-4 w-40" />
       </div>
     </div>

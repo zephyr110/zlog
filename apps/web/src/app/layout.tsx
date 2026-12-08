@@ -7,12 +7,16 @@ import { I18nProvider } from "@/components/layout/i18n-provider"
 import { SiteConfigProvider } from "@/components/layout/site-config-provider"
 import { DocumentTitle } from "@/components/layout/document-title"
 import { DesktopShell } from "@/components/desktop/desktop-shell"
+import { DesktopReadingShell } from "@/components/desktop/desktop-reading-shell"
+import { SIDEBAR_COLLAPSED_COOKIE } from "@/lib/desktop-prefs"
+import { cookies } from "next/headers"
 import { SearchShortcut } from "@/components/layout/search-shortcut"
 import { SiteAnalytics } from "@/components/layout/site-analytics"
 import { ReplyNotifications } from "@/components/blog/reply-notifications"
 import { getSiteConfig } from "@/lib/get-site-config"
 import { FAVICON_DARK, FAVICON_LIGHT } from "@/lib/site-config"
 import { defaultLocale } from "@/lib/i18n"
+import { isDesktopBuild } from "@/lib/desktop"
 import { getAllTags } from "@zlog/database"
 import { unstable_cache } from "next/cache"
 import { categoryKeys } from "@/lib/categories"
@@ -112,6 +116,12 @@ export default async function RootLayout({
   const displayCategories = navCategories.length > 0
     ? navCategories
     : categoryKeys.map((key) => ({ key, count: 0 }))
+  const desktopShell = isDesktopBuild()
+  // 只在桌面构建读 cookie（web/静态导出走不到）：服务端下发首帧折叠态，
+  // 用户不会再看到「展开 → 200ms 收拢」的启动动画。
+  const initialSidebarCollapsed = desktopShell
+    ? (await cookies()).get(SIDEBAR_COLLAPSED_COOKIE)?.value === "1"
+    : false
 
   return (
     <html
@@ -151,9 +161,20 @@ export default async function RootLayout({
               <DocumentTitle />
               <DesktopShell />
               <SearchShortcut />
-              <Header categories={displayCategories} />
-              <main className="flex-1">{children}</main>
-              <Footer />
+              {desktopShell ? (
+                <DesktopReadingShell
+                  categories={displayCategories}
+                  initialCollapsed={initialSidebarCollapsed}
+                >
+                  {children}
+                </DesktopReadingShell>
+              ) : (
+                <>
+                  <Header categories={displayCategories} />
+                  <main className="flex-1">{children}</main>
+                  <Footer />
+                </>
+              )}
               <Toaster />
               <ReplyNotifications />
             </SiteConfigProvider>

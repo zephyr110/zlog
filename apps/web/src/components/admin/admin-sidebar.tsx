@@ -299,12 +299,14 @@ export function AdminSidebar({ collapsed, onToggle, user, mobileOpen, onMobileCl
                 collapsed
                   ? "h-9 justify-center px-0"
                   : "h-9 gap-2.5 px-2.5",
-                // Tonal primary, not a solid pill: the header CTA is
-                // already a solid-primary block, and matching it made the
-                // selected row read as a second button. The inset bar and
-                // primary text still separate it from the gray hover.
+                // Tonal primary, not a solid pill (the header CTA already
+                // is one). Accent lives in the icon + inset bar while the
+                // label keeps sidebar-foreground: dark themes ship dark
+                // primaries (built for solid buttons), so primary-colored
+                // text on the tint loses contrast. Matches the reading
+                // sidebar's active row.
                 isActive
-                  ? "bg-primary/15 font-medium text-primary hover:bg-primary/20"
+                  ? "bg-primary/15 font-medium text-sidebar-foreground hover:bg-primary/20"
                   : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               )}
             >
@@ -315,7 +317,10 @@ export function AdminSidebar({ collapsed, onToggle, user, mobileOpen, onMobileCl
                 />
               )}
               <span className={cn("relative", collapsed && "shrink-0")}>
-                <Icon size={16} className="shrink-0" />
+                <Icon
+                  size={16}
+                  className={cn("shrink-0", isActive && "text-primary")}
+                />
                 {/* Unread badge — collapsed mode shows a dot, expanded a
                     count pill, both only while there's something new. */}
                 {isCommentsLink && unreadComments > 0 && collapsed && (

@@ -156,6 +156,39 @@ export default async function AboutPage() {
               ) : null}
             </div>
           )}
+
+          {/* GitHub Wrapped 年度卡片：浅色 theme=1 / 深色 theme=0 两张按主题切换，
+              原图 1200×630 方角，圆角由外层裁剪 */}
+          <a
+            href="https://git-wrapped.com/2026/zephyr110"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 block w-full max-w-[600px] overflow-hidden rounded-2xl border transition-opacity hover:opacity-90 dark:hidden"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- 第三方年度卡片，不走 next/image 域配置 */}
+            <img
+              src="https://git-wrapped.com/api/github/wrapped-card?username=zephyr110&theme=1"
+              alt="@zephyr110's GitHub Wrapped 2026"
+              width={600}
+              height={315}
+              className="block h-auto w-full"
+            />
+          </a>
+          <a
+            href="https://git-wrapped.com/2026/zephyr110"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 hidden w-full max-w-[600px] overflow-hidden rounded-2xl border transition-opacity hover:opacity-90 dark:block"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- 第三方年度卡片，不走 next/image 域配置 */}
+            <img
+              src="https://git-wrapped.com/api/github/wrapped-card?username=zephyr110&theme=0"
+              alt="@zephyr110's GitHub Wrapped 2026"
+              width={600}
+              height={315}
+              className="block h-auto w-full"
+            />
+          </a>
         </section>
       </div>
     </div>

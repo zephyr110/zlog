@@ -7,22 +7,23 @@ import {
 } from "@/components/blog/hero-particles"
 import { CellSweep } from "@/components/layout/cell-sweep"
 
-/** 首页 hero 与内页 PageHeader 共用的最小高度，避免内页 banner 明显更矮。 */
+/** 首页 hero 与内页 PageHeader 共用的最小高度：密度高的 hero 由内容撑开，
+ *  内页标题块矮，靠这个地板保持体量，又不留一片空墙。 */
 export const pageBannerMinClass =
-  "min-h-[22rem] md:min-h-[28rem] lg:min-h-[34rem]"
+  "min-h-[16rem] md:min-h-[18rem] lg:min-h-[20rem]"
 
 /** 内页 banner 右侧装饰列的响应式宽度；骨架与真实 header 共用。 */
 export const pageBannerDecorClass =
   "hidden w-56 shrink-0 lg:block xl:w-64 2xl:w-72"
 
 /** banner 底边溶入页面背景的遮罩。无封面 banner 与文章页封面头图共用，
- *  高度随 banner 最小高度（22/28/34rem）分档，消掉底边硬切线又不吃掉内容。 */
+ *  高度约占 banner 三分之一的底边，消掉硬切线又不吃掉内容。 */
 export function BandDissolve({ className }: { className?: string }) {
   return (
     <div
       aria-hidden
       className={cn(
-        "pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-background to-transparent md:h-36 lg:h-44",
+        "pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-background to-transparent md:h-24 lg:h-28",
         className
       )}
     />

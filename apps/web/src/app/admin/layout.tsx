@@ -198,7 +198,7 @@ export default function AdminLayout({
             </div>
           )}
           {/* 桌面端：阅读/写作切换（Web 构建下渲染为 null） */}
-          <DesktopModeSwitch />
+          <DesktopModeSwitch className="hidden md:flex" />
           {/* Page primary actions portaled in via <HeaderActions />.
               empty:hidden keeps the empty slot out of the header's flex
               gap — otherwise the trailing search button sits a gap short

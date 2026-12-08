@@ -20,6 +20,11 @@ import { rankRelatedPosts } from "@/lib/related"
 import { buildSeriesNav, publicTags, sameSeries } from "@/lib/series"
 import { POST_PROSE_CLASSES } from "@/lib/prose"
 import { skipStaticParamsAtBuild } from "@/lib/build-mode"
+import { isDesktopBuild } from "@/lib/desktop"
+import {
+  ArticleSidebar,
+  type ArticleSidebarSeries,
+} from "@/components/desktop/article-sidebar"
 
 /** 线上 ISR：内容变更最长 60s 后自动重新生成（桌面 standalone 构建注入
  *  force-dynamic，优先级更高、每请求实时，不受此影响）。 */
@@ -111,9 +116,37 @@ export default async function PostPage({ params }: PostPageProps) {
     3
   )
 
+  // 时间相邻文章（列表按日期倒序）：上一篇 = 更早发布，下一篇 = 更新发布
+  const postIndex = allPosts.findIndex((candidate) => candidate.slug === slug)
+  const olderPost = postIndex >= 0 ? (allPosts[postIndex + 1] ?? null) : null
+  const newerPost = postIndex > 0 ? allPosts[postIndex - 1] : null
+
+  // 桌面阅读壳：系列信息移入侧栏，正文头部不再重复一条横幅
+  const desktop = isDesktopBuild()
+  const sidebarSeries: ArticleSidebarSeries | null = seriesNav
+    ? {
+        name: seriesNav.name,
+        position: seriesNav.position,
+        total: seriesNav.total,
+        posts: seriesNav.posts.map((item) => ({
+          slug: item.slug,
+          title: item.title,
+        })),
+        prev: seriesNav.prev
+          ? { slug: seriesNav.prev.slug, title: seriesNav.prev.title }
+          : null,
+        next: seriesNav.next
+          ? { slug: seriesNav.next.slug, title: seriesNav.next.title }
+          : null,
+      }
+    : null
+
   return (
     <>
       <ReadingProgress />
+      {desktop && (
+        <ArticleSidebar currentSlug={slug} series={sidebarSeries} />
+      )}
 
       <article className="min-h-screen">
         {/* Hero Header */}
@@ -220,9 +253,9 @@ export default async function PostPage({ params }: PostPageProps) {
           </Container>
         </header>
 
-        {/* Content */}
-        <Container size="md">
-          {seriesNav && (
+        {/* Content — 桌面端头图已经很高，正文容器收窄上留白，底距也同步贴近导航卡 */}
+        <Container size="md" className={desktop ? "pt-6 pb-4 md:pt-8 md:pb-4" : undefined}>
+          {seriesNav && !desktop && (
             <div className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border bg-card/60 px-4 py-3">
               <Link
                 href={`/series/${encodeURIComponent(seriesNav.name.toLowerCase())}`}
@@ -267,7 +300,7 @@ export default async function PostPage({ params }: PostPageProps) {
             </div>
           )}
 
-          <div className={POST_PROSE_CLASSES}>
+          <div className={POST_PROSE_CLASSES} data-post-content>
             <MDXRenderer post={post} />
           </div>
 
@@ -304,10 +337,50 @@ export default async function PostPage({ params }: PostPageProps) {
               </div>
             </div>
           </div>
+
+          {/* 桌面端没有评论模块，底部用时间相邻文章承接阅读动线 */}
+          {desktop && (olderPost || newerPost) && (
+            <nav
+              aria-label={t(defaultLocale, "post.postNav") as string}
+              className="grid gap-3 sm:grid-cols-2"
+            >
+              {olderPost && (
+                <Link
+                  href={`/posts/${encodeURIComponent(olderPost.slug)}`}
+                  className="group flex min-w-0 flex-col gap-1.5 rounded-2xl border bg-card p-5 transition-all hover:border-primary/20 hover:shadow-md hover:shadow-foreground/[0.04]"
+                >
+                  <span className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/80">
+                    <ChevronLeft size={12} />
+                    {t(defaultLocale, "post.prevPost")}
+                  </span>
+                  <span className="max-w-full truncate font-medium transition-colors group-hover:text-primary">
+                    {olderPost.title}
+                  </span>
+                </Link>
+              )}
+              {newerPost && (
+                <Link
+                  href={`/posts/${encodeURIComponent(newerPost.slug)}`}
+                  className={cn(
+                    "group flex min-w-0 flex-col gap-1.5 rounded-2xl border bg-card p-5 transition-all hover:border-primary/20 hover:shadow-md hover:shadow-foreground/[0.04] sm:items-end",
+                    !olderPost && "sm:col-start-2"
+                  )}
+                >
+                  <span className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/80">
+                    {t(defaultLocale, "post.nextPost")}
+                    <ChevronRight size={12} />
+                  </span>
+                  <span className="max-w-full truncate font-medium transition-colors group-hover:text-primary">
+                    {newerPost.title}
+                  </span>
+                </Link>
+              )}
+            </nav>
+          )}
         </Container>
 
-        {/* Comments */}
-        <CommentSection slug={post.slug} />
+        {/* 评论是 web 页面的互动模块：桌面阅读壳不渲染，也不再发评论请求 */}
+        {!desktop && <CommentSection slug={post.slug} />}
 
         {/* Related Posts */}
         {relatedPosts.length > 0 && (
@@ -344,7 +417,7 @@ export default async function PostPage({ params }: PostPageProps) {
         )}
 
         {/* Back to the full article index */}
-        <div className="text-center py-8">
+        <div className={cn("text-center", desktop ? "pt-2 pb-8" : "py-8")}>
           <Link
             href="/archive"
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"

@@ -2,6 +2,7 @@ import { MDXRemote } from "next-mdx-remote/rsc"
 import { type Post } from "@zlog/database"
 import { mdxComponents } from "@/components/blog/mdx-components"
 import { normalizeMathDelimiters } from "@/lib/mdx-math"
+import { remarkRemoveDuplicateTitle } from "@/lib/remark-remove-duplicate-title"
 import { blogRemarkPlugins, blogRehypePlugins } from "@/lib/mdx-pipeline"
 
 interface MDXRendererProps {
@@ -17,7 +18,10 @@ export function MDXRenderer({ post }: MDXRendererProps) {
       options={{
         parseFrontmatter: false,
         mdxOptions: {
-          remarkPlugins: blogRemarkPlugins,
+          remarkPlugins: [
+            ...blogRemarkPlugins,
+            remarkRemoveDuplicateTitle(post.title),
+          ] as never[],
           rehypePlugins: blogRehypePlugins,
         },
       }}

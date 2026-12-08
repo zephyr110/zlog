@@ -49,7 +49,11 @@ desktopWriting: "写作",
 desktopLeaveUnsaved: "有未保存的修改，继续将丢失这些修改",
 yearExpandAll: "展开全部",
 yearCollapseAll: "折叠全部",
-    
+openMenu: "打开菜单",
+closeMenu: "关闭菜单",
+collapseSidebar: "收起侧栏",
+expandSidebar: "展开侧栏",
+
 } as const
 
 const en = {
@@ -103,6 +107,10 @@ desktopLeaveUnsaved: "Unsaved changes will be lost if you continue",
     
 yearExpandAll: "Expand all",
 yearCollapseAll: "Collapse all",
+openMenu: "Open menu",
+closeMenu: "Close menu",
+collapseSidebar: "Collapse sidebar",
+expandSidebar: "Expand sidebar",
 } as const satisfies LocaleMessages<typeof zh>
 
 export const site = { zh, en }

@@ -75,6 +75,8 @@
   /* Sticky header height; every top-* / min-h / scroll-mt consumer reads
      this so the 64→72px breakpoint lives in one place. */
   --header-h: 4rem;
+  /* 桌面阅读壳固定侧栏宽度，供贴顶阅读进度条避开侧栏（Web 构建恒为 0）。 */
+  --shell-sidebar-w: 0px;
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
@@ -143,6 +145,41 @@
 
 @media (min-width: 48rem) {
   :root { --header-h: 4.5rem; }
+}
+
+/* 桌面阅读壳：没有站点头部，页面内 sticky 锚点直接贴顶；侧栏在 md+ 占位。 */
+.desktop-reading-shell {
+  --header-h: 0px;
+  --shell-sidebar-w: 0px;
+}
+@media (min-width: 48rem) {
+  .desktop-reading-shell { --shell-sidebar-w: 16rem; }
+  .desktop-reading-shell[data-sidebar-collapsed="true"] {
+    --shell-sidebar-w: 3.5rem;
+  }
+}
+/* 无头部时 5rem 的锚点留白太多，侧栏目录跳转只需一点呼吸。 */
+.desktop-reading-shell [data-post-content] :is(h1, h2, h3) {
+  scroll-margin-top: 1.5rem;
+}
+/* 桌面客户端铺满内容区：Web 的居中 max-width 在壳内让位给窗口宽度。 */
+@media (min-width: 48rem) {
+  .desktop-reading-shell main .container {
+    max-width: none;
+    padding-inline: 2rem;
+  }
+}
+@media (min-width: 80rem) {
+  .desktop-reading-shell main .container {
+    padding-inline: 3rem;
+  }
+}
+/* 超宽屏（≥2560px）封顶并居中，否则行长和信息跨度都会失控 */
+@media (min-width: 160rem) {
+  .desktop-reading-shell main .container {
+    max-width: 120rem;
+    margin-inline: auto;
+  }
 }
 
 @layer base {
