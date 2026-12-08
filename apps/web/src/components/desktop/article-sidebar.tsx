@@ -35,7 +35,6 @@ export function ArticleSidebar({
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const [headings, setHeadings] = useState<TocHeading[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [progress, setProgress] = useState(0)
   const activeRef = useRef<HTMLAnchorElement>(null)
 
   // 长目录里当前小节可能滚出侧栏可视区，跟随但只滚侧栏容器
@@ -59,16 +58,6 @@ export function ArticleSidebar({
     let frame = 0
     function update() {
       frame = 0
-      const rect = contentEl.getBoundingClientRect()
-      const scrollable = rect.height - window.innerHeight
-      const ratio =
-        scrollable > 0
-          ? Math.min(Math.max(-rect.top / scrollable, 0), 1)
-          : rect.top < 0
-            ? 1
-            : 0
-      setProgress(Math.round(ratio * 100))
-
       let current = list[0]?.id ?? null
       for (const heading of list) {
         const el = document.getElementById(heading.id)
@@ -95,30 +84,8 @@ export function ArticleSidebar({
 
   return createPortal(
     <div className="flex flex-col gap-5">
-      <section
-        aria-label={t("post.readingProgress")}
-        className="flex flex-col gap-1.5 px-2.5"
-      >
-        <div className="flex items-baseline justify-between gap-2">
-          <span className={SECTION_LABEL}>{t("post.readingProgress")}</span>
-          <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-            {progress}%
-          </span>
-        </div>
-        <div
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={progress}
-          aria-label={t("post.readingProgress")}
-          className="h-1 overflow-hidden rounded-full bg-border"
-        >
-          <div
-            className="h-full rounded-full bg-primary transition-[width] duration-150 ease-out"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-      </section>
+      {/* 与导航区分隔的细线，和图标栏头部的分隔线同recipe */}
+      <div aria-hidden className="h-px bg-border/70" />
 
       {headings.length > 0 && (
         <section className="flex flex-col gap-1">
