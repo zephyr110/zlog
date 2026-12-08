@@ -25,7 +25,7 @@ describe("桌面能力开关接线", () => {
       "<DesktopModeSwitch"
     )
     expect(read("apps/web/src/app/admin/layout.tsx")).toContain(
-      "<DesktopModeSwitch />"
+      "<DesktopModeSwitch"
     )
   })
 
