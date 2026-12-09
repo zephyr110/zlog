@@ -38,9 +38,12 @@ type FormState = {
 export function SiteInfoForm({
   idPrefix = "site",
   className,
+  stickyFooter = false,
 }: {
   idPrefix?: string
   className?: string
+  /** 弹窗内使用：保存按钮吸底，长表单无需滚到底才能保存。 */
+  stickyFooter?: boolean
 }) {
   const { t } = useT()
   const site = useSiteConfig()
@@ -503,9 +506,17 @@ export function SiteInfoForm({
         </div>
       </div>
 
-      <Button type="submit" disabled={saving || uploading}>
-        {saving ? (t("admin.saving")) : (t("admin.saveSiteInfo"))}
-      </Button>
+      {/* -mx/-mb 抵消弹窗内容区的 24px 内边距，让操作条与弹窗底边齐平 */}
+      <div
+        className={cn(
+          stickyFooter &&
+            "sticky bottom-0 z-10 -mx-6 -mb-6 border-t bg-popover/85 px-6 py-2 backdrop-blur"
+        )}
+      >
+        <Button type="submit" disabled={saving || uploading}>
+          {saving ? (t("admin.saving")) : (t("admin.saveSiteInfo"))}
+        </Button>
+      </div>
     </form>
   )
 }
