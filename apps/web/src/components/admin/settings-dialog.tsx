@@ -51,10 +51,11 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
     setPanel(next)
   }
 
+  // Default panel first — the nav order should match what opens.
   const nav = [
-    { id: "account" as const, label: t("admin.settingsNavAccount"), icon: UserRound },
     { id: "site" as const, label: t("admin.settingsNavSite"), icon: Globe },
     { id: "appearance" as const, label: t("admin.settingsNavAppearance"), icon: Palette },
+    { id: "account" as const, label: t("admin.settingsNavAccount"), icon: UserRound },
   ]
 
   const title =
@@ -74,10 +75,10 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="flex h-[min(calc(100dvh-2rem),40rem)] max-w-3xl flex-col gap-0 overflow-hidden p-0 sm:flex-row"
+        className="flex h-[min(calc(100dvh-2rem),46rem)] max-w-4xl flex-col gap-0 overflow-hidden p-0 sm:flex-row"
       >
         <nav
-          className="flex shrink-0 flex-row gap-0.5 overflow-x-auto border-b bg-muted/40 p-2 sm:w-44 sm:flex-col sm:overflow-visible sm:border-r sm:border-b-0 sm:px-3 sm:pt-4 sm:pb-3"
+          className="flex shrink-0 flex-row gap-0.5 overflow-x-auto border-b bg-muted/40 p-2 sm:w-48 sm:flex-col sm:overflow-visible sm:border-r sm:border-b-0 sm:px-3 sm:pt-4 sm:pb-3"
           aria-label={t("admin.settings")}
         >
           {nav.map((item) => {
@@ -128,15 +129,28 @@ export function SettingsDialog({ open, onOpenChange }: SettingsDialogProps) {
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-6 [scrollbar-gutter:stable]">
             {open ? (
               <>
-                {/* h-full 高度链：加载时 spinner 在右侧内容区水平垂直居中 */}
+                {/* min-h-full：加载时 spinner 仍占满内容区；表单内容更高时
+                    允许表单盒随内容增长，站点面板的粘性保存条才能生效。 */}
                 <div hidden={panel !== "site"} className="h-full">
-                  <SiteInfoForm idPrefix="dlg-site" className="h-full" />
+                  <SiteInfoForm
+                    idPrefix="dlg-site"
+                    className="min-h-full"
+                    stickyFooter
+                  />
                 </div>
                 <div hidden={panel !== "appearance"} className="h-full">
-                  <AppearanceForm className="h-full" />
+                  <AppearanceForm className="min-h-full" />
                 </div>
-                <div hidden={panel !== "account"} className="max-w-sm space-y-6">
-                  <section>
+                <div hidden={panel !== "account"} className="max-w-md space-y-6">
+                  <section className="space-y-4">
+                    <div className="space-y-1">
+                      <h3 className="text-sm font-medium">
+                        {t("admin.changePassword")}
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        {t("admin.changePasswordDesc")}
+                      </p>
+                    </div>
                     <ChangePasswordForm
                       idPrefix="dlg-pw"
                       wrongPasswordKey="admin.currentPasswordWrong"
