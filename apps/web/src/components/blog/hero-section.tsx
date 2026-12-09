@@ -1,14 +1,16 @@
 "use client"
 
-import Image from "next/image"
 import Link from "next/link"
 import { useT } from "@/components/layout/trans"
+import { useSiteConfig } from "@/components/layout/site-config-provider"
+import { GitWrappedCard } from "@/components/layout/git-wrapped-card"
 import { ArrowRight, Archive } from "lucide-react"
 import { BannerArt, pageBannerMinClass } from "@/components/layout/banner-art"
 import { cn } from "@/lib/utils"
 
 export function HeroSection({ postCount }: { postCount: number }) {
   const { t } = useT()
+  const site = useSiteConfig()
   const articlesLabel = t("site.articlesPublished") as (n: number) => string
 
   return (
@@ -78,21 +80,15 @@ export function HeroSection({ postCount }: { postCount: number }) {
             </div>
           </div>
 
-          {/* Local copy of zephyr110/zephyr110 assets/terminal.svg — no third-party request. */}
-          <div
-            className="hidden w-[24rem] shrink-0 animate-in fade-in duration-700 lg:block xl:w-[34rem] 2xl:w-[38rem]"
-            style={{ animationFillMode: "both", animationDelay: "400ms" }}
-          >
-            <Image
-              src="/zephyr-terminal.svg"
-              alt={t("site.heroTerminalAlt")}
-              width={880}
-              height={336}
-              unoptimized
-              loading="eager"
-              className="w-full"
-            />
-          </div>
+          {/* GitHub Wrapped 年度卡片；用户名在后台站点设置里配置，留空则整列隐藏。 */}
+          {site.gitWrappedUsername ? (
+            <div
+              className="hidden w-[24rem] shrink-0 animate-in fade-in duration-700 lg:block xl:w-[34rem] 2xl:w-[38rem]"
+              style={{ animationFillMode: "both", animationDelay: "400ms" }}
+            >
+              <GitWrappedCard username={site.gitWrappedUsername} />
+            </div>
+          ) : null}
         </div>
       </div>
     </section>

@@ -57,6 +57,8 @@ export function SiteConfigProvider({
           github: s.githubUrl ?? prev.social.github,
           twitter: s.twitterUrl ?? prev.social.twitter,
         },
+        gitWrappedUsername:
+          s.gitWrappedUsername ?? prev.gitWrappedUsername,
         commentEnabled:
           typeof s.commentEnabled === "boolean"
             ? s.commentEnabled

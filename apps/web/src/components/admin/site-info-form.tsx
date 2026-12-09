@@ -30,6 +30,7 @@ type FormState = {
   logoInvertInDark: boolean
   githubUrl: string
   twitterUrl: string
+  gitWrappedUsername: string
   commentEnabled: boolean
   aboutContent: string
   aboutContentEn: string
@@ -57,6 +58,7 @@ export function SiteInfoForm({
     logoInvertInDark: false,
     githubUrl: "",
     twitterUrl: "",
+    gitWrappedUsername: "",
     commentEnabled: true,
     aboutContent: "",
     aboutContentEn: "",
@@ -91,6 +93,7 @@ export function SiteInfoForm({
           logoInvertInDark: s.logoInvertInDark ?? false,
           githubUrl: s.githubUrl ?? "",
           twitterUrl: s.twitterUrl ?? "",
+          gitWrappedUsername: s.gitWrappedUsername ?? "",
           commentEnabled: s.commentEnabled ?? true,
           aboutContent: s.aboutContent ?? "",
           aboutContentEn: s.aboutContentEn ?? "",
@@ -109,6 +112,7 @@ export function SiteInfoForm({
             logoInvertInDark: site.logoInvertInDark ?? false,
             githubUrl: site.social.github,
             twitterUrl: site.social.twitter,
+            gitWrappedUsername: site.gitWrappedUsername,
             commentEnabled: site.commentEnabled ?? true,
             aboutContent: site.aboutContent ?? "",
             aboutContentEn: site.aboutContentEn ?? "",
@@ -243,6 +247,8 @@ export function SiteInfoForm({
           github: s.githubUrl,
           twitter: s.twitterUrl,
         },
+        gitWrappedUsername:
+          s.gitWrappedUsername ?? prev.gitWrappedUsername,
         commentEnabled: s.commentEnabled ?? prev.commentEnabled,
         aboutContent: s.aboutContent ?? prev.aboutContent,
         aboutContentEn: s.aboutContentEn ?? prev.aboutContentEn,
@@ -467,6 +473,24 @@ export function SiteInfoForm({
             />
           </div>
         </div>
+      </div>
+
+      {/* GitHub Wrapped 年度卡片：首页横幅与 /about 共用；留空隐藏卡片。 */}
+      <div className="space-y-2">
+        <Label htmlFor={`${idPrefix}-wrapped`}>
+          {t("admin.gitWrappedUsername")}
+        </Label>
+        <Input
+          id={`${idPrefix}-wrapped`}
+          value={form.gitWrappedUsername}
+          onChange={(e) => patch("gitWrappedUsername", e.target.value)}
+          maxLength={39}
+          placeholder="zephyr110"
+          className="sm:max-w-xs"
+        />
+        <p className="text-xs text-muted-foreground">
+          {t("admin.gitWrappedUsernameHint")}
+        </p>
       </div>
 
       {/* /about「关于我」正文：按语言分开，空行分段；留空回退内置文案。 */}

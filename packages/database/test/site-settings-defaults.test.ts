@@ -37,6 +37,18 @@ describe("about content default", () => {
   })
 })
 
+describe("github wrapped username default", () => {
+  it("fresh tables keep the historical zephyr110 card; upsert merges partial patches", () => {
+    expect(src).toMatch(
+      /\n {2}git_wrapped_username TEXT NOT NULL DEFAULT 'zephyr110',/
+    )
+    expect(src).toMatch(
+      /gitWrappedUsername:\s*\n\s*patch\.gitWrappedUsername \?\? existing\?\.gitWrappedUsername \?\? "zephyr110"/
+    )
+    expect(src).toMatch(/git_wrapped_username = excluded\.git_wrapped_username,/)
+  })
+})
+
 describe("theme colors default", () => {
   it("fresh tables default base_color/theme_color to neutral/default", () => {
     expect(src).toMatch(/\n {2}base_color TEXT NOT NULL DEFAULT 'neutral',/)
