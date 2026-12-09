@@ -11,6 +11,7 @@ import {
   monthSnapRange,
   monthStartDay,
   nextUtcDayStart,
+  presetWindowDays,
   todayKey,
   vercelArchiveCandidates,
   type AnalyticsCustomRange,
@@ -69,17 +70,10 @@ function rangeWindow(
   range: "today" | "7d" | "30d"
 ): { since: string; until: string } {
   const until = new Date()
-  const since = new Date(until)
-  if (range === "today") {
-    since.setUTCHours(0, 0, 0, 0)
-  } else if (range === "7d") {
-    since.setUTCDate(since.getUTCDate() - 6)
-    since.setUTCHours(0, 0, 0, 0)
-  } else {
-    since.setUTCDate(since.getUTCDate() - 29)
-    since.setUTCHours(0, 0, 0, 0)
-  }
-  return { since: since.toISOString(), until: until.toISOString() }
+  // since 必须是 UTC 午夜：aggregate 对非午夜起点少报，而 count 只按
+  // 日期取整，两者会落到不同窗口（实测 aggregate 7/12 vs count 10/23）。
+  const { start } = presetWindowDays(range)
+  return { since: `${start}T00:00:00.000Z`, until: until.toISOString() }
 }
 
 /** 'YYYY-MM-DD' day → Vercel API ISO instants (whole day, UTC). */
@@ -432,9 +426,7 @@ export async function fetchVercelAnalyticsReport(
   if (hit && hit.expires > Date.now()) return hit.report
 
   const { since, until } = rangeWindow(range)
-  const now = todayKey()
-  const start =
-    range === "today" ? now : range === "7d" ? minusDays(now, 6) : minusDays(now, 29)
+  const window = presetWindowDays(range)
   const d = await fetchVercelDimensions(
     since,
     until,
@@ -444,7 +436,7 @@ export async function fetchVercelAnalyticsReport(
   const report = liveToReport(
     d,
     range,
-    { start, end: now },
+    window,
     await vercelAvailableFrom(),
     []
   )
