@@ -42,6 +42,7 @@ export async function PUT(request: NextRequest) {
     logoInvertDark: patch.logoInvertInDark,
     githubUrl: patch.githubUrl,
     twitterUrl: patch.twitterUrl,
+    gitWrappedUsername: patch.gitWrappedUsername,
     commentEnabled: patch.commentEnabled,
     projectsEnabled: patch.projectsEnabled,
     baseColor: patch.baseColor,
@@ -64,6 +65,8 @@ export async function PUT(request: NextRequest) {
         logoInvertDark: patch.logoInvertInDark ?? defaultSiteConfig.logoInvertInDark,
         githubUrl: patch.githubUrl ?? defaultSiteConfig.social.github,
         twitterUrl: patch.twitterUrl ?? defaultSiteConfig.social.twitter,
+        gitWrappedUsername:
+          patch.gitWrappedUsername ?? defaultSiteConfig.gitWrappedUsername,
         commentEnabled: patch.commentEnabled ?? defaultSiteConfig.commentEnabled,
         projectsEnabled: patch.projectsEnabled ?? defaultSiteConfig.projectsEnabled,
         baseColor: patch.baseColor ?? defaultSiteConfig.baseColor,

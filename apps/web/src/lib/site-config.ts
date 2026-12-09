@@ -24,6 +24,8 @@ export type SiteConfig = {
     github: string
     twitter: string
   }
+  /** GitHub Wrapped 用户名（后台可配置）。空串 = 隐藏首页横幅与 /about 的年度卡片。 */
+  gitWrappedUsername: string
   /** Guest comments master switch (settings, DB-backed). */
   commentEnabled: boolean
   /** Projects showcase master switch (settings, DB-backed). */
@@ -88,6 +90,7 @@ export const defaultSiteConfig: SiteConfig = {
     github: "https://github.com/zephyr110/zlog",
     twitter: "https://twitter.com",
   },
+  gitWrappedUsername: "zephyr110",
   commentEnabled: true,
   projectsEnabled: false,
   baseColor: DEFAULT_BASE_COLOR,

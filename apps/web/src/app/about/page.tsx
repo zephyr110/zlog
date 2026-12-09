@@ -6,6 +6,7 @@ import { AboutMeProse } from "@/components/about/about-me-prose"
 import { defaultLocale, t } from "@/lib/i18n"
 import { PageHeader } from "@/components/layout/page-header"
 import { PageHeaderDecor } from "@/components/layout/page-header-decor"
+import { GitWrappedCard } from "@/components/layout/git-wrapped-card"
 import { Sparkles, Palette, FileCode, Cloud, Rocket, Database, UserRound } from "lucide-react"
 import { GithubIcon, XIcon } from "@/components/ui/brand-icons"
 import type { TranslationPath } from "@/lib/i18n"
@@ -153,38 +154,12 @@ export default async function AboutPage() {
             </div>
           )}
 
-          {/* GitHub Wrapped 年度卡片：浅色 theme=1 / 深色 theme=0 两张按主题切换，
-              原图 1200×630 方角，圆角由外层裁剪 */}
-          <a
-            href="https://git-wrapped.com/2026/zephyr110"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-6 block w-full max-w-[600px] overflow-hidden rounded-2xl border transition-opacity hover:opacity-90 dark:hidden"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- 第三方年度卡片，不走 next/image 域配置 */}
-            <img
-              src="https://git-wrapped.com/api/github/wrapped-card?username=zephyr110&theme=1"
-              alt="@zephyr110's GitHub Wrapped 2026"
-              width={600}
-              height={315}
-              className="block h-auto w-full"
-            />
-          </a>
-          <a
-            href="https://git-wrapped.com/2026/zephyr110"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-6 hidden w-full max-w-[600px] overflow-hidden rounded-2xl border transition-opacity hover:opacity-90 dark:block"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- 第三方年度卡片，不走 next/image 域配置 */}
-            <img
-              src="https://git-wrapped.com/api/github/wrapped-card?username=zephyr110&theme=0"
-              alt="@zephyr110's GitHub Wrapped 2026"
-              width={600}
-              height={315}
-              className="block h-auto w-full"
-            />
-          </a>
+          {/* GitHub Wrapped 年度卡片；用户名在后台站点设置里配置，留空则隐藏。 */}
+          {site.gitWrappedUsername ? (
+            <div className="mt-6 w-full max-w-[600px]">
+              <GitWrappedCard username={site.gitWrappedUsername} />
+            </div>
+          ) : null}
         </section>
       </div>
     </div>

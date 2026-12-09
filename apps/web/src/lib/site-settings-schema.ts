@@ -11,6 +11,15 @@ const optionalLogoUrl = z
     { message: "Logo must be a relative path or http(s) URL" }
   )
 
+/** GitHub 用户名（字母数字与单个连字符，首尾非连字符，≤39 位）；空串 = 隐藏卡片。 */
+const optionalGitWrappedUsername = z
+  .string()
+  .trim()
+  .max(39)
+  .refine((v) => v === "" || /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/.test(v), {
+    message: "Invalid GitHub username",
+  })
+
 /** PUT /api/site-settings 的部分更新载荷。配色枚举由目录数组派生——
  *  新增颜色只改 theme-catalog.ts 一处。 */
 export const updateSchema = z.object({
@@ -22,6 +31,8 @@ export const updateSchema = z.object({
   logoInvertInDark: z.boolean().optional(),
   githubUrl: optionalHttpUrl.optional(),
   twitterUrl: optionalHttpUrl.optional(),
+  /** GitHub Wrapped 用户名 — 首页横幅与 /about 年度卡片的 URL 变量。 */
+  gitWrappedUsername: optionalGitWrappedUsername.optional(),
   commentEnabled: z.boolean().optional(),
   projectsEnabled: z.boolean().optional(),
   baseColor: z.enum(BASE_COLOR_IDS).optional(),

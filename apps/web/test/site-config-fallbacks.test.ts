@@ -5,7 +5,7 @@ import { getSiteConfig } from "@/lib/get-site-config"
 // get-site-config 在模块级调用 unstable_cache，且内部调用 getSiteSettings。
 // 两个 mock 工厂会被提升到 import 之上，可控状态用 vi.hoisted 提前声明。
 const state = vi.hoisted(() => ({
-  // 用例 1：DB 里的完整行（12 字段，含配色）。
+  // 用例 1：DB 里的完整行（13 字段，含配色与 Wrapped 用户名）。
   record: null as SiteSettingsRecord | null,
   // 用例 2：模拟跨部署遗留的旧缓存条目（缺 baseColor/themeColor）。
   staleCache: null as Record<string, unknown> | null,
@@ -31,6 +31,7 @@ const fullRow: SiteSettingsRecord = {
   logoInvertDark: false,
   githubUrl: "",
   twitterUrl: "",
+  gitWrappedUsername: "octocat",
   commentEnabled: true,
   projectsEnabled: false,
   baseColor: "slate",
@@ -59,6 +60,12 @@ describe("getSiteConfig：缓存链路的新增字段", () => {
     expect(config.aboutContentEn).toBe("Custom English copy")
   })
 
+  it("DB 行的 gitWrappedUsername 经 loadCachedConfig 透传后原样读出", async () => {
+    state.record = fullRow
+    const config = await getSiteConfig()
+    expect(config.gitWrappedUsername).toBe("octocat")
+  })
+
   it("旧缓存条目缺新字段 → ?? 兜底（不得渲染 undefined）", async () => {
     // 先按当前版本完整读一次拿缓存对象的真实形状（cachedLoad 不产出
     // siteUrl/ogImage），再剥掉旧部署写入 Data Cache 时没有的字段。
@@ -69,6 +76,7 @@ describe("getSiteConfig：缓存链路的新增字段", () => {
     delete stale.themeColor
     delete stale.aboutContent
     delete stale.aboutContentEn
+    delete stale.gitWrappedUsername
     delete stale.siteUrl
     delete stale.ogImage
 
@@ -78,5 +86,6 @@ describe("getSiteConfig：缓存链路的新增字段", () => {
     expect(config.themeColor).toBe("default")
     expect(config.aboutContent).toBe("")
     expect(config.aboutContentEn).toBe("")
+    expect(config.gitWrappedUsername).toBe("zephyr110")
   })
 })

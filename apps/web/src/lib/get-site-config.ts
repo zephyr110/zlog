@@ -25,6 +25,7 @@ type SiteSettingsDto = {
   logoInvertInDark: boolean
   githubUrl: string
   twitterUrl: string
+  gitWrappedUsername: string
   commentEnabled: boolean
   projectsEnabled: boolean
   baseColor: BaseColorName
@@ -63,6 +64,7 @@ export function siteConfigFromRow(
       github: row.githubUrl,
       twitter: row.twitterUrl,
     },
+    gitWrappedUsername: row.gitWrappedUsername,
     commentEnabled: row.commentEnabled,
     projectsEnabled: row.projectsEnabled,
     // 成员校验兜底：手改 DB 的脏值不能把 data-* 属性带崩。
@@ -89,6 +91,7 @@ export function toSettingsDto(config: SiteConfig): SiteSettingsDto {
     logoInvertInDark: config.logoInvertInDark,
     githubUrl: config.social.github,
     twitterUrl: config.social.twitter,
+    gitWrappedUsername: config.gitWrappedUsername,
     commentEnabled: config.commentEnabled,
     projectsEnabled: config.projectsEnabled,
     baseColor: config.baseColor,
@@ -116,6 +119,7 @@ async function loadCachedConfig(): Promise<
     logoUrl: config.logoUrl,
     logoInvertInDark: config.logoInvertInDark,
     social: config.social,
+    gitWrappedUsername: config.gitWrappedUsername,
     commentEnabled: config.commentEnabled,
     projectsEnabled: config.projectsEnabled,
     baseColor: config.baseColor,
@@ -161,6 +165,10 @@ export const getSiteConfig = cache(async (): Promise<SiteConfig> => {
       // "undefined" 当正文；空串触发 i18n 默认文案兜底（同配色先例）。
       aboutContent: cached.aboutContent ?? "",
       aboutContentEn: cached.aboutContentEn ?? "",
+      // ?? default: 跨部署旧缓存条目没有此字段——undefined 会拼出
+      // "username=undefined" 的坏卡片，用默认值兜底（同上面先例）。
+      gitWrappedUsername:
+        cached.gitWrappedUsername ?? defaultSiteConfig.gitWrappedUsername,
       siteUrl: defaultSiteConfig.siteUrl,
       ogImage: defaultSiteConfig.ogImage,
     }

@@ -18,6 +18,7 @@ const baseRow: SiteSettingsRecord = {
   logoInvertDark: false,
   githubUrl: "",
   twitterUrl: "",
+  gitWrappedUsername: "zephyr110",
   commentEnabled: true,
   projectsEnabled: false,
   baseColor: "neutral",
@@ -62,5 +63,34 @@ describe("updateSchema：枚举校验（400 路径）", () => {
   it("拒绝未知枚举", () => {
     expect(updateSchema.safeParse({ baseColor: "mauve" }).success).toBe(false)
     expect(updateSchema.safeParse({ themeColor: "cyan" }).success).toBe(false)
+  })
+})
+
+describe("updateSchema：GitHub Wrapped 用户名", () => {
+  it("接受空串、合法用户名，并 trim 首尾空白", () => {
+    expect(updateSchema.safeParse({ gitWrappedUsername: "" }).success).toBe(true)
+    expect(
+      updateSchema.safeParse({ gitWrappedUsername: "zephyr110" }).success
+    ).toBe(true)
+    const trimmed = updateSchema.safeParse({
+      gitWrappedUsername: "  octocat-2 ",
+    })
+    expect(trimmed.success && trimmed.data.gitWrappedUsername).toBe("octocat-2")
+  })
+
+  it("拒绝空格、下划线、连续/首尾连字符与超长", () => {
+    for (const bad of [
+      "zephyr 110",
+      "zephyr_110",
+      "-zephyr",
+      "zephyr-",
+      "a--b",
+      "a".repeat(40),
+    ]) {
+      expect(
+        updateSchema.safeParse({ gitWrappedUsername: bad }).success,
+        bad
+      ).toBe(false)
+    }
   })
 })
