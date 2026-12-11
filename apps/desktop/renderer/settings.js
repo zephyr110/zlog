@@ -157,11 +157,11 @@ const I18N = {
     "status.lastSync": "上次同步：",
     "status.neverSynced": "尚未同步",
     "status.recentError": "最近错误：",
-    "status.rawError": "（原始错误：",
-    "status.rawErrorClose": "）",
     "error.invalidState": "本地数据库由纯本地模式创建，无法原地启用同步。请删除用户数据目录中的 zlog.db（先备份）后重启应用",
     "error.walConflict": "同步冲突（WalConflict）：本地与云端的写入并发撞帧，数据不会丢失。点「立即同步」重试；若持续出现，重启应用即可恢复",
     "error.readsBlocked": "云端暂时拒绝了读取（reads are blocked）：通常是控制台用量限制。桌面端已改用本地数据，恢复后点「立即同步」即可追平",
+    "error.generationMismatch": "本地副本与云端版本不一致，同步已暂停。请先备份数据目录（保留尚未同步的本地改动），再删除其中的 zlog.db 并重启应用，以从云端重建副本",
+    "error.syncFailed": "同步失败，应用会自动重试。可点「立即同步」手动重试，若持续失败请重启应用",
   },
   en: {
     "nav.sync": "Sync",
@@ -310,11 +310,11 @@ const I18N = {
     "status.lastSync": "Last sync: ",
     "status.neverSynced": "Never synced",
     "status.recentError": "Recent error: ",
-    "status.rawError": " (raw error: ",
-    "status.rawErrorClose": ")",
     "error.invalidState": "This local database was created in local-only mode and cannot enable sync in place. Delete zlog.db in the user data folder (back it up first) and restart the app",
     "error.walConflict": "Sync conflict (WalConflict): concurrent local/cloud writes collided. No data is lost. Click \"Sync Now\" to retry; if it persists, restarting the app clears it",
     "error.readsBlocked": "Cloud reads are temporarily blocked (usually console usage limits). The desktop app has switched to local data; click \"Sync Now\" once it recovers",
+    "error.generationMismatch": "The local replica is on a different cloud generation, so sync is paused. Back up the data folder first (to keep changes not yet synced), then delete zlog.db inside it and restart the app to rebuild the replica from the cloud",
+    "error.syncFailed": "Sync failed; the app will retry automatically. Click \"Sync Now\" to retry, and restart the app if it persists",
   },
 }
 let lang = "zh"
@@ -644,6 +644,12 @@ function showStatus(text, isError = false) {
 // 常见同步错误的用户可读说明（原始错误可能晦涩）
 const SYNC_ERROR_HINTS = [
   {
+    // 云端数据库换代后本地副本 generation 永远落后：push 恒 400、
+    // 到不了 pull，只能备份后重建本地副本
+    match: /Generation ID mismatch/i,
+    hint: () => t("error.generationMismatch"),
+  },
+  {
     match: /invalid local state/,
     hint: () => t("error.invalidState"),
   },
@@ -663,12 +669,11 @@ function renderStatus(s) {
   lastStatus = s
   let error = s.lastSyncError
   if (error) {
-    for (const { match, hint } of SYNC_ERROR_HINTS) {
-      if (match.test(error)) {
-        error = `${hint()}\n${t("status.rawError")}${error}${t("status.rawErrorClose")}`
-        break
-      }
-    }
+    // libsql 原始错误串（如 Sync(PushFrame(400, …))）对用户没有意义，
+    // 界面只显示归类后的说明；未归类时给通用提示
+    const known = SYNC_ERROR_HINTS.find(({ match }) => match.test(error))
+    error = known ? known.hint() : t("error.syncFailed")
+    console.error("[sync]", s.lastSyncError)
   }
   // 首启向导不显示同步面板，状态区只呈现错误（同步行无意义）
   const lines = isFirstRun

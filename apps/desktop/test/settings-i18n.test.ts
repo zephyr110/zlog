@@ -137,6 +137,18 @@ describe("settings i18n coverage", () => {
     expect(js).toContain('t("status.syncPairRequired")')
   })
 
+  it("同步错误不透出原始协议串，只显示归类说明", () => {
+    expect(js).not.toContain("status.rawError")
+    expect(zh).not.toContain("status.rawError")
+    expect(en).not.toContain("status.rawError")
+    expect(js).toMatch(/Generation ID mismatch/)
+    expect(zh).toContain("error.generationMismatch")
+    expect(en).toContain("error.generationMismatch")
+    expect(zh).toContain("error.syncFailed")
+    expect(en).toContain("error.syncFailed")
+    expect(js).not.toMatch(/error = `\$\{hint\(\)\}/)
+  })
+
   it("英文侧栏文案不含汉字，且短到单行放得下", () => {
     const enBlock = js.match(/en: \{([\s\S]*?)\n  \},\n\}/)![1]
     const nav: Record<string, string> = {}
