@@ -23,13 +23,15 @@
 - **两种部署目标** — Vercel（SSR + 后台）与 GitHub Pages（静态导出）；数据统一来自 Turso
 - **博客页面** — 内置 sitemap、RSS、Open Graph
 - **后台 CMS** — 在 `/admin` 撰写、编辑、发布、删除文章（Vercel / 本地 `pnpm dev`）
+- **自定义导航** — 在后台定义、排序主题分类并为其选择图标；顶栏导航、主题页与归档分组共用同一套定义（最多 20 个，可随时恢复默认）
+- **模块设置集中管理** — 导航分类、关于页、项目展示与 Git Wrapped 统一收在 `/admin/modules` 的页签面板
 - **认证安全** — bcrypt (cost 12) + JWT，登录失败锁定、恢复密钥
 - **媒体库** — 自动 WebP 压缩，Turso 存储 + GitHub/jsdelivr CDN 双写
 - **自定义 Logo 与 Favicon** — 在站点设置中上传自己的 Logo，Favicon 自动跟随
 - **双语与主题** — 中/英切换，浅色/深色/跟随系统
 - **自建评论** — 游客免登录评论；Cloudflare Turnstile + 限流 + 内容过滤防垃圾；admin 后台含未读徽标收件箱。Turnstile 双 Key 在桌面端「设置 → 评论设置」配置，一键部署时自动透传
 - **流量分析** — 后台仪表盘可选双数据源（Vercel / 本地 `pnpm dev`）：默认 **Vercel Analytics**，亦可切换 **GA4** Data API；配置 `NEXT_PUBLIC_GA_MEASUREMENT_ID` 时前台加载 GA4 gtag
-- **提交前检查** — Husky 在 commit 前执行 `pnpm check`（ESLint + `tsc --noEmit`）
+- **提交前检查** — Husky 在 commit 前执行 `pnpm check`（ESLint + `tsc --noEmit`）与 `pnpm test`
 
 ## 核心架构
 
@@ -82,11 +84,11 @@ CI 执行 `pnpm export`（`NEXT_EXPORT=true`），在**构建时**查询 Turso�
 
 | 平台 | 安装包 |
 |---|---|
-| macOS（Intel） | [`Zlog-<版本>-x64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.0.2-x64.dmg) |
-| macOS（Apple Silicon） | [`Zlog-<版本>-arm64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.0.2-arm64.dmg) |
-| Windows | [`Zlog-Setup-<版本>.exe`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-Setup-1.0.2.exe) |
-| Linux（AppImage） | [`Zlog-<版本>-x86_64.AppImage`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.0.2-x86_64.AppImage) |
-| Linux（deb） | [`Zlog-<版本>-amd64.deb`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.0.2-amd64.deb) |
+| macOS（Intel） | [`Zlog-<版本>-x64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.1.0-x64.dmg) |
+| macOS（Apple Silicon） | [`Zlog-<版本>-arm64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.1.0-arm64.dmg) |
+| Windows | [`Zlog-Setup-<版本>.exe`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-Setup-1.1.0.exe) |
+| Linux（AppImage） | [`Zlog-<版本>-x86_64.AppImage`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.1.0-x86_64.AppImage) |
+| Linux（deb） | [`Zlog-<版本>-amd64.deb`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.1.0-amd64.deb) |
 
 **支持的环境**
 
@@ -157,7 +159,8 @@ pnpm create-admin --username admin --password "your-password"
 ```bash
 pnpm build       # Vercel / Node — SSR + 后台
 pnpm export      # 静态导出到 apps/web/out（GitHub Pages）
-pnpm check       # lint + typecheck（Husky 提交前也会跑）
+pnpm check       # lint + typecheck
+pnpm test        # vitest 测试（Husky 提交前跑 check + test）
 ```
 
 需要跳过 hooks 时：`HUSKY=0 git commit …`。
