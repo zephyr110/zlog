@@ -7,7 +7,7 @@ import { MediaTagChips } from "@/components/admin/media-tag-chips"
 import type { MediaFile } from "@/components/admin/media-lightbox"
 import { TruncateTooltip } from "@/components/ui/truncate-tooltip"
 import { useT } from "@/components/layout/trans"
-import { Upload, Trash2 } from "lucide-react"
+import { Upload } from "lucide-react"
 import { formatUtcDateTime } from "@/lib/date"
 
 export function MediaGridSkeleton() {
@@ -91,7 +91,7 @@ export function MediaGrid({
             onClick={() => onPreview(file)}
             onKeyDown={(e) => {
               // Ignore keydowns from nested interactive elements
-              // (e.g. the delete button) so they don't also open preview.
+              // so they don't also open preview.
               if (e.target !== e.currentTarget) return
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault()
@@ -112,17 +112,6 @@ export function MediaGrid({
               }}
             />
             <div className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/10" />
-            <button
-              type="button"
-              aria-label={t("admin.deleteImage")}
-              onClick={(e) => {
-                e.stopPropagation()
-                onDelete(file)
-              }}
-              className="absolute top-2 right-2 inline-flex size-8 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white opacity-0 backdrop-blur-sm transition-opacity hover:bg-red-500/80 group-hover:opacity-100"
-            >
-              <Trash2 size={16} />
-            </button>
           </div>
           <CardContent className="shrink-0 space-y-1 border-t p-2">
             <TruncateTooltip className="block text-xs font-medium">
