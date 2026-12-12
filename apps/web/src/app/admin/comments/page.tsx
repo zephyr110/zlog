@@ -146,8 +146,16 @@ export default function AdminCommentsPage() {
     <div className="flex min-h-0 flex-1 flex-col gap-6">
       {unreadCount > 0 && (
         <HeaderActions>
-          <span className="rounded-full bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive">
-            {t("admin.unreadComments")} · {unreadCount}
+          {/* 状态而非按钮：32px 与顶栏控件同档，计数封顶与侧栏未读徽标一致 */}
+          <span
+            role="status"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-destructive/25 bg-destructive/10 px-2.5 text-sm font-medium text-destructive"
+          >
+            <span aria-hidden className="size-1.5 rounded-full bg-destructive" />
+            {t("admin.unreadComments")}
+            <span className="font-semibold tabular-nums">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
           </span>
         </HeaderActions>
       )}

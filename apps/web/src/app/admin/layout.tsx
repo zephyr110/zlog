@@ -210,31 +210,29 @@ export default function AdminLayout({
           />
           {/* ⌘K 命令面板触发（面板本体在页面底部挂载，全局监听快捷键）。
               最后一枚子元素 + ml-auto：搜索按钮永远贴内容右缘，页面
-              actions 排在它左侧。媒体页除外——顶栏已经有自己的文件名
-              搜索框，再放一个搜索图标就是两个搜索并排；⌘K 快捷键仍全局可用。 */}
-          {pathname !== "/admin/media" && (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <IconButton
-                    size="sm"
-                    bordered
-                    aria-label={t("admin.commandSearch") as string}
-                    onClick={() => setPaletteOpen(true)}
-                    className="ml-auto rounded-lg border-border bg-background"
-                  >
-                    <Search size={16} />
-                  </IconButton>
-                }
-              />
-              <TooltipContent>
-                {t("admin.commandSearch") as string}
-                <kbd className="ml-1.5 rounded border border-border bg-muted/60 px-1 font-sans text-[10px] leading-4">
-                  ⌘K
-                </kbd>
-              </TooltipContent>
-            </Tooltip>
-          )}
+              actions 排在它左侧。媒体页的文件名/标签筛选已下放到内容区
+              工具条，与这里的全局搜索分居两行，不再并排。 */}
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <IconButton
+                  size="sm"
+                  bordered
+                  aria-label={t("admin.commandSearch") as string}
+                  onClick={() => setPaletteOpen(true)}
+                  className="ml-auto rounded-lg border-border bg-background"
+                >
+                  <Search size={16} />
+                </IconButton>
+              }
+            />
+            <TooltipContent>
+              {t("admin.commandSearch") as string}
+              <kbd className="ml-1.5 rounded border border-border bg-muted/60 px-1 font-sans text-[10px] leading-4">
+                ⌘K
+              </kbd>
+            </TooltipContent>
+          </Tooltip>
         </header>
         {/* Content column fills the viewport under the header. List pages
             grow their table/grid (flex-1) and pin PaginationBar to the

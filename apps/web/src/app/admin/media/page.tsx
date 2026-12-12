@@ -320,24 +320,10 @@ export default function AdminMediaPage() {
           id="media-file-input"
         />
 
-        {/* Desktop toolbar (md+) — every control inline in the header. */}
+        {/* Desktop toolbar (md+) — the filename/tag search lives in the
+            tag row below; keeping it out of the header leaves room for the
+            global ⌘K button without stacking two search affordances. */}
         <div className="hidden items-center gap-2 md:flex">
-          {/* Filename search — debounced, resets to page 1 on query */}
-          <div className="relative">
-            <Search
-              size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-            />
-            <Input
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder={t("admin.searchMedia")}
-              aria-label={t("admin.searchMedia")}
-              aria-keyshortcuts="/"
-              data-search-input="page"
-              className="w-44 pl-9"
-            />
-          </div>
           {/* Date range filter — one trigger opens a two-month range
               calendar; local dates, converted to exact UTC timestamps on
               the wire */}
@@ -499,11 +485,34 @@ export default function AdminMediaPage() {
         </div>
       </HeaderActions>
 
-      <MediaTagFilterBar
-        facets={tagFacets}
-        value={tagFilter}
-        onChange={setTagFilter}
-      />
+      {/* Tag row — chips scroll in their own strip; the filename/tag search
+          sits at the row tail (desktop only; mobile keeps it in the filter
+          popover). Page-local filter, deliberately below the header's
+          global search. */}
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <MediaTagFilterBar
+            facets={tagFacets}
+            value={tagFilter}
+            onChange={setTagFilter}
+          />
+        </div>
+        <div className="relative hidden shrink-0 md:block">
+          <Search
+            size={16}
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
+          />
+          <Input
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder={t("admin.searchMedia")}
+            aria-label={t("admin.searchMedia")}
+            aria-keyshortcuts="/"
+            data-search-input="page"
+            className="w-44 pl-9"
+          />
+        </div>
+      </div>
 
       {/* API failure banner — a failed list fetch used to be swallowed
           into a silently empty library; the banner surfaces it (with a
