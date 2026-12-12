@@ -24,9 +24,20 @@ CREATE TABLE IF NOT EXISTS site_settings (
   theme_color TEXT NOT NULL DEFAULT 'default',
   about_content TEXT NOT NULL DEFAULT '',
   about_content_en TEXT NOT NULL DEFAULT '',
+  nav_categories TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 `
+
+/** 后台可编辑的导航分类；key 同时是文章标签前缀（key-*）。 */
+export interface NavCategoryRecord {
+  key: string
+  labelZh: string
+  labelEn: string
+  descZh: string
+  descEn: string
+  icon: string
+}
 
 export interface SiteSettingsRecord {
   name: string
@@ -55,6 +66,9 @@ export interface SiteSettingsRecord {
   aboutContent: string
   /** /about「关于我」正文（英文）。空串 = 前台回退内置默认文案。 */
   aboutContentEn: string
+  /** 导航分类（JSON 列）。null = 未自定义，前台用内置分类；
+   *  空数组 = 显式隐藏全部分类。 */
+  navCategories: NavCategoryRecord[] | null
 }
 
 export type SiteSettingsUpdate = Partial<SiteSettingsRecord>
@@ -130,12 +144,49 @@ async function ensureTable(db: Client): Promise<void> {
           if (!/duplicate column/i.test(msg)) throw err
         }
       }
+      // Migrate existing DBs that predate editable nav categories.
+      try {
+        await db.execute(
+          "ALTER TABLE site_settings ADD COLUMN nav_categories TEXT NOT NULL DEFAULT ''"
+        )
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err)
+        if (!/duplicate column/i.test(msg)) throw err
+      }
     })().catch((err) => {
       tableReady = null
       throw err
     })
   }
   await tableReady
+}
+
+/** JSON 列 → 数组。空串/坏数据回 null（走内置分类）；
+ *  只有真正的 "[]" 才表示“显式没有分类”。 */
+function parseNavCategories(raw: unknown): NavCategoryRecord[] | null {
+  if (typeof raw !== "string" || raw.trim() === "") return null
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return null
+    const rows = parsed
+      .filter(
+        (item): item is Record<string, unknown> =>
+          !!item && typeof item === "object"
+      )
+      .map((item) => ({
+        key: String(item.key ?? ""),
+        labelZh: String(item.labelZh ?? ""),
+        labelEn: String(item.labelEn ?? ""),
+        descZh: String(item.descZh ?? ""),
+        descEn: String(item.descEn ?? ""),
+        icon: String(item.icon ?? ""),
+      }))
+      .filter((item) => item.key !== "")
+    // 有内容但全被过滤掉 → 视为坏数据，回落内置分类。
+    return rows.length === 0 && parsed.length > 0 ? null : rows
+  } catch {
+    return null
+  }
 }
 
 function rowToRecord(row: Record<string, unknown>): SiteSettingsRecord {
@@ -172,6 +223,7 @@ function rowToRecord(row: Record<string, unknown>): SiteSettingsRecord {
     themeColor: String(row.theme_color ?? "default"),
     aboutContent: String(row.about_content ?? ""),
     aboutContentEn: String(row.about_content_en ?? ""),
+    navCategories: parseNavCategories(row.nav_categories),
   }
 }
 
@@ -213,12 +265,17 @@ export async function upsertSiteSettings(
     themeColor: patch.themeColor ?? existing?.themeColor ?? "default",
     aboutContent: patch.aboutContent ?? existing?.aboutContent ?? "",
     aboutContentEn: patch.aboutContentEn ?? existing?.aboutContentEn ?? "",
+    // 显式 null = 恢复内置分类，不能和“未提供”（undefined）混为一谈。
+    navCategories:
+      patch.navCategories !== undefined
+        ? patch.navCategories
+        : (existing?.navCategories ?? null),
   }
 
   await db.execute({
     sql: `INSERT INTO site_settings
-            (id, name, title, description, author_name, logo_url, logo_invert_dark, github_url, twitter_url, git_wrapped_username, comment_enabled, projects_enabled, base_color, theme_color, about_content, about_content_en, updated_at)
-          VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+            (id, name, title, description, author_name, logo_url, logo_invert_dark, github_url, twitter_url, git_wrapped_username, comment_enabled, projects_enabled, base_color, theme_color, about_content, about_content_en, nav_categories, updated_at)
+          VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
           ON CONFLICT(id) DO UPDATE SET
             name = excluded.name,
             title = excluded.title,
@@ -235,6 +292,7 @@ export async function upsertSiteSettings(
             theme_color = excluded.theme_color,
             about_content = excluded.about_content,
             about_content_en = excluded.about_content_en,
+            nav_categories = excluded.nav_categories,
             updated_at = excluded.updated_at`,
     args: [
       next.name,
@@ -252,6 +310,7 @@ export async function upsertSiteSettings(
       next.themeColor,
       next.aboutContent,
       next.aboutContentEn,
+      next.navCategories ? JSON.stringify(next.navCategories) : "",
     ],
   })
 

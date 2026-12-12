@@ -11,14 +11,18 @@ import { SiteLogo } from "@/components/layout/site-logo"
 import { useT } from "@/components/layout/trans"
 import { NavigationMenu } from "@base-ui/react/navigation-menu"
 import { Menu, X, ChevronDown } from "lucide-react"
-import { categoryMeta } from "@/lib/categories"
+import {
+  findCategoryDef,
+  localizedCategoryLabel,
+} from "@/lib/categories"
+import { getCategoryIcon } from "@/lib/category-icons"
 import { SearchInput } from "@/components/layout/search-input"
 import { MobileNav } from "@/components/layout/mobile-nav"
 import { DesktopModeSwitch } from "@/components/desktop/desktop-mode-switch"
 import type { NavCategory } from "@/lib/nav-links"
 
 export function Header({ categories }: { categories: NavCategory[] }) {
-  const { t } = useT()
+  const { locale, t } = useT()
   const site = useSiteConfig()
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -122,9 +126,9 @@ export function Header({ categories }: { categories: NavCategory[] }) {
                         </p>
                       ) : (
                         categories.map((cat) => {
-                          const meta = categoryMeta[cat.key as keyof typeof categoryMeta]
-                          if (!meta) return null
-                          const Icon = meta.icon
+                          const def = findCategoryDef(cat.key, site.navCategories)
+                          if (!def) return null
+                          const Icon = getCategoryIcon(def.icon)
                           const active = pathname === `/topics/${encodeURIComponent(cat.key)}`
                           return (
                             <NavigationMenu.Link
@@ -149,7 +153,7 @@ export function Header({ categories }: { categories: NavCategory[] }) {
                                     "text-sm font-medium",
                                     active ? "text-primary" : "text-foreground"
                                   )}>
-                                    {t(meta.i18nKey) as string}
+                                    {localizedCategoryLabel(def, locale)}
                                   </span>
                                   <span className="text-[11px] text-muted-foreground/60 tabular-nums font-mono">
                                     {cat.count}

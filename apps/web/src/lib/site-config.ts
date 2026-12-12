@@ -1,9 +1,11 @@
+import type { NavCategoryRecord } from "@zlog/database"
 import {
   DEFAULT_BASE_COLOR,
   DEFAULT_THEME_COLOR,
   type BaseColorName,
   type ThemeColorName,
 } from "@/lib/theme-catalog"
+import { DEFAULT_NAV_CATEGORIES } from "@/lib/categories"
 
 export type SiteConfig = {
   name: string
@@ -38,6 +40,10 @@ export type SiteConfig = {
   aboutContent: string
   /** /about「关于我」正文（英文，后台可编辑）。空串 = 使用 i18n 默认文案。 */
   aboutContentEn: string
+  /** 导航分类。未自定义时是内置默认列表（与旧行为一致）。 */
+  navCategories: NavCategoryRecord[]
+  /** true = 后台保存过分类列表；false = 仍用内置默认。 */
+  navCategoriesCustomized: boolean
 }
 
 /**
@@ -97,6 +103,8 @@ export const defaultSiteConfig: SiteConfig = {
   themeColor: DEFAULT_THEME_COLOR,
   aboutContent: "",
   aboutContentEn: "",
+  navCategories: DEFAULT_NAV_CATEGORIES,
+  navCategoriesCustomized: false,
 }
 
 /** 浅色底色标。浅色主题下的站点 Logo。 */

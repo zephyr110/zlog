@@ -38,8 +38,9 @@ import { apiFetch } from "@/lib/api-client"
 import { fetchAdminPosts } from "@/lib/admin-posts"
 import { FormattedDate } from "@/components/blog/formatted-date"
 import { useT } from "@/components/layout/trans"
+import { useSiteConfig } from "@/components/layout/site-config-provider"
 import { toast } from "sonner"
-import { categoryKeys, getCategoryLabel, resolveCategory } from "@/lib/categories"
+import { getCategoryLabel, resolveCategory } from "@/lib/categories"
 import { isPublic, isPublished, isScheduled } from "@/lib/schedule"
 import { cn } from "@/lib/utils"
 import { type PostSummary } from "@zlog/database"
@@ -171,7 +172,8 @@ function TagChips({ tags }: { tags: string[] }) {
 }
 
 function AdminPostsContent() {
-  const { t } = useT()
+  const { t, locale } = useT()
+  const site = useSiteConfig()
   const router = useRouter()
   const searchParams = useSearchParams()
   const initialStatus = searchParams?.get("status")
@@ -223,7 +225,9 @@ function AdminPostsContent() {
     }
     if (topicFilter !== "all") {
       result = result.filter((p) =>
-        p.tags.some((tag) => resolveCategory(tag) === topicFilter)
+        p.tags.some(
+          (tag) => resolveCategory(tag, site.navCategories) === topicFilter
+        )
       )
     }
     if (searchQuery.trim()) {
@@ -231,7 +235,7 @@ function AdminPostsContent() {
       result = result.filter((p) => p.title.toLowerCase().includes(query))
     }
     return result
-  }, [posts, searchQuery, statusFilter, topicFilter])
+  }, [posts, searchQuery, statusFilter, topicFilter, site.navCategories])
 
   const paginatedPosts = useMemo(() => {
     const start = (page - 1) * pageSize
@@ -657,14 +661,22 @@ function AdminPostsContent() {
                 <SelectValue>
                   {topicFilter === "all"
                     ? (t("admin.allTopics"))
-                    : getCategoryLabel(topicFilter, t)}
+                    : getCategoryLabel(
+                        topicFilter,
+                        locale,
+                        site.navCategories
+                      )}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">{t("admin.allTopics")}</SelectItem>
-                {categoryKeys.map((key) => (
-                  <SelectItem key={key} value={key}>
-                    {getCategoryLabel(key, t)}
+                {site.navCategories.map((item) => (
+                  <SelectItem key={item.key} value={item.key}>
+                    {getCategoryLabel(
+                      item.key,
+                      locale,
+                      site.navCategories
+                    )}
                   </SelectItem>
                 ))}
               </SelectContent>

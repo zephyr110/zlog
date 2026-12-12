@@ -25,6 +25,7 @@ const baseRow: SiteSettingsRecord = {
   themeColor: "default",
   aboutContent: "",
   aboutContentEn: "",
+  navCategories: null,
 }
 
 describe("siteConfigFromRow：配色字段", () => {

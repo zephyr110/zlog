@@ -49,6 +49,7 @@ export async function PUT(request: NextRequest) {
     themeColor: patch.themeColor,
     aboutContent: patch.aboutContent,
     aboutContentEn: patch.aboutContentEn,
+    navCategories: patch.navCategories,
   }
 
   // First save with no existing row: fill missing fields from defaults so
@@ -73,6 +74,8 @@ export async function PUT(request: NextRequest) {
         themeColor: patch.themeColor ?? defaultSiteConfig.themeColor,
         aboutContent: patch.aboutContent ?? "",
         aboutContentEn: patch.aboutContentEn ?? "",
+        navCategories:
+          patch.navCategories !== undefined ? patch.navCategories : null,
       })
 
   revalidateTag(SITE_CONFIG_TAG, { expire: 0 })

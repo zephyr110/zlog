@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 import {
+  Blocks,
   Download,
   FileText,
   FolderGit2,
@@ -113,6 +114,23 @@ export function CommandPalette({
       icon: FileText,
       keywords: ["posts", "articles"],
       run: () => router.push("/admin/posts"),
+    },
+    {
+      id: "nav-modules",
+      group: "nav",
+      label: t("admin.moduleSettings") as string,
+      icon: Blocks,
+      keywords: [
+        "modules",
+        "navigation",
+        "categories",
+        "about",
+        "模块",
+        "导航",
+        "分类",
+        "关于",
+      ],
+      run: () => router.push("/admin/modules"),
     },
     {
       id: "nav-comments",

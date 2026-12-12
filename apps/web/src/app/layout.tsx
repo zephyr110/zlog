@@ -19,7 +19,6 @@ import { defaultLocale } from "@/lib/i18n"
 import { isDesktopBuild } from "@/lib/desktop"
 import { getAllTags } from "@zlog/database"
 import { unstable_cache } from "next/cache"
-import { categoryKeys } from "@/lib/categories"
 import "katex/dist/katex.min.css"
 import "./globals.css"
 import "./theme-colors.generated.css"
@@ -105,17 +104,21 @@ export default async function RootLayout({
   children: React.ReactNode
 }>) {
   const [tags, site] = await Promise.all([getNavTags(), getSiteConfig()])
-  // Only show categories that have matching tags, with post count
-  const navCategories = categoryKeys
-    .map((key) => ({
-      key,
-      count: tags.filter((t) => t.startsWith(key + "-")).length,
-    }))
-    .filter((c) => c.count > 0)
-  // Fallback: if DB empty, show all categories
-  const displayCategories = navCategories.length > 0
+  const navCategories = site.navCategories.map((def) => ({
+    key: def.key,
+    count: tags.filter((t) => {
+      const lower = t.toLowerCase()
+      return lower === def.key || lower.startsWith(def.key + "-")
+    }).length,
+  }))
+  // 未自定义：保留旧行为，只显示有文章的；全空时回退显示全部分类。
+  // 已自定义：后台列表即权威，0 篇也照常显示（空分类是一个待填充的入口）。
+  const hasAnyPosts = navCategories.some((c) => c.count > 0)
+  const displayCategories = site.navCategoriesCustomized
     ? navCategories
-    : categoryKeys.map((key) => ({ key, count: 0 }))
+    : hasAnyPosts
+      ? navCategories.filter((c) => c.count > 0)
+      : navCategories
   const desktopShell = isDesktopBuild()
   // 只在桌面构建读 cookie（web/静态导出走不到）：服务端下发首帧折叠态，
   // 用户不会再看到「展开 → 200ms 收拢」的启动动画。

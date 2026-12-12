@@ -49,6 +49,16 @@ describe("github wrapped username default", () => {
   })
 })
 
+describe("nav categories default", () => {
+  it("fresh tables store an empty string (= built-in list); upsert keeps null semantics", () => {
+    expect(src).toMatch(/\n {2}nav_categories TEXT NOT NULL DEFAULT '',/)
+    expect(src).toMatch(/patch\.navCategories !== undefined/)
+    expect(src).toMatch(/existing\?\.navCategories \?\? null/)
+    expect(src).toMatch(/JSON\.stringify\(next\.navCategories\) : ""/)
+    expect(src).toMatch(/nav_categories = excluded\.nav_categories,/)
+  })
+})
+
 describe("theme colors default", () => {
   it("fresh tables default base_color/theme_color to neutral/default", () => {
     expect(src).toMatch(/\n {2}base_color TEXT NOT NULL DEFAULT 'neutral',/)
