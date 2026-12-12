@@ -203,15 +203,15 @@ export function ProjectsSettings({ active }: { active: boolean }) {
           {[0, 1, 2].map((i) => (
             <div
               key={i}
-              className="flex items-center gap-4 rounded-xl border bg-card p-3"
+              className="flex flex-wrap items-center gap-4 rounded-xl border bg-card p-3"
             >
               {/* 与 ProjectRow 同构：封面决定行高，右侧两行文案 + 固定宽度操作区 */}
-              <Skeleton className="aspect-video w-40 shrink-0 rounded-md" />
+              <Skeleton className="aspect-video w-28 shrink-0 rounded-md sm:w-40" />
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <Skeleton className="h-4 w-2/5 rounded" />
                 <Skeleton className="h-3.5 w-3/5 rounded" />
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex w-full shrink-0 items-center justify-end gap-1.5 lg:w-auto">
                 <Skeleton className="h-5 w-9 rounded-full" />
                 {[0, 1, 2, 3].map((j) => (
                   <Skeleton key={j} className="size-8 rounded-md" />

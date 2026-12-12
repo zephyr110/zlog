@@ -223,7 +223,7 @@ export function CategoryFormDialog({
                     className={cn(
                       "flex h-9 items-center justify-center rounded-md border transition-colors",
                       active
-                        ? "border-primary bg-primary/10 text-primary"
+                        ? "border-primary bg-primary/10 text-primary dark:text-foreground"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     )}
                   >

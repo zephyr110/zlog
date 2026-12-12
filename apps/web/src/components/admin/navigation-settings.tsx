@@ -230,7 +230,8 @@ export function NavigationSettings({ active }: { active: boolean }) {
           <Card>
             <CardContent className="space-y-4">
               <div className="flex flex-wrap items-start gap-3">
-                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                {/* 深色主题的 primary 是深色填充色，作前景会看不清；图标用前景色。 */}
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary dark:text-foreground">
                   <FolderTree size={18} />
                 </div>
                 <div className="min-w-0 flex-1 space-y-1">

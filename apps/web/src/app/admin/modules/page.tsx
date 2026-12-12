@@ -61,7 +61,11 @@ function AdminModulesContent() {
         onValueChange={(value) => setTab(value as ModuleTab)}
         className="gap-6"
       >
-        <TabsList aria-label={t("admin.moduleSettings") as string}>
+        {/* 窄屏放不下四个页签：条内横向滚动，避免把页面撑出横向滚动条。 */}
+        <TabsList
+          aria-label={t("admin.moduleSettings") as string}
+          className="max-w-full justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           {tabs.map(({ value, label, icon: Icon }) => (
             <TabsTrigger key={value} value={value} className="px-3">
               <Icon size={16} />

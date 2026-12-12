@@ -39,7 +39,7 @@ export function CategoryRow({
   const desc = localizedCategoryDesc(category, locale)
 
   return (
-    <div className="flex items-center gap-4 rounded-xl border bg-card p-3">
+    <div className="flex flex-wrap items-center gap-4 rounded-xl border bg-card p-3">
       <div
         aria-hidden
         className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
@@ -64,7 +64,8 @@ export function CategoryRow({
         )}
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5">
+      {/* 窄屏操作区换到下一行，否则名称与标识徽标会被挤成省略号。 */}
+      <div className="flex w-full shrink-0 items-center justify-end gap-1.5 sm:w-auto">
         <Tooltip>
           <TooltipTrigger
             render={
