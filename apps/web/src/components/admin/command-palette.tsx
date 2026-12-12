@@ -110,7 +110,7 @@ export function CommandPalette({
     {
       id: "nav-posts",
       group: "nav",
-      label: t("admin.posts") as string,
+      label: t("admin.postsList") as string,
       icon: FileText,
       keywords: ["posts", "articles"],
       run: () => router.push("/admin/posts"),
@@ -137,7 +137,7 @@ export function CommandPalette({
     {
       id: "nav-comments",
       group: "nav",
-      label: t("admin.comments") as string,
+      label: t("admin.commentsPage") as string,
       icon: MessageSquare,
       keywords: ["comments"],
       run: () => router.push("/admin/comments"),
@@ -145,7 +145,7 @@ export function CommandPalette({
     {
       id: "nav-media",
       group: "nav",
-      label: t("admin.media") as string,
+      label: t("admin.mediaResources") as string,
       icon: Image,
       keywords: ["media", "images", "uploads"],
       run: () => router.push("/admin/media"),

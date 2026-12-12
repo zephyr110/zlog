@@ -24,11 +24,11 @@ const pageMeta: Record<
   { titleKey: TranslationPath; descKey?: TranslationPath }
 > = {
   "/admin/dashboard": { titleKey: "admin.dashboard", descKey: "admin.dashboardWelcome" },
-  "/admin/posts": { titleKey: "admin.posts", descKey: "admin.postsDesc" },
+  "/admin/posts": { titleKey: "admin.postsList", descKey: "admin.postsDesc" },
   "/admin/posts/new": { titleKey: "admin.newPost" },
   "/admin/posts/edit": { titleKey: "admin.editPost" },
   "/admin/modules": { titleKey: "admin.moduleSettings", descKey: "admin.moduleSettingsDesc" },
-  "/admin/media": { titleKey: "admin.media", descKey: "admin.mediaDesc" },
+  "/admin/media": { titleKey: "admin.mediaResources", descKey: "admin.mediaDesc" },
   "/admin/comments": { titleKey: "admin.commentsPage", descKey: "admin.commentsDesc" },
   "/admin/settings": { titleKey: "admin.settings", descKey: "admin.settingsDesc" },
 }
@@ -176,7 +176,8 @@ export default function AdminLayout({
           />
           {meta && (
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <div className="flex min-w-0 items-center gap-2">
+              {/* 标题不参与收缩：让右侧描述先截断，窄桌面下标题不会被压成「模…」。 */}
+              <div className="flex shrink-0 items-center gap-2">
                 <h1 className="truncate text-lg font-semibold tracking-tight md:text-xl">
                   {/* titleKey/descKey are TranslationPath (union of all
                       leaves); t() therefore returns string | function.
