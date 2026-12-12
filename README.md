@@ -23,13 +23,15 @@ Live demo (visitor playground): [zlog-test.vercel.app](https://zlog-test.vercel.
 - **Two deploy targets** — Vercel (SSR + admin) and GitHub Pages (static export); Turso is the single data source
 - **Blog pages** — sitemap, RSS, and Open Graph built in
 - **Admin CMS** — write, edit, publish, and delete posts from `/admin` (Vercel / local `pnpm dev`)
+- **Custom navigation** — define, reorder, and icon-pick topic categories in the admin panel; one definition drives the header navigation, topic pages, and archive grouping (up to 20, restore defaults anytime)
+- **Site modules in one place** — navigation, About page, projects showcase, and Git Wrapped live in one tabbed `/admin/modules` panel
 - **Hardened auth** — bcrypt (cost 12) + JWT, login-failure lockout, recovery key
 - **Media library** — auto WebP compression, Turso storage + GitHub/jsdelivr CDN dual-write
 - **Custom logo & favicon** — upload your own logo in Site Settings; the favicon follows it automatically
 - **Bilingual & themable** — zh/en switching, light/dark/system themes
 - **Self-hosted comments** — guest comments with no login required; Cloudflare Turnstile + rate limits + content filters against spam; unread-badge inbox in the admin panel. Turnstile keys are configured in the desktop app Settings → Comments and are carried into Vercel deploys automatically
 - **Traffic analytics** — optional dual sources on the admin dashboard (Vercel / local `pnpm dev`): **Vercel Analytics** (default) and **GA4** Data API, with a site-wide GA4 gtag when `NEXT_PUBLIC_GA_MEASUREMENT_ID` is set
-- **Pre-commit checks** — Husky runs `pnpm check` (ESLint + `tsc --noEmit`) before each commit
+- **Pre-commit checks** — Husky runs `pnpm check` (ESLint + `tsc --noEmit`) and `pnpm test` before each commit
 
 ## Architecture
 
@@ -120,11 +122,11 @@ Download the latest installer from [GitHub Releases](https://github.com/zephyr11
 
 | Platform | Installer |
 |---|---|
-| macOS (Intel) | [`Zlog-<version>-x64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.0.2-x64.dmg) |
-| macOS (Apple Silicon) | [`Zlog-<version>-arm64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.0.2-arm64.dmg) |
-| Windows | [`Zlog-Setup-<version>.exe`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-Setup-1.0.2.exe) |
-| Linux (AppImage) | [`Zlog-<version>-x86_64.AppImage`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.0.2-x86_64.AppImage) |
-| Linux (deb) | [`Zlog-<version>-amd64.deb`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.0.2-amd64.deb) |
+| macOS (Intel) | [`Zlog-<version>-x64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.1.0-x64.dmg) |
+| macOS (Apple Silicon) | [`Zlog-<version>-arm64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.1.0-arm64.dmg) |
+| Windows | [`Zlog-Setup-<version>.exe`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-Setup-1.1.0.exe) |
+| Linux (AppImage) | [`Zlog-<version>-x86_64.AppImage`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.1.0-x86_64.AppImage) |
+| Linux (deb) | [`Zlog-<version>-amd64.deb`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.1.0-amd64.deb) |
 
 **Supported environments**
 
@@ -235,7 +237,8 @@ pnpm create-admin --username admin --password "your-password"
 ```bash
 pnpm build       # Vercel / Node — SSR + admin
 pnpm export      # static export to apps/web/out (GitHub Pages)
-pnpm check       # lint + typecheck (also run by Husky on commit)
+pnpm check       # lint + typecheck
+pnpm test        # vitest suites (Husky runs check + test on commit)
 ```
 
 Skip hooks when needed: `HUSKY=0 git commit …`.
