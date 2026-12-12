@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
+import { GitWrappedCard } from "@/components/layout/git-wrapped-card"
 import { apiFetch } from "@/lib/api-client"
 import { useT } from "@/components/layout/trans"
 import { useSiteConfig } from "@/components/layout/site-config-provider"
@@ -88,7 +89,7 @@ export function GitWrappedSettings() {
   }
 
   return (
-    <Card className="max-w-3xl">
+    <Card>
       <CardHeader>
         <CardTitle>{t("admin.gitWrappedTitle")}</CardTitle>
         <CardDescription>{t("admin.gitWrappedDesc")}</CardDescription>
@@ -99,28 +100,49 @@ export function GitWrappedSettings() {
             <Spinner size="md" />
           </div>
         ) : (
-          <form onSubmit={handleSave} className="flex flex-col gap-6">
-            <div className="space-y-2">
-              <Label htmlFor="wrapped-username">
-                {t("admin.gitWrappedUsername")}
-              </Label>
-              <Input
-                id="wrapped-username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                maxLength={39}
-                placeholder="zephyr110"
-                className="max-w-xs"
-              />
-              <p className="text-xs text-muted-foreground">
-                {t("admin.gitWrappedUsernameHint")}
-              </p>
+          <form
+            onSubmit={handleSave}
+            className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start"
+          >
+            <div className="flex flex-col gap-6">
+              <div className="space-y-2">
+                <Label htmlFor="wrapped-username">
+                  {t("admin.gitWrappedUsername")}
+                </Label>
+                <Input
+                  id="wrapped-username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  maxLength={39}
+                  placeholder="zephyr110"
+                  className="max-w-xs"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {t("admin.gitWrappedUsernameHint")}
+                </p>
+              </div>
+
+              <div>
+                <Button type="submit" disabled={saving || username === saved}>
+                  {saving ? (t("admin.saving")) : (t("admin.saveGitWrapped"))}
+                </Button>
+              </div>
             </div>
 
-            <div>
-              <Button type="submit" disabled={saving || username === saved}>
-                {saving ? (t("admin.saving")) : (t("admin.saveGitWrapped"))}
-              </Button>
+            {/* 实时预览：用当前输入（含未保存值），空用户名时给占位说明。 */}
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">
+                {t("admin.gitWrappedPreview")}
+              </p>
+              {username.trim() ? (
+                <div className="max-w-[37.5rem]">
+                  <GitWrappedCard username={username.trim()} />
+                </div>
+              ) : (
+                <div className="flex aspect-[1200/630] max-w-[37.5rem] items-center justify-center rounded-2xl border border-dashed bg-muted/30 p-6 text-center text-sm text-muted-foreground">
+                  {t("admin.gitWrappedPreviewEmpty")}
+                </div>
+              )}
             </div>
           </form>
         )}

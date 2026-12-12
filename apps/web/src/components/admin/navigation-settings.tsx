@@ -26,7 +26,7 @@ import {
 } from "@/lib/categories"
 import { getCategoryIcon } from "@/lib/category-icons"
 
-/** 导航分类配置：模块配置面板的「导航分类」页签。 */
+/** 导航分类配置：模块面板的「导航分类」页签。 */
 export function NavigationSettings({ active }: { active: boolean }) {
   const { t, locale } = useT()
   const site = useSiteConfig()

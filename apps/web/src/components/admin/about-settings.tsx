@@ -13,7 +13,7 @@ import { AboutContentForm } from "@/components/admin/about-content-form"
 import { HeaderActions } from "@/components/admin/header-actions"
 import { useT } from "@/components/layout/trans"
 
-/** /about 正文配置：模块配置面板的「关于页面」页签。 */
+/** /about 正文配置：模块面板的「关于页面」页签。 */
 export function AboutSettings({ active }: { active: boolean }) {
   const { t } = useT()
 
@@ -34,7 +34,7 @@ export function AboutSettings({ active }: { active: boolean }) {
         </HeaderActions>
       )}
 
-      <Card className="max-w-3xl">
+      <Card>
         <CardHeader>
           <CardTitle>{t("admin.aboutPage") as string}</CardTitle>
           <CardDescription>{t("admin.aboutPageDesc") as string}</CardDescription>

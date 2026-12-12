@@ -1,25 +1,46 @@
 "use client"
 
-import { useState } from "react"
-import { FolderTree, Sparkles, UserRound } from "lucide-react"
+import { Suspense, useEffect, useState } from "react"
+import { useSearchParams } from "next/navigation"
+import { FolderGit2, FolderTree, Sparkles, UserRound } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { NavigationSettings } from "@/components/admin/navigation-settings"
+import { ProjectsSettings } from "@/components/admin/projects-settings"
 import { AboutSettings } from "@/components/admin/about-settings"
 import { GitWrappedSettings } from "@/components/admin/git-wrapped-settings"
 import { useT } from "@/components/layout/trans"
 
-type ModuleTab = "navigation" | "about" | "wrapped"
+const MODULE_TABS = ["navigation", "projects", "about", "wrapped"] as const
+type ModuleTab = (typeof MODULE_TABS)[number]
 
-/** 模块配置：收纳各页面独立的模块级配置（全局配置仍在设置弹窗）。 */
-export default function AdminModulesPage() {
+function isModuleTab(value: string | null): value is ModuleTab {
+  return value !== null && (MODULE_TABS as readonly string[]).includes(value)
+}
+
+function AdminModulesContent() {
   const { t } = useT()
+  const searchParams = useSearchParams()
+  const requestedTab = searchParams.get("tab")
   const [tab, setTab] = useState<ModuleTab>("navigation")
+
+  // 深链用于旧 /admin/projects 跳转与命令面板；页签切换本身不写 URL。
+  useEffect(() => {
+    if (isModuleTab(requestedTab)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 仅同步 URL 参数，用户切页签不触发
+      setTab(requestedTab)
+    }
+  }, [requestedTab])
 
   const tabs = [
     {
       value: "navigation" as const,
       label: t("admin.navigation"),
       icon: FolderTree,
+    },
+    {
+      value: "projects" as const,
+      label: t("admin.projectsPage"),
+      icon: FolderGit2,
     },
     {
       value: "about" as const,
@@ -51,6 +72,9 @@ export default function AdminModulesPage() {
         <TabsContent value="navigation" keepMounted>
           <NavigationSettings active={tab === "navigation"} />
         </TabsContent>
+        <TabsContent value="projects" keepMounted>
+          <ProjectsSettings active={tab === "projects"} />
+        </TabsContent>
         <TabsContent value="about" keepMounted>
           <AboutSettings active={tab === "about"} />
         </TabsContent>
@@ -59,5 +83,14 @@ export default function AdminModulesPage() {
         </TabsContent>
       </Tabs>
     </div>
+  )
+}
+
+export default function AdminModulesPage() {
+  // useSearchParams 在静态页需要 Suspense 边界。
+  return (
+    <Suspense fallback={null}>
+      <AdminModulesContent />
+    </Suspense>
   )
 }

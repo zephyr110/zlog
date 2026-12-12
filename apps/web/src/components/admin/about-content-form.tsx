@@ -119,35 +119,40 @@ export function AboutContentForm({ idPrefix = "about" }: { idPrefix?: string }) 
         </p>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-zh`}>
-          {t("admin.aboutContentZh")}
-        </Label>
-        <Textarea
-          id={`${idPrefix}-zh`}
-          value={form.aboutContent}
-          onChange={(e) =>
-            setForm((prev) => ({ ...prev, aboutContent: e.target.value }))
-          }
-          rows={8}
-          maxLength={4000}
-        />
-      </div>
+      {/* 中英正文并排，宽屏下各自可读行宽也不会拉得过长。 */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor={`${idPrefix}-zh`}>
+            {t("admin.aboutContentZh")}
+          </Label>
+          <Textarea
+            id={`${idPrefix}-zh`}
+            value={form.aboutContent}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, aboutContent: e.target.value }))
+            }
+            rows={10}
+            maxLength={4000}
+            className="min-h-56"
+          />
+        </div>
 
-      <div className="space-y-2">
-        <Label htmlFor={`${idPrefix}-en`}>
-          {t("admin.aboutContentEn")}
-        </Label>
-        <Textarea
-          id={`${idPrefix}-en`}
-          lang="en"
-          value={form.aboutContentEn}
-          onChange={(e) =>
-            setForm((prev) => ({ ...prev, aboutContentEn: e.target.value }))
-          }
-          rows={8}
-          maxLength={4000}
-        />
+        <div className="space-y-2">
+          <Label htmlFor={`${idPrefix}-en`}>
+            {t("admin.aboutContentEn")}
+          </Label>
+          <Textarea
+            id={`${idPrefix}-en`}
+            lang="en"
+            value={form.aboutContentEn}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, aboutContentEn: e.target.value }))
+            }
+            rows={10}
+            maxLength={4000}
+            className="min-h-56"
+          />
+        </div>
       </div>
 
       <div>
