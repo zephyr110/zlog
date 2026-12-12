@@ -135,6 +135,7 @@ export function MediaGrid({
                 onCopyUrl={onCopyUrl}
                 onCopyMarkdown={onCopyMarkdown}
                 onDelete={onDelete}
+                collapseOnMobile
               />
             </div>
           </CardContent>
