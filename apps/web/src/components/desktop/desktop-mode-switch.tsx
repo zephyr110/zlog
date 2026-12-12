@@ -146,10 +146,11 @@ function ModeButton({
       aria-label={compact ? label : undefined}
       onClick={onClick}
       className={cn(
-        "flex cursor-pointer items-center justify-center gap-1.5 text-sm font-medium transition-colors",
+        "flex cursor-pointer select-none items-center justify-center gap-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         compact ? "size-9 rounded-md px-0" : "h-full rounded-md px-2.5",
+        // 深色下 selected 需要比轨道更亮；bg-background 会比轨道更暗，读成凹陷
         active
-          ? "bg-background text-foreground shadow-sm"
+          ? "bg-background text-foreground shadow-sm dark:bg-muted"
           : "text-muted-foreground hover:text-foreground"
       )}
     >
