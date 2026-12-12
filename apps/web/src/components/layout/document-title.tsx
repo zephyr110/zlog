@@ -5,8 +5,12 @@ import { usePathname } from "next/navigation"
 import { useLocale } from "@/components/layout/i18n-provider"
 import { useSiteConfig } from "@/components/layout/site-config-provider"
 import { useT } from "@/components/layout/trans"
-import { categoryMeta, type CategoryKey } from "@/lib/categories"
-import type { TranslationPath, TranslationValueAt } from "@/lib/i18n"
+import {
+  findCategoryDef,
+  localizedCategoryLabel,
+  type NavCategoryDef,
+} from "@/lib/categories"
+import type { Locale, TranslationPath, TranslationValueAt } from "@/lib/i18n"
 
 type TranslateFn = <P extends TranslationPath>(path: P) => TranslationValueAt<P>
 
@@ -17,12 +21,13 @@ const TITLE_KEYS: Record<string, TranslationPath> = {
   "/about": "about.title",
   "/admin/login": "admin.loginTitle",
   "/admin/dashboard": "admin.dashboard",
-  "/admin/posts": "admin.posts",
+  "/admin/posts": "admin.postsList",
   "/admin/posts/new": "admin.newPost",
   "/admin/posts/edit": "admin.editPost",
-  "/admin/media": "admin.media",
+  "/admin/media": "admin.mediaResources",
   "/admin/comments": "admin.commentsPage",
   "/admin/settings": "admin.settings",
+  "/admin/modules": "admin.moduleSettings",
 }
 
 function pageSegmentFromDocumentTitle(brand: string): string | null {
@@ -47,7 +52,9 @@ function pageSegmentFromDocumentTitle(brand: string): string | null {
 function pageTitleFromPath(
   pathname: string,
   t: TranslateFn,
-  brand: string
+  brand: string,
+  defs: readonly NavCategoryDef[],
+  locale: Locale
 ): string | null | undefined {
   // `null` = use brand only (home). `undefined` = leave document.title alone.
   if (pathname === "/") return null
@@ -60,8 +67,8 @@ function pageTitleFromPath(
     // permanentRedirects to /topics/ before hydration (and next.config
     // redirects cover server responses), so no compat branch is needed.
     const name = pathname.slice("/topics/".length).split("/")[0]
-    const meta = categoryMeta[name as CategoryKey]
-    if (meta) return t(meta.i18nKey) as string
+    const def = findCategoryDef(name, defs)
+    if (def) return localizedCategoryLabel(def, locale)
     return undefined
   }
 
@@ -92,9 +99,11 @@ function pageTitleFromPath(
 function applyDocumentTitle(
   pathname: string,
   t: TranslateFn,
-  brand: string
+  brand: string,
+  defs: readonly NavCategoryDef[],
+  locale: Locale
 ): boolean {
-  const page = pageTitleFromPath(pathname, t, brand)
+  const page = pageTitleFromPath(pathname, t, brand, defs, locale)
   if (page === undefined) return false
   document.title = page === null ? brand : `${brand} | ${page}`
   return true
@@ -113,7 +122,7 @@ export function DocumentTitle() {
 
   useEffect(() => {
     const brand = site.title
-    applyDocumentTitle(pathname, t, brand)
+    applyDocumentTitle(pathname, t, brand, site.navCategories, locale)
 
     // Post pages: h1 / Next metadata may arrive just after this effect.
     if (!pathname.startsWith("/posts/")) return
@@ -121,7 +130,7 @@ export function DocumentTitle() {
     let cancelled = false
     const retry = () => {
       if (cancelled) return
-      applyDocumentTitle(pathname, t, brand)
+      applyDocumentTitle(pathname, t, brand, site.navCategories, locale)
     }
     const raf = requestAnimationFrame(retry)
     const timer = window.setTimeout(retry, 50)
@@ -133,7 +142,7 @@ export function DocumentTitle() {
     }
     // `t` is recreated each render; locale is the real dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sync title to locale/route
-  }, [pathname, locale, site.title])
+  }, [pathname, locale, site.title, site.navCategories])
 
   return null
 }

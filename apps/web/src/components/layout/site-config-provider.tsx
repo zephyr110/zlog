@@ -73,6 +73,11 @@ export function SiteConfigProvider({
           : prev.themeColor,
         aboutContent: s.aboutContent ?? prev.aboutContent,
         aboutContentEn: s.aboutContentEn ?? prev.aboutContentEn,
+        // DTO 里 null 表示“使用内置默认”，与空数组（显式无分类）区分。
+        navCategories: Array.isArray(s.navCategories)
+          ? s.navCategories
+          : defaultSiteConfig.navCategories,
+        navCategoriesCustomized: Array.isArray(s.navCategories),
       }))
     } catch {
       // ignore network errors — keep last known config

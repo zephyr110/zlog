@@ -34,8 +34,8 @@ import {
 import {
   LayoutDashboard,
   FileText,
+  Blocks,
   Image,
-  FolderGit2,
   ExternalLink,
   Settings,
   LogOut,
@@ -55,10 +55,10 @@ const sidebarLinks: {
   icon: LucideIcon
 }[] = [
   { href: "/admin/dashboard", i18nKey: "admin.dashboard", icon: LayoutDashboard },
-  { href: "/admin/posts", i18nKey: "admin.posts", icon: FileText },
-  { href: "/admin/comments", i18nKey: "admin.comments", icon: MessageSquare },
-  { href: "/admin/media", i18nKey: "admin.media", icon: Image },
-  { href: "/admin/projects", i18nKey: "admin.projects", icon: FolderGit2 },
+  { href: "/admin/posts", i18nKey: "admin.postsList", icon: FileText },
+  { href: "/admin/comments", i18nKey: "admin.commentsPage", icon: MessageSquare },
+  { href: "/admin/media", i18nKey: "admin.mediaResources", icon: Image },
+  { href: "/admin/modules", i18nKey: "admin.moduleSettings", icon: Blocks },
 ]
 
 type ThemeMode = "light" | "dark" | "system"

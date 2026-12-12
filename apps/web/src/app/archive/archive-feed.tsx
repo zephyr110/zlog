@@ -8,6 +8,7 @@ import { type PostSummary } from "@zlog/database"
 import { YearNavBar, BackToTopButton } from "@/components/blog/year-nav"
 import { TagBadge } from "@/components/blog/tag-badge"
 import { useT } from "@/components/layout/trans"
+import { useSiteConfig } from "@/components/layout/site-config-provider"
 import { Input } from "@/components/ui/input"
 import { resolveCategory, getCategoryLabel } from "@/lib/categories"
 import { publicTags } from "@/lib/series"
@@ -48,6 +49,7 @@ function formatMonthDay(dateStr: string, locale: string): string {
    *  accessibility tree. */
 export function ArchiveFeed({ posts, allTags }: ArchiveFeedProps) {
   const { t, locale } = useT()
+  const site = useSiteConfig()
   const searchParams = useSearchParams()
   const [activeTag, setActiveTag] = useState<string | null>(null)
   // Year collapse state — a year in this Set means it is collapsed.
@@ -152,8 +154,12 @@ export function ArchiveFeed({ posts, allTags }: ArchiveFeedProps) {
   }
 
   const categories = useMemo(
-    () => [...new Set(allTags.map(resolveCategory))],
-    [allTags]
+    () => [
+      ...new Set(
+        allTags.map((tag) => resolveCategory(tag, site.navCategories))
+      ),
+    ],
+    [allTags, site.navCategories]
   )
 
   const filteredPosts = useMemo(() => {
@@ -162,7 +168,11 @@ export function ArchiveFeed({ posts, allTags }: ArchiveFeedProps) {
     // filter — the pill would otherwise show pressed but filter nothing.
     if (activeTag !== null) {
       result = result.filter((p) =>
-        p.tags.some((tag) => resolveCategory(tag).toLowerCase() === activeTag.toLowerCase())
+        p.tags.some(
+          (tag) =>
+            resolveCategory(tag, site.navCategories).toLowerCase() ===
+            activeTag.toLowerCase()
+        )
       )
     }
     const query = searchQuery.trim()
@@ -175,7 +185,7 @@ export function ArchiveFeed({ posts, allTags }: ArchiveFeedProps) {
       )
     }
     return result
-  }, [posts, activeTag, searchQuery])
+  }, [posts, activeTag, searchQuery, site.navCategories])
 
   // Content hits for the CURRENT query, minus posts already visible in
   // the local (title/description) results — no duplicates on screen. An
@@ -190,7 +200,8 @@ export function ArchiveFeed({ posts, allTags }: ArchiveFeedProps) {
             (activeTag === null ||
               hit.tags.some(
                 (tag) =>
-                  resolveCategory(tag).toLowerCase() === activeTag.toLowerCase()
+                  resolveCategory(tag, site.navCategories).toLowerCase() ===
+                  activeTag.toLowerCase()
               )) &&
             !filteredPosts.some((post) => post.slug === hit.slug)
         )
@@ -381,7 +392,7 @@ export function ArchiveFeed({ posts, allTags }: ArchiveFeedProps) {
                       : "border-border/60 bg-background text-muted-foreground hover:border-foreground/25 hover:text-foreground"
                   )}
                 >
-                  {getCategoryLabel(cat, t)}
+                  {getCategoryLabel(cat, locale, site.navCategories)}
                 </button>
               )
             })}

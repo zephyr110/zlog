@@ -12,6 +12,7 @@ export {
   getAllTags,
   getPostsByCategory,
   getPostsByTag,
+  tagMatchesCategory,
   searchPublishedPosts,
   listPostTitles,
 } from "./content"
@@ -44,7 +45,11 @@ export {
 } from "./media"
 export type { MediaRecord, MediaMeta } from "./media"
 export { getSiteSettings, upsertSiteSettings } from "./site-settings"
-export type { SiteSettingsRecord, SiteSettingsUpdate } from "./site-settings"
+export type {
+  SiteSettingsRecord,
+  SiteSettingsUpdate,
+  NavCategoryRecord,
+} from "./site-settings"
 export {
   listProjects,
   listVisibleProjects,

@@ -38,8 +38,9 @@ import { apiFetch } from "@/lib/api-client"
 import { fetchAdminPosts } from "@/lib/admin-posts"
 import { FormattedDate } from "@/components/blog/formatted-date"
 import { useT } from "@/components/layout/trans"
+import { useSiteConfig } from "@/components/layout/site-config-provider"
 import { toast } from "sonner"
-import { categoryKeys, getCategoryLabel, resolveCategory } from "@/lib/categories"
+import { getCategoryLabel, resolveCategory } from "@/lib/categories"
 import { isPublic, isPublished, isScheduled } from "@/lib/schedule"
 import { cn } from "@/lib/utils"
 import { type PostSummary } from "@zlog/database"
@@ -170,8 +171,12 @@ function TagChips({ tags }: { tags: string[] }) {
   )
 }
 
+/** 主题筛选的「全部」哨兵：分类 key 只允许 [a-z0-9-]，不会与它撞车。 */
+const ALL_TOPICS = "__all__"
+
 function AdminPostsContent() {
-  const { t } = useT()
+  const { t, locale } = useT()
+  const site = useSiteConfig()
   const router = useRouter()
   const searchParams = useSearchParams()
   const initialStatus = searchParams?.get("status")
@@ -181,9 +186,9 @@ function AdminPostsContent() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(() =>
     parseStatusFilter(initialStatus)
   )
-  // "all" or a category key (frontend, backend, ...) — tags roll up to
+  // ALL_TOPICS or a category key (frontend, backend, ...) — tags roll up to
   // their topic via resolveCategory, same as the dashboard chart.
-  const [topicFilter, setTopicFilter] = useState<string>("all")
+  const [topicFilter, setTopicFilter] = useState<string>(ALL_TOPICS)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [deleteTarget, setDeleteTarget] = useState<PostSummary | null>(null)
@@ -221,9 +226,11 @@ function AdminPostsContent() {
     if (statusFilter !== "all") {
       result = result.filter(STATUS_PREDICATES[statusFilter])
     }
-    if (topicFilter !== "all") {
+    if (topicFilter !== ALL_TOPICS) {
       result = result.filter((p) =>
-        p.tags.some((tag) => resolveCategory(tag) === topicFilter)
+        p.tags.some(
+          (tag) => resolveCategory(tag, site.navCategories) === topicFilter
+        )
       )
     }
     if (searchQuery.trim()) {
@@ -231,7 +238,7 @@ function AdminPostsContent() {
       result = result.filter((p) => p.title.toLowerCase().includes(query))
     }
     return result
-  }, [posts, searchQuery, statusFilter, topicFilter])
+  }, [posts, searchQuery, statusFilter, topicFilter, site.navCategories])
 
   const paginatedPosts = useMemo(() => {
     const start = (page - 1) * pageSize
@@ -648,23 +655,31 @@ function AdminPostsContent() {
                 Posts by Topic uses the same resolution). */}
             <Select
               value={topicFilter}
-              onValueChange={(v) => { setTopicFilter(v || "all"); setPage(1) }}
+              onValueChange={(v) => { setTopicFilter(v || ALL_TOPICS); setPage(1) }}
             >
               <SelectTrigger className="w-44">
                 {/* Explicit label: Base UI's SelectValue would otherwise
                     render the raw value ("all", "frontend"…) instead of
                     the translated category name. */}
                 <SelectValue>
-                  {topicFilter === "all"
+                  {topicFilter === ALL_TOPICS
                     ? (t("admin.allTopics"))
-                    : getCategoryLabel(topicFilter, t)}
+                    : getCategoryLabel(
+                        topicFilter,
+                        locale,
+                        site.navCategories
+                      )}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">{t("admin.allTopics")}</SelectItem>
-                {categoryKeys.map((key) => (
-                  <SelectItem key={key} value={key}>
-                    {getCategoryLabel(key, t)}
+                <SelectItem value={ALL_TOPICS}>{t("admin.allTopics")}</SelectItem>
+                {site.navCategories.map((item) => (
+                  <SelectItem key={item.key} value={item.key}>
+                    {getCategoryLabel(
+                      item.key,
+                      locale,
+                      site.navCategories
+                    )}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -685,7 +700,7 @@ function AdminPostsContent() {
                 className="pl-9"
               />
             </div>
-            {(searchQuery || topicFilter !== "all") && (
+            {(searchQuery || topicFilter !== ALL_TOPICS) && (
               <p className="text-sm text-muted-foreground">
                 {filteredPosts.length} / {posts.length} {t("admin.posts")}
               </p>

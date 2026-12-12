@@ -47,7 +47,11 @@ import {
   LanguageSliderRow,
   LanguageSwitcher,
 } from "@/components/layout/language-switcher"
-import { categoryMeta } from "@/lib/categories"
+import {
+  findCategoryDef,
+  localizedCategoryLabel,
+} from "@/lib/categories"
+import { getCategoryIcon } from "@/lib/category-icons"
 import type { NavCategory } from "@/lib/nav-links"
 import {
   LAST_READING_COOKIE,
@@ -257,7 +261,7 @@ function ReadingSidebar({
   collapsed?: boolean
   onToggle?: () => void
 }) {
-  const { t } = useT()
+  const { locale, t } = useT()
   const site = useSiteConfig()
   const pathname = usePathname() ?? ""
   const rail = collapsed && !!onToggle
@@ -494,15 +498,14 @@ function ReadingSidebar({
                   {/* 缩进对齐父级文字，左侧细线标示层级 */}
                   <div className="ml-4.5 flex flex-col gap-1 border-l border-border/60 pl-2 pt-1">
                     {categories.map((cat) => {
-                      const meta =
-                        categoryMeta[cat.key as keyof typeof categoryMeta]
-                      if (!meta) return null
+                      const def = findCategoryDef(cat.key, site.navCategories)
+                      if (!def) return null
                       return (
                         <SidebarRow
                           key={cat.key}
                           href={`/topics/${encodeURIComponent(cat.key)}`}
-                          label={t(meta.i18nKey) as string}
-                          icon={meta.icon}
+                          label={localizedCategoryLabel(def, locale)}
+                          icon={getCategoryIcon(def.icon)}
                           active={
                             pathname === `/topics/${encodeURIComponent(cat.key)}`
                           }

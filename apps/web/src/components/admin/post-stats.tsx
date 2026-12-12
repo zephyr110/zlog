@@ -35,6 +35,7 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart"
 import { useT } from "@/components/layout/trans"
+import { useSiteConfig } from "@/components/layout/site-config-provider"
 import { AdminBlockEmpty } from "@/components/admin/admin-block-empty"
 import { resolveCategory, getCategoryLabel } from "@/lib/categories"
 import { type PostSummary } from "@zlog/database"
@@ -92,7 +93,8 @@ function formatTimelineTick(value: string): string {
 }
 
 export function PostStats({ posts }: PostStatsProps) {
-  const { t } = useT()
+  const { t, locale } = useT()
+  const site = useSiteConfig()
   // Independent ranges: the timeline and topic filters must not share
   // state — changing one chart's range leaves the other untouched.
   const [timelineRange, setTimelineRange] = useState<TimeRange>("all")
@@ -153,7 +155,11 @@ export function PostStats({ posts }: PostStatsProps) {
     for (const p of topicFiltered) {
       // Series tags are metadata, not topics — same rule as every public
       // tag surface (otherwise "series-部署指南" appears as a topic bar).
-      const topics = new Set(publicTags(p.tags).map(resolveCategory))
+      const topics = new Set(
+        publicTags(p.tags).map((tag) =>
+          resolveCategory(tag, site.navCategories)
+        )
+      )
       for (const topic of topics) {
         byTopic[topic] = (byTopic[topic] || 0) + 1
       }
@@ -161,7 +167,7 @@ export function PostStats({ posts }: PostStatsProps) {
     return Object.entries(byTopic)
       .map(([topic, count]) => ({
         topic,
-        label: getCategoryLabel(topic, t),
+        label: getCategoryLabel(topic, locale, site.navCategories),
         count,
       }))
       .sort((a, b) => b.count - a.count)
@@ -171,7 +177,7 @@ export function PostStats({ posts }: PostStatsProps) {
         // Payload fill so ChartTooltipContent indicator matches the bar.
         fill: BAR_COLORS[index % BAR_COLORS.length],
       }))
-  }, [topicFiltered, t])
+  }, [topicFiltered, locale, site.navCategories])
 
   const renderTimeRangeSelect = (
     range: TimeRange,

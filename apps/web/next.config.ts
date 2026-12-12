@@ -21,17 +21,14 @@ const nextConfig: NextConfig = {
           output: "standalone" as const,
         }
       : {
-        // Server/Vercel only — static export cannot emit redirects, so
-        // apps/web/src/app/category/[name]/page.tsx handles that path.
+        // Server/Vercel only. /category/* 不走配置重定向：它由页面自己
+        // 校验分类是否还在导航里（删掉的分类直接 404，见
+        // apps/web/src/app/category/[name]/page.tsx），这条路径在导出/
+        // 桌面构建里也必须一致。
         // /admin has no root page (only /admin/login, /admin/dashboard …),
         // so a bare /admin visit 404s — send visitors to the login page.
         async redirects() {
           return [
-            {
-              source: "/category/:name",
-              destination: "/topics/:name",
-              permanent: true,
-            },
             {
               // 系列 tag（series-*）只是连载的元数据入口——旧的标签页
               // 链接一律永久搬到系列页。三处一致：这里 + vercel.json +

@@ -9,7 +9,10 @@ import { LanguageSwitcher } from "@/components/layout/language-switcher"
 import { ChevronDown } from "lucide-react"
 import { useT } from "@/components/layout/trans"
 import { useSiteConfig } from "@/components/layout/site-config-provider"
-import { categoryMeta } from "@/lib/categories"
+import {
+  findCategoryDef,
+  localizedCategoryLabel,
+} from "@/lib/categories"
 import type { NavCategory } from "@/lib/nav-links"
 import type { TranslationPath } from "@/lib/i18n"
 
@@ -42,7 +45,7 @@ export function MobileNav({
   onTopicsToggle: () => void
   onClose: () => void
 }) {
-  const { t } = useT()
+  const { locale, t } = useT()
   const site = useSiteConfig()
   const pathname = usePathname()
   const topicsId = useId()
@@ -118,8 +121,8 @@ export function MobileNav({
                 >
                   <div className="flex flex-col gap-0.5 pt-1 pb-1 pl-4">
                     {categories.map((cat) => {
-                      const meta = categoryMeta[cat.key as keyof typeof categoryMeta]
-                      if (!meta) return null
+                      const def = findCategoryDef(cat.key, site.navCategories)
+                      if (!def) return null
                       return (
                         <Link
                           key={cat.key}
@@ -132,7 +135,7 @@ export function MobileNav({
                               : "text-muted-foreground hover:text-foreground hover:bg-muted"
                           )}
                         >
-                          {t(meta.i18nKey) as string}
+                          {localizedCategoryLabel(def, locale)}
                         </Link>
                       )
                     })}

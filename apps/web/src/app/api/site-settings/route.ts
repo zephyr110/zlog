@@ -3,7 +3,6 @@ import { revalidatePath, revalidateTag } from "next/cache"
 import { getSiteSettings, upsertSiteSettings } from "@zlog/database"
 import { requireAuth } from "@/lib/api-auth"
 import {
-  getSiteConfig,
   SITE_CONFIG_TAG,
   siteConfigFromRow,
   toSettingsDto,
@@ -11,10 +10,20 @@ import {
 import { defaultSiteConfig } from "@/lib/site-config"
 import { updateSchema } from "@/lib/site-settings-schema"
 
-/** Public — effective site config (defaults merged). */
+/** 后台表单的数据源：直读 DB、绕过 Data Cache，回显的必须是真实已保存值。
+ *  读取失败返回 503 —— 拿默认值冒充会让下一次保存把默认值写进库。 */
 export async function GET() {
-  const config = await getSiteConfig()
-  return NextResponse.json({ settings: toSettingsDto(config) })
+  try {
+    const row = await getSiteSettings()
+    return NextResponse.json({
+      settings: toSettingsDto(siteConfigFromRow(row)),
+    })
+  } catch {
+    return NextResponse.json(
+      { error: "Failed to load site settings" },
+      { status: 503 }
+    )
+  }
 }
 
 /** Auth — persist editable site identity fields. */
@@ -49,6 +58,7 @@ export async function PUT(request: NextRequest) {
     themeColor: patch.themeColor,
     aboutContent: patch.aboutContent,
     aboutContentEn: patch.aboutContentEn,
+    navCategories: patch.navCategories,
   }
 
   // First save with no existing row: fill missing fields from defaults so
@@ -73,6 +83,8 @@ export async function PUT(request: NextRequest) {
         themeColor: patch.themeColor ?? defaultSiteConfig.themeColor,
         aboutContent: patch.aboutContent ?? "",
         aboutContentEn: patch.aboutContentEn ?? "",
+        navCategories:
+          patch.navCategories !== undefined ? patch.navCategories : null,
       })
 
   revalidateTag(SITE_CONFIG_TAG, { expire: 0 })

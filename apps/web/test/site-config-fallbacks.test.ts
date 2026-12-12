@@ -38,6 +38,7 @@ const fullRow: SiteSettingsRecord = {
   themeColor: "blue",
   aboutContent: "自定义中文正文",
   aboutContentEn: "Custom English copy",
+  navCategories: null,
 }
 
 beforeEach(() => {
@@ -66,6 +67,36 @@ describe("getSiteConfig：缓存链路的新增字段", () => {
     expect(config.gitWrappedUsername).toBe("octocat")
   })
 
+  it("nav_categories 为 NULL → 内置分类（未自定义）", async () => {
+    state.record = fullRow
+    const config = await getSiteConfig()
+    expect(config.navCategoriesCustomized).toBe(false)
+    expect(config.navCategories.length).toBeGreaterThan(0)
+    expect(config.navCategories[0].key).toBe("frontend")
+  })
+
+  it("自定义分类（含空数组）透传并标记 customized", async () => {
+    const custom = [
+      {
+        key: "web",
+        labelZh: "网页",
+        labelEn: "Web",
+        descZh: "",
+        descEn: "",
+        icon: "globe",
+      },
+    ]
+    state.record = { ...fullRow, navCategories: custom }
+    let config = await getSiteConfig()
+    expect(config.navCategoriesCustomized).toBe(true)
+    expect(config.navCategories).toEqual(custom)
+
+    state.record = { ...fullRow, navCategories: [] }
+    config = await getSiteConfig()
+    expect(config.navCategoriesCustomized).toBe(true)
+    expect(config.navCategories).toEqual([])
+  })
+
   it("旧缓存条目缺新字段 → ?? 兜底（不得渲染 undefined）", async () => {
     // 先按当前版本完整读一次拿缓存对象的真实形状（cachedLoad 不产出
     // siteUrl/ogImage），再剥掉旧部署写入 Data Cache 时没有的字段。
@@ -77,6 +108,8 @@ describe("getSiteConfig：缓存链路的新增字段", () => {
     delete stale.aboutContent
     delete stale.aboutContentEn
     delete stale.gitWrappedUsername
+    delete stale.navCategories
+    delete stale.navCategoriesCustomized
     delete stale.siteUrl
     delete stale.ogImage
 
@@ -87,5 +120,7 @@ describe("getSiteConfig：缓存链路的新增字段", () => {
     expect(config.aboutContent).toBe("")
     expect(config.aboutContentEn).toBe("")
     expect(config.gitWrappedUsername).toBe("zephyr110")
+    expect(config.navCategoriesCustomized).toBe(false)
+    expect(config.navCategories[0].key).toBe("frontend")
   })
 })

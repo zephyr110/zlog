@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
 import {
+  Blocks,
   Download,
   FileText,
   FolderGit2,
@@ -109,15 +110,34 @@ export function CommandPalette({
     {
       id: "nav-posts",
       group: "nav",
-      label: t("admin.posts") as string,
+      label: t("admin.postsList") as string,
       icon: FileText,
       keywords: ["posts", "articles"],
       run: () => router.push("/admin/posts"),
     },
     {
+      id: "nav-modules",
+      group: "nav",
+      label: t("admin.moduleSettings") as string,
+      icon: Blocks,
+      keywords: [
+        "modules",
+        "navigation",
+        "categories",
+        "about",
+        "projects",
+        "模块",
+        "导航",
+        "分类",
+        "关于",
+        "项目",
+      ],
+      run: () => router.push("/admin/modules"),
+    },
+    {
       id: "nav-comments",
       group: "nav",
-      label: t("admin.comments") as string,
+      label: t("admin.commentsPage") as string,
       icon: MessageSquare,
       keywords: ["comments"],
       run: () => router.push("/admin/comments"),
@@ -125,7 +145,7 @@ export function CommandPalette({
     {
       id: "nav-media",
       group: "nav",
-      label: t("admin.media") as string,
+      label: t("admin.mediaResources") as string,
       icon: Image,
       keywords: ["media", "images", "uploads"],
       run: () => router.push("/admin/media"),
@@ -136,7 +156,7 @@ export function CommandPalette({
       label: t("admin.projects") as string,
       icon: FolderGit2,
       keywords: ["projects", "项目"],
-      run: () => router.push("/admin/projects"),
+      run: () => router.push("/admin/modules?tab=projects"),
     },
     {
       id: "nav-settings",

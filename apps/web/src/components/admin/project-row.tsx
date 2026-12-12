@@ -38,12 +38,12 @@ export function ProjectRow({
   return (
     <div
       className={cn(
-        "flex items-center gap-4 rounded-xl border bg-card p-3 transition-opacity",
+        "flex flex-wrap items-center gap-4 rounded-xl border bg-card p-3 transition-opacity",
         !project.visible && "opacity-60"
       )}
     >
       {/* 封面缩略图（无封面 → 渐变占位） */}
-      <div className="relative aspect-video w-40 shrink-0 overflow-hidden rounded-md">
+      <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-md sm:w-40">
         {project.cover ? (
           // eslint-disable-next-line @next/next/no-img-element -- media-picker 产出 jsdelivr 外链，无需优化器
           <img
@@ -75,8 +75,9 @@ export function ProjectRow({
         )}
       </div>
 
-      {/* 操作区：上架开关 → 上移/下移 → 编辑 → 删除 */}
-      <div className="flex shrink-0 items-center gap-1.5">
+      {/* 操作区：上架开关 → 上移/下移 → 编辑 → 删除。
+          窄屏与中屏换到下一行，避免文字列被压到 0 宽、删除按钮被裁掉。 */}
+      <div className="flex w-full shrink-0 items-center justify-end gap-1.5 lg:w-auto">
         <Switch
           checked={project.visible}
           disabled={busy}

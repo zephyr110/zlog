@@ -433,11 +433,17 @@ export async function getAllTags(): Promise<string[]> {
   return Array.from(tagSet).sort()
 }
 
+/** 分类归属的唯一口径：标签等于 key，或带 `key-` 前缀（顶栏计数同此）。 */
+export function tagMatchesCategory(tag: string, category: string): boolean {
+  const lower = tag.toLowerCase()
+  const key = category.toLowerCase()
+  return lower === key || lower.startsWith(key + "-")
+}
+
 export async function getPostsByCategory(category: string): Promise<PostSummary[]> {
   const posts = await getPublishedPosts()
-  const prefix = category.toLowerCase() + "-"
   return posts.filter((p) =>
-    p.tags.some((t) => t.toLowerCase().startsWith(prefix))
+    p.tags.some((t) => tagMatchesCategory(t, category))
   )
 }
 

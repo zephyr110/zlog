@@ -2,9 +2,11 @@ import { cache } from "react"
 import { unstable_cache } from "next/cache"
 import {
   getSiteSettings,
+  type NavCategoryRecord,
   type SiteSettingsRecord,
 } from "@zlog/database"
 import { defaultSiteConfig, type SiteConfig } from "@/lib/site-config"
+import { DEFAULT_NAV_CATEGORIES } from "@/lib/categories"
 import {
   DEFAULT_BASE_COLOR,
   DEFAULT_THEME_COLOR,
@@ -32,6 +34,8 @@ type SiteSettingsDto = {
   themeColor: ThemeColorName
   aboutContent: string
   aboutContentEn: string
+  /** null = 未自定义（前台使用内置分类）。 */
+  navCategories: NavCategoryRecord[] | null
 }
 
 /**
@@ -76,6 +80,8 @@ export function siteConfigFromRow(
       : DEFAULT_THEME_COLOR,
     aboutContent: row.aboutContent ?? "",
     aboutContentEn: row.aboutContentEn ?? "",
+    navCategories: row.navCategories ?? DEFAULT_NAV_CATEGORIES,
+    navCategoriesCustomized: row.navCategories !== null,
     siteUrl: defaultSiteConfig.siteUrl,
     ogImage: defaultSiteConfig.ogImage,
   }
@@ -98,6 +104,9 @@ export function toSettingsDto(config: SiteConfig): SiteSettingsDto {
     themeColor: config.themeColor,
     aboutContent: config.aboutContent,
     aboutContentEn: config.aboutContentEn,
+    navCategories: config.navCategoriesCustomized
+      ? config.navCategories
+      : null,
   }
 }
 
@@ -126,6 +135,8 @@ async function loadCachedConfig(): Promise<
     themeColor: config.themeColor,
     aboutContent: config.aboutContent,
     aboutContentEn: config.aboutContentEn,
+    navCategories: config.navCategories,
+    navCategoriesCustomized: config.navCategoriesCustomized,
   }
 }
 
@@ -165,6 +176,9 @@ export const getSiteConfig = cache(async (): Promise<SiteConfig> => {
       // "undefined" 当正文；空串触发 i18n 默认文案兜底（同配色先例）。
       aboutContent: cached.aboutContent ?? "",
       aboutContentEn: cached.aboutContentEn ?? "",
+      // ?? default: 跨部署旧缓存没有分类字段——undefined 会让导航整块消失。
+      navCategories: cached.navCategories ?? DEFAULT_NAV_CATEGORIES,
+      navCategoriesCustomized: cached.navCategoriesCustomized ?? false,
       // ?? default: 跨部署旧缓存条目没有此字段——undefined 会拼出
       // "username=undefined" 的坏卡片，用默认值兜底（同上面先例）。
       gitWrappedUsername:
