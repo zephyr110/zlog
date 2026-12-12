@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -19,15 +19,19 @@ import { useSiteConfig } from "@/components/layout/site-config-provider"
 import { toast } from "sonner"
 
 /** GitHub Wrapped 卡片：首页横幅与 /about 共用的年度模块配置。 */
-export function GitWrappedSettings() {
+export function GitWrappedSettings({ active }: { active: boolean }) {
   const { t } = useT()
   const site = useSiteConfig()
   const [username, setUsername] = useState("")
   const [saved, setSaved] = useState("")
+  // 预览用防抖后的名字：卡片会拉取远端统计，逐击键重建代价太大。
+  const [previewName, setPreviewName] = useState("")
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const loadedRef = useRef(false)
 
   useEffect(() => {
+    if (!active || loadedRef.current) return
     let cancelled = false
     async function load() {
       try {
@@ -38,12 +42,15 @@ export function GitWrappedSettings() {
         const value = data.settings?.gitWrappedUsername ?? ""
         setUsername(value)
         setSaved(value)
+        setPreviewName(value)
+        loadedRef.current = true
       } catch {
         if (!cancelled) {
           // 与站点设置同一兜底：加载失败时用上下文显示，避免把空值写回。
           toast.error(t("admin.siteInfoLoadFailed"))
           setUsername(site.gitWrappedUsername)
           setSaved(site.gitWrappedUsername)
+          setPreviewName(site.gitWrappedUsername)
         }
       } finally {
         if (!cancelled) setLoading(false)
@@ -53,9 +60,17 @@ export function GitWrappedSettings() {
     return () => {
       cancelled = true
     }
-    // 初次加载即可；site 上下文只作兜底。
+    // 激活后加载一次；site 上下文只作兜底。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [active])
+
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => setPreviewName(username.trim()),
+      400
+    )
+    return () => window.clearTimeout(timer)
+  }, [username])
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
@@ -80,6 +95,7 @@ export function GitWrappedSettings() {
       }))
       setUsername(value)
       setSaved(value)
+      setPreviewName(value.trim())
       toast.success(t("admin.gitWrappedSaved"))
     } catch {
       toast.error(t("admin.networkError"))
@@ -129,14 +145,14 @@ export function GitWrappedSettings() {
               </div>
             </div>
 
-            {/* 实时预览：用当前输入（含未保存值），空用户名时给占位说明。 */}
+            {/* 预览用停顿后的输入（含未保存值），空用户名时给占位说明。 */}
             <div className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground">
                 {t("admin.gitWrappedPreview")}
               </p>
-              {username.trim() ? (
+              {previewName ? (
                 <div className="max-w-[37.5rem]">
-                  <GitWrappedCard username={username.trim()} />
+                  <GitWrappedCard username={previewName} />
                 </div>
               ) : (
                 <div className="flex aspect-[1200/630] max-w-[37.5rem] items-center justify-center rounded-2xl border border-dashed bg-muted/30 p-6 text-center text-sm text-muted-foreground">

@@ -23,13 +23,22 @@ function AdminModulesContent() {
   const requestedTab = searchParams.get("tab")
   const [tab, setTab] = useState<ModuleTab>("navigation")
 
-  // 深链用于旧 /admin/projects 跳转与命令面板；页签切换本身不写 URL。
+  // URL 是页签的唯一来源：旧 /admin/projects 跳转、命令面板深链、浏览器
+  // 前进/后退都靠它；切页签时写回（replace，不让每次切换都堆历史记录）。
   useEffect(() => {
-    if (isModuleTab(requestedTab)) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- 仅同步 URL 参数，用户切页签不触发
-      setTab(requestedTab)
-    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 同步外部 URL，用户切页签不触发
+    setTab(isModuleTab(requestedTab) ? requestedTab : "navigation")
   }, [requestedTab])
+
+  function handleTabChange(value: string) {
+    const next = value as ModuleTab
+    setTab(next)
+    window.history.replaceState(
+      null,
+      "",
+      `${window.location.pathname}?tab=${next}`
+    )
+  }
 
   const tabs = [
     {
@@ -56,11 +65,7 @@ function AdminModulesContent() {
 
   return (
     <div className="flex flex-1 flex-col gap-6">
-      <Tabs
-        value={tab}
-        onValueChange={(value) => setTab(value as ModuleTab)}
-        className="gap-6"
-      >
+      <Tabs value={tab} onValueChange={handleTabChange} className="gap-6">
         {/* 窄屏放不下四个页签：条内横向滚动，避免把页面撑出横向滚动条。 */}
         <TabsList
           aria-label={t("admin.moduleSettings") as string}
@@ -83,7 +88,7 @@ function AdminModulesContent() {
           <AboutSettings active={tab === "about"} />
         </TabsContent>
         <TabsContent value="wrapped" keepMounted>
-          <GitWrappedSettings />
+          <GitWrappedSettings active={tab === "wrapped"} />
         </TabsContent>
       </Tabs>
     </div>

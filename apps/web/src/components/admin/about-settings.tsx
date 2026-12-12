@@ -40,7 +40,7 @@ export function AboutSettings({ active }: { active: boolean }) {
           <CardDescription>{t("admin.aboutPageDesc") as string}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <AboutContentForm idPrefix="page-about" />
+          <AboutContentForm idPrefix="page-about" active={active} />
           <p className="text-xs text-muted-foreground">
             {t("admin.aboutPageGlobalHint") as string}
           </p>

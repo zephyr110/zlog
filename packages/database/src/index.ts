@@ -12,6 +12,7 @@ export {
   getAllTags,
   getPostsByCategory,
   getPostsByTag,
+  tagMatchesCategory,
   searchPublishedPosts,
   listPostTitles,
 } from "./content"

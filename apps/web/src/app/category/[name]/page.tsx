@@ -1,27 +1,27 @@
-import { permanentRedirect } from "next/navigation"
-import { categoryKeys } from "@/lib/categories"
+import { notFound, permanentRedirect } from "next/navigation"
+import { findCategoryDef } from "@/lib/categories"
 import { getSiteConfig } from "@/lib/get-site-config"
 
 interface LegacyCategoryPageProps {
   params: Promise<{ name: string }>
 }
 
-/** Permanent move: /category/* → /topics/*. Kept so old links and the
- *  static export still resolve known topic keys. Uses permanentRedirect
- *  (308 / instant meta-refresh on export) to match next.config + vercel.json. */
+/** Permanent move: /category/* → /topics/*. Uses permanentRedirect
+ *  (308 / instant meta-refresh on export) so the redirect also works in
+ *  the desktop/static builds where next.config redirects are not emitted.
+ *  This page is the only redirect source: deleted categories 404 here,
+ *  matching /topics instead of hopping to a second 404. */
 export async function generateStaticParams() {
+  // 静态导出只生成当前配置里的分类；删除分类后旧链接直接 404。
   const site = await getSiteConfig()
-  // 保留内置 key：即使后台移除了某分类，历史外链也该跳到 /topics 再看 404。
-  const keys = new Set([
-    ...categoryKeys,
-    ...site.navCategories.map((def) => def.key),
-  ])
-  return [...keys].map((name) => ({ name }))
+  return site.navCategories.map((def) => ({ name: def.key }))
 }
 
 export default async function LegacyCategoryRedirect({
   params,
 }: LegacyCategoryPageProps) {
   const { name } = await params
+  const site = await getSiteConfig()
+  if (!findCategoryDef(name, site.navCategories)) notFound()
   permanentRedirect(`/topics/${name}`)
 }

@@ -238,8 +238,10 @@ export async function getSiteSettings(): Promise<SiteSettingsRecord | null> {
 }
 
 /**
- * Upserts the singleton settings row. Only provided fields are written;
- * omitted fields keep their previous value (or '' on first insert).
+ * Upserts the singleton settings row, writing only the columns present in
+ * `patch`：读-改-写整行会让两个并发保存的面板（如导航分类与 About）互相
+ * 回滚对方刚写的列。未提供的列保持原值（首次插入取 DDL 默认值）；
+ * `navCategories: null` 是显式恢复内置分类，与 undefined（未提供）不同。
  */
 export async function upsertSiteSettings(
   patch: SiteSettingsUpdate
@@ -247,73 +249,62 @@ export async function upsertSiteSettings(
   const db = requireDb()
   await ensureTable(db)
 
-  const existing = await getSiteSettings()
-  const next: SiteSettingsRecord = {
-    name: patch.name ?? existing?.name ?? "",
-    title: patch.title ?? existing?.title ?? "",
-    description: patch.description ?? existing?.description ?? "",
-    authorName: patch.authorName ?? existing?.authorName ?? "",
-    logoUrl: patch.logoUrl ?? existing?.logoUrl ?? "",
-    logoInvertDark: patch.logoInvertDark ?? existing?.logoInvertDark ?? false,
-    githubUrl: patch.githubUrl ?? existing?.githubUrl ?? "",
-    twitterUrl: patch.twitterUrl ?? existing?.twitterUrl ?? "",
-    gitWrappedUsername:
-      patch.gitWrappedUsername ?? existing?.gitWrappedUsername ?? "zephyr110",
-    commentEnabled: patch.commentEnabled ?? existing?.commentEnabled ?? true,
-    projectsEnabled: patch.projectsEnabled ?? existing?.projectsEnabled ?? false,
-    baseColor: patch.baseColor ?? existing?.baseColor ?? "neutral",
-    themeColor: patch.themeColor ?? existing?.themeColor ?? "default",
-    aboutContent: patch.aboutContent ?? existing?.aboutContent ?? "",
-    aboutContentEn: patch.aboutContentEn ?? existing?.aboutContentEn ?? "",
-    // 显式 null = 恢复内置分类，不能和“未提供”（undefined）混为一谈。
-    navCategories:
-      patch.navCategories !== undefined
-        ? patch.navCategories
-        : (existing?.navCategories ?? null),
+  const columns: string[] = []
+  const values: Array<string | number> = []
+  const add = (column: string, value: string | number) => {
+    columns.push(column)
+    values.push(value)
   }
 
+  if (patch.name !== undefined) add("name", patch.name)
+  if (patch.title !== undefined) add("title", patch.title)
+  if (patch.description !== undefined) add("description", patch.description)
+  if (patch.authorName !== undefined) add("author_name", patch.authorName)
+  if (patch.logoUrl !== undefined) add("logo_url", patch.logoUrl)
+  if (patch.logoInvertDark !== undefined)
+    add("logo_invert_dark", patch.logoInvertDark ? 1 : 0)
+  if (patch.githubUrl !== undefined) add("github_url", patch.githubUrl)
+  if (patch.twitterUrl !== undefined) add("twitter_url", patch.twitterUrl)
+  if (patch.gitWrappedUsername !== undefined)
+    add("git_wrapped_username", patch.gitWrappedUsername)
+  if (patch.commentEnabled !== undefined)
+    add("comment_enabled", patch.commentEnabled ? 1 : 0)
+  if (patch.projectsEnabled !== undefined)
+    add("projects_enabled", patch.projectsEnabled ? 1 : 0)
+  if (patch.baseColor !== undefined) add("base_color", patch.baseColor)
+  if (patch.themeColor !== undefined) add("theme_color", patch.themeColor)
+  if (patch.aboutContent !== undefined)
+    add("about_content", patch.aboutContent)
+  if (patch.aboutContentEn !== undefined)
+    add("about_content_en", patch.aboutContentEn)
+  if (patch.navCategories !== undefined)
+    add(
+      "nav_categories",
+      patch.navCategories ? JSON.stringify(patch.navCategories) : ""
+    )
+
+  const insertColumns = ["id", ...columns, "updated_at"].join(", ")
+  const placeholders = [
+    "1",
+    ...columns.map(() => "?"),
+    "strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+  ].join(", ")
+  const conflictUpdates = [
+    ...columns.map((column) => `${column} = excluded.${column}`),
+    "updated_at = excluded.updated_at",
+  ].join(",\n            ")
+
   await db.execute({
-    sql: `INSERT INTO site_settings
-            (id, name, title, description, author_name, logo_url, logo_invert_dark, github_url, twitter_url, git_wrapped_username, comment_enabled, projects_enabled, base_color, theme_color, about_content, about_content_en, nav_categories, updated_at)
-          VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    sql: `INSERT INTO site_settings (${insertColumns})
+          VALUES (${placeholders})
           ON CONFLICT(id) DO UPDATE SET
-            name = excluded.name,
-            title = excluded.title,
-            description = excluded.description,
-            author_name = excluded.author_name,
-            logo_url = excluded.logo_url,
-            logo_invert_dark = excluded.logo_invert_dark,
-            github_url = excluded.github_url,
-            twitter_url = excluded.twitter_url,
-            git_wrapped_username = excluded.git_wrapped_username,
-            comment_enabled = excluded.comment_enabled,
-            projects_enabled = excluded.projects_enabled,
-            base_color = excluded.base_color,
-            theme_color = excluded.theme_color,
-            about_content = excluded.about_content,
-            about_content_en = excluded.about_content_en,
-            nav_categories = excluded.nav_categories,
-            updated_at = excluded.updated_at`,
-    args: [
-      next.name,
-      next.title,
-      next.description,
-      next.authorName,
-      next.logoUrl,
-      next.logoInvertDark ? 1 : 0,
-      next.githubUrl,
-      next.twitterUrl,
-      next.gitWrappedUsername,
-      next.commentEnabled ? 1 : 0,
-      next.projectsEnabled ? 1 : 0,
-      next.baseColor,
-      next.themeColor,
-      next.aboutContent,
-      next.aboutContentEn,
-      next.navCategories ? JSON.stringify(next.navCategories) : "",
-    ],
+            ${conflictUpdates}`,
+    args: values,
   })
 
   scheduleSync()
-  return next
+  // 回读落库结果：并发的另一面板可能刚写了别的列，返回内存补丁会回显过期值。
+  const saved = await getSiteSettings()
+  if (!saved) throw new Error("site_settings row missing after upsert")
+  return saved
 }

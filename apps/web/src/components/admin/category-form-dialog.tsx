@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   Dialog,
   DialogContent,
@@ -25,7 +25,8 @@ import {
 import {
   CATEGORY_ICON_NAMES,
   DEFAULT_CATEGORY_ICON,
-  getCategoryIcon,
+  CategoryIcon,
+  isCategoryIconName,
 } from "@/lib/category-icons"
 
 interface FormState {
@@ -88,6 +89,39 @@ export function CategoryFormDialog({
 
   function patch<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((f) => ({ ...f, [key]: value }))
+  }
+
+  const iconGroupRef = useRef<HTMLDivElement>(null)
+  const checkedIcon = isCategoryIconName(form.icon)
+    ? form.icon
+    : DEFAULT_CATEGORY_ICON
+  // radiogroup 的 roving tabindex：只有选中项（或首项）进 Tab 序列。
+  const focusIconIndex = Math.max(CATEGORY_ICON_NAMES.indexOf(checkedIcon), 0)
+
+  /** 焦点跟随选择，符合 radiogroup 的键盘语义。 */
+  function selectIcon(index: number) {
+    const name = CATEGORY_ICON_NAMES[index]
+    if (!name) return
+    patch("icon", name)
+    iconGroupRef.current
+      ?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+      .item(index)
+      ?.focus()
+  }
+
+  function handleIconKeyDown(e: React.KeyboardEvent) {
+    const current = Math.max(CATEGORY_ICON_NAMES.indexOf(checkedIcon), 0)
+    const last = CATEGORY_ICON_NAMES.length - 1
+    let next: number | null = null
+    // 8 列网格：左右在行内移动，上下跨行；越界不环绕。
+    if (e.key === "ArrowRight") next = current % 8 === 7 ? null : current + 1
+    else if (e.key === "ArrowLeft") next = current % 8 === 0 ? null : current - 1
+    else if (e.key === "ArrowDown")
+      next = current + 8 <= last ? current + 8 : null
+    else if (e.key === "ArrowUp") next = current - 8 >= 0 ? current - 8 : null
+    else return
+    e.preventDefault()
+    if (next !== null) selectIcon(next)
   }
 
   function handleLabelEn(value: string) {
@@ -204,12 +238,13 @@ export function CategoryFormDialog({
           <div className="space-y-2">
             <Label>{t("admin.categoryIcon") as string}</Label>
             <div
+              ref={iconGroupRef}
               role="radiogroup"
               aria-label={t("admin.categoryIcon") as string}
               className="grid grid-cols-8 gap-1.5"
+              onKeyDown={handleIconKeyDown}
             >
-              {CATEGORY_ICON_NAMES.map((name) => {
-                const Icon = getCategoryIcon(name)
+              {CATEGORY_ICON_NAMES.map((name, index) => {
                 const active = form.icon === name
                 return (
                   <button
@@ -219,15 +254,16 @@ export function CategoryFormDialog({
                     aria-checked={active}
                     aria-label={name}
                     title={name}
+                    tabIndex={index === focusIconIndex ? 0 : -1}
                     onClick={() => patch("icon", name)}
                     className={cn(
-                      "flex h-9 items-center justify-center rounded-md border transition-colors",
+                      "flex h-8 items-center justify-center rounded-md border transition-colors",
                       active
                         ? "border-primary bg-primary/10 text-primary dark:text-foreground"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     )}
                   >
-                    <Icon size={16} />
+                    <CategoryIcon name={name} size={16} />
                   </button>
                 )
               })}

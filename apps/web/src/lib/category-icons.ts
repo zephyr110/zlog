@@ -66,7 +66,8 @@ export const CATEGORY_ICON_NAMES = Object.keys(
 export const DEFAULT_CATEGORY_ICON: CategoryIconName = "file-text"
 
 export function isCategoryIconName(value: unknown): value is CategoryIconName {
-  return typeof value === "string" && value in CATEGORY_ICONS
+  // hasOwn：`in` 会命中原型链上的 constructor/__proto__，手改库的脏值会渲染崩溃。
+  return typeof value === "string" && Object.hasOwn(CATEGORY_ICONS, value)
 }
 
 export function getCategoryIcon(name: string | null | undefined): LucideIcon {

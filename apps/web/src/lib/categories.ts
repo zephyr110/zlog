@@ -88,22 +88,29 @@ export function slugifyCategoryKey(value: string): string {
   return slug.slice(0, CATEGORY_KEY_MAX).replace(/-+$/, "")
 }
 
-export type CategoryKey = string
-
 /**
- * 标签 → 分类 key。按 key 长度倒序匹配：自定义分类可能出现
- * `dev` / `devops` 这类前缀重叠，先让更具体的 key 命中。
+ * 标签 → 分类 key。取最长前缀命中：自定义分类可能出现 `dev` / `devops`
+ * 这类前缀重叠，先让更具体的 key 命中。单次遍历，避免热路径（归档、
+ * 搜索筛选）为每个标签重建数组并排序。
  */
 export function resolveCategory(
   tag: string,
   defs: readonly NavCategoryDef[] = DEFAULT_NAV_CATEGORIES
 ): string {
   const lower = tag.toLowerCase()
-  const keys = defs.map((def) => def.key).sort((a, b) => b.length - a.length)
-  for (const key of keys) {
-    if (lower.startsWith(key + "-") || lower === key) return key
+  let best: string | null = null
+  for (const { key } of defs) {
+    if (lower === key) return key
+    if (
+      key.length > (best?.length ?? 0) &&
+      lower.length > key.length &&
+      lower.charCodeAt(key.length) === 45 /* "-" */ &&
+      lower.startsWith(key)
+    ) {
+      best = key
+    }
   }
-  return lower
+  return best ?? lower
 }
 
 export function findCategoryDef(

@@ -60,8 +60,10 @@ export function ProjectsSettings({ active }: { active: boolean }) {
   }, [t])
 
   useEffect(() => {
-    void load() // eslint-disable-line react-hooks/set-state-in-effect -- async fetch, same pattern as admin/media
-  }, [load])
+    // keepMounted：四个面板同屏挂载，非激活页签不该发请求。
+    if (!active || loadedRef.current) return
+    void load()
+  }, [active, load])
 
   /** 总开关：乐观更新 + 失败回滚。 */
   async function handleToggleEnabled(next: boolean) {

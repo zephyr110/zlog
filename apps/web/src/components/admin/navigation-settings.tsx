@@ -24,7 +24,12 @@ import {
   localizedCategoryLabel,
   type NavCategoryDef,
 } from "@/lib/categories"
-import { getCategoryIcon } from "@/lib/category-icons"
+import { CategoryIcon } from "@/lib/category-icons"
+
+/** 列表快照（null/坏数据统一记作 "default"），保存前对账用。 */
+function serializeCategories(raw: unknown): string {
+  return Array.isArray(raw) ? JSON.stringify(raw) : "default"
+}
 
 /** 导航分类配置：模块面板的「导航分类」页签。 */
 export function NavigationSettings({ active }: { active: boolean }) {
@@ -36,6 +41,8 @@ export function NavigationSettings({ active }: { active: boolean }) {
   const [error, setError] = useState(false)
   // 是否成功加载过：重载失败时保留现有列表，只 toast。
   const loadedRef = useRef(false)
+  // 最近一次与库同步的列表快照：保存前对账，防另一窗口的改动被整表覆盖。
+  const baselineRef = useRef("default")
   const [saving, setSaving] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<NavCategoryDef | null>(null)
@@ -51,6 +58,7 @@ export function NavigationSettings({ active }: { active: boolean }) {
       const isCustom = Array.isArray(raw)
       setItems(isCustom ? (raw as NavCategoryDef[]) : DEFAULT_NAV_CATEGORIES)
       setCustomized(isCustom)
+      baselineRef.current = serializeCategories(raw)
       loadedRef.current = true
       setError(false)
     } catch {
@@ -63,8 +71,10 @@ export function NavigationSettings({ active }: { active: boolean }) {
   }, [t])
 
   useEffect(() => {
-    void load() // eslint-disable-line react-hooks/set-state-in-effect -- async fetch, same pattern as admin/projects
-  }, [load])
+    // keepMounted：四个面板同屏挂载，非激活页签不该发请求。
+    if (!active || loadedRef.current) return
+    void load()
+  }, [active, load])
 
   /** 整表写回 + 同步上下文。返回 false 时由调用方回滚本地列表。 */
   async function persist(
@@ -73,6 +83,16 @@ export function NavigationSettings({ active }: { active: boolean }) {
   ): Promise<boolean> {
     setSaving(true)
     try {
+      // 面板可能挂很久：库里的列表若已被另一窗口改过，整表写回会吞掉那些改动。
+      const check = await apiFetch("/api/site-settings")
+      if (check.ok) {
+        const latest = (await check.json())?.settings?.navCategories
+        if (serializeCategories(latest) !== baselineRef.current) {
+          toast.error(t("admin.categoryConflictReloaded") as string)
+          await load()
+          return false
+        }
+      }
       const res = await apiFetch("/api/site-settings", {
         method: "PUT",
         body: JSON.stringify({ navCategories: next }),
@@ -89,6 +109,7 @@ export function NavigationSettings({ active }: { active: boolean }) {
         ? (raw as NavCategoryDef[])
         : DEFAULT_NAV_CATEGORIES
       const savedCustomized = Array.isArray(raw)
+      baselineRef.current = serializeCategories(raw)
       setItems(savedList)
       setCustomized(savedCustomized)
       site.setSiteConfig((prev) => ({
@@ -119,7 +140,8 @@ export function NavigationSettings({ active }: { active: boolean }) {
       next,
       t(editing ? "admin.categorySaved" : "admin.categoryCreated") as string
     )
-    if (!ok) setItems(prev)
+    // 冲突时 persist 已重载最新列表（新引用）；此时别再回滚成旧值。
+    if (!ok) setItems((cur) => (cur === next ? prev : cur))
     return ok
   }
 
@@ -133,7 +155,8 @@ export function NavigationSettings({ active }: { active: boolean }) {
     next.splice(target, 0, moved)
     setItems(next)
     const ok = await persist(next)
-    if (!ok) setItems(prev)
+    // 冲突时 persist 已重载最新列表（新引用）；此时别再回滚成旧值。
+    if (!ok) setItems((cur) => (cur === next ? prev : cur))
   }
 
   async function handleDelete() {
@@ -142,7 +165,8 @@ export function NavigationSettings({ active }: { active: boolean }) {
     const next = items.filter((c) => c.key !== deleting.key)
     setItems(next)
     const ok = await persist(next, t("admin.categoryDeleted") as string)
-    if (!ok) setItems(prev)
+    // 冲突时 persist 已重载最新列表（新引用）；此时别再回滚成旧值。
+    if (!ok) setItems((cur) => (cur === next ? prev : cur))
     else setDeleting(null)
   }
 
@@ -153,7 +177,7 @@ export function NavigationSettings({ active }: { active: boolean }) {
 
   function openCreate() {
     if (items && items.length >= CATEGORY_MAX_COUNT) {
-      toast.error(t("admin.categoryLimitReached") as string)
+      toast.error(limitMessage)
       return
     }
     setEditing(null)
@@ -161,6 +185,9 @@ export function NavigationSettings({ active }: { active: boolean }) {
   }
 
   const limitReached = (items?.length ?? 0) >= CATEGORY_MAX_COUNT
+  const limitMessage = (t("admin.categoryLimitReached") as (
+    max: number
+  ) => string)(CATEGORY_MAX_COUNT)
   const deletingName = deleting
     ? localizedCategoryLabel(deleting, locale)
     : ""
@@ -182,11 +209,7 @@ export function NavigationSettings({ active }: { active: boolean }) {
           )}
           <Button
             disabled={saving || items === null || limitReached}
-            title={
-              limitReached
-                ? (t("admin.categoryLimitReached") as string)
-                : undefined
-            }
+            title={limitReached ? limitMessage : undefined}
             onClick={openCreate}
           >
             <Plus size={16} />
@@ -208,16 +231,17 @@ export function NavigationSettings({ active }: { active: boolean }) {
       ) : items === null ? (
         <div className="flex flex-col gap-4">
           {[0, 1, 2].map((i) => (
+            // 与 CategoryRow 同构：窄屏下操作区换行铺满，骨架同宽。
             <div
               key={i}
-              className="flex items-center gap-4 rounded-xl border bg-card p-3"
+              className="flex flex-wrap items-center gap-4 rounded-xl border bg-card p-3"
             >
               <Skeleton className="size-10 shrink-0 rounded-lg" />
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <div className="flex min-w-0 flex-1 flex-col space-y-1">
                 <Skeleton className="h-4 w-1/3 rounded" />
                 <Skeleton className="h-3.5 w-1/2 rounded" />
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
+              <div className="flex w-full shrink-0 items-center justify-end gap-1.5 sm:w-auto">
                 {[0, 1, 2, 3].map((j) => (
                   <Skeleton key={j} className="size-8 rounded-md" />
                 ))}
@@ -264,24 +288,22 @@ export function NavigationSettings({ active }: { active: boolean }) {
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
-                    {items.map((def) => {
-                      const Icon = getCategoryIcon(def.icon)
-                      return (
-                        <span
-                          key={def.key}
-                          title={def.key}
-                          className="inline-flex items-center gap-1.5 rounded-full border bg-background px-2.5 py-1 text-xs"
-                        >
-                          <Icon
-                            size={13}
-                            className="shrink-0 text-muted-foreground"
-                          />
-                          <span className="font-medium">
-                            {localizedCategoryLabel(def, locale)}
-                          </span>
+                    {items.map((def) => (
+                      <span
+                        key={def.key}
+                        title={def.key}
+                        className="inline-flex items-center gap-1.5 rounded-full border bg-background px-2.5 py-1 text-xs"
+                      >
+                        <CategoryIcon
+                          name={def.icon}
+                          size={13}
+                          className="shrink-0 text-muted-foreground"
+                        />
+                        <span className="font-medium">
+                          {localizedCategoryLabel(def, locale)}
                         </span>
-                      )
-                    })}
+                      </span>
+                    ))}
                   </div>
                 )}
               </div>

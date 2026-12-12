@@ -15,7 +15,7 @@ import {
   findCategoryDef,
   localizedCategoryLabel,
 } from "@/lib/categories"
-import { getCategoryIcon } from "@/lib/category-icons"
+import { CategoryIcon } from "@/lib/category-icons"
 import { SearchInput } from "@/components/layout/search-input"
 import { MobileNav } from "@/components/layout/mobile-nav"
 import { DesktopModeSwitch } from "@/components/desktop/desktop-mode-switch"
@@ -128,7 +128,6 @@ export function Header({ categories }: { categories: NavCategory[] }) {
                         categories.map((cat) => {
                           const def = findCategoryDef(cat.key, site.navCategories)
                           if (!def) return null
-                          const Icon = getCategoryIcon(def.icon)
                           const active = pathname === `/topics/${encodeURIComponent(cat.key)}`
                           return (
                             <NavigationMenu.Link
@@ -145,7 +144,7 @@ export function Header({ categories }: { categories: NavCategory[] }) {
                                 "flex size-8 shrink-0 items-center justify-center rounded-lg",
                                 active ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
                               )}>
-                                <Icon size={16} />
+                                <CategoryIcon name={def.icon} size={16} />
                               </div>
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center justify-between">

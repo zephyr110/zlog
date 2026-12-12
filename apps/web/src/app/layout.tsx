@@ -17,7 +17,7 @@ import { getSiteConfig } from "@/lib/get-site-config"
 import { FAVICON_DARK, FAVICON_LIGHT } from "@/lib/site-config"
 import { defaultLocale } from "@/lib/i18n"
 import { isDesktopBuild } from "@/lib/desktop"
-import { getAllTags } from "@zlog/database"
+import { getAllTags, tagMatchesCategory } from "@zlog/database"
 import { unstable_cache } from "next/cache"
 import "katex/dist/katex.min.css"
 import "./globals.css"
@@ -106,10 +106,8 @@ export default async function RootLayout({
   const [tags, site] = await Promise.all([getNavTags(), getSiteConfig()])
   const navCategories = site.navCategories.map((def) => ({
     key: def.key,
-    count: tags.filter((t) => {
-      const lower = t.toLowerCase()
-      return lower === def.key || lower.startsWith(def.key + "-")
-    }).length,
+    // 与 getPostsByCategory 共用同一归属判定，避免顶栏与分类页口径不一。
+    count: tags.filter((t) => tagMatchesCategory(t, def.key)).length,
   }))
   // 未自定义：保留旧行为，只显示有文章的；全空时回退显示全部分类。
   // 已自定义：后台列表即权威，0 篇也照常显示（空分类是一个待填充的入口）。

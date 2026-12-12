@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
@@ -18,15 +18,24 @@ type FormState = {
 const EMPTY: FormState = { aboutContent: "", aboutContentEn: "" }
 
 /** /about 页面的「关于我」正文编辑器（模块级配置）。 */
-export function AboutContentForm({ idPrefix = "about" }: { idPrefix?: string }) {
+export function AboutContentForm({
+  idPrefix = "about",
+  active = true,
+}: {
+  idPrefix?: string
+  /** keepMounted 页签：仅激活时才首次加载。 */
+  active?: boolean
+}) {
   const { t } = useT()
   const site = useSiteConfig()
   const [form, setForm] = useState<FormState>(EMPTY)
   const [saved, setSaved] = useState<FormState>(EMPTY)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const loadedRef = useRef(false)
 
   useEffect(() => {
+    if (!active || loadedRef.current) return
     let cancelled = false
     async function load() {
       try {
@@ -41,6 +50,7 @@ export function AboutContentForm({ idPrefix = "about" }: { idPrefix?: string }) 
         }
         setForm(next)
         setSaved(next)
+        loadedRef.current = true
       } catch {
         if (!cancelled) {
           // 与站点设置表单同一兜底：加载失败用当前上下文显示，避免把
@@ -61,9 +71,9 @@ export function AboutContentForm({ idPrefix = "about" }: { idPrefix?: string }) 
     return () => {
       cancelled = true
     }
-    // 初次加载即可；site 上下文只作兜底。
+    // 激活后加载一次；site 上下文只作兜底。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [active])
 
   const dirty =
     form.aboutContent !== saved.aboutContent ||
@@ -74,11 +84,19 @@ export function AboutContentForm({ idPrefix = "about" }: { idPrefix?: string }) 
     if (!dirty) return
     setSaving(true)
     try {
-      // 只提交正文两字段，避免覆盖其他全局站点设置。
+      // 只提交真正改过的字段：未改的语言字段可能已被另一窗口更新，
+      // 整表提交会把它的新值回滚成我们手里的旧值。
+      const patch: Partial<FormState> = {}
+      if (form.aboutContent !== saved.aboutContent) {
+        patch.aboutContent = form.aboutContent
+      }
+      if (form.aboutContentEn !== saved.aboutContentEn) {
+        patch.aboutContentEn = form.aboutContentEn
+      }
       const res = await apiFetch("/api/site-settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify(patch),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -91,7 +109,7 @@ export function AboutContentForm({ idPrefix = "about" }: { idPrefix?: string }) 
         aboutContent: s.aboutContent ?? prev.aboutContent,
         aboutContentEn: s.aboutContentEn ?? prev.aboutContentEn,
       }))
-      setSaved(form)
+      setSaved((prev) => ({ ...prev, ...patch }))
       toast.success(t("admin.aboutPageSaved"))
     } catch {
       toast.error(t("admin.networkError"))
