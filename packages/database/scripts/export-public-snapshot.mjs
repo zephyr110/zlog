@@ -108,6 +108,9 @@ try {
     ["DELETE FROM analytics_monthly", "analytics_monthly"],
     // 公开内容不引用 /api/media（封面均为外链；唯一引用在草稿里，随草稿删除）
     ["DELETE FROM media", "media"],
+    // 用 DROP TABLE IF EXISTS：旧库可能还没懒建这张表，DELETE 会因 no such
+    // table 失败；公开快照不需要该表。
+    ["DROP TABLE IF EXISTS admin_refresh_tokens", "admin_refresh_tokens"],
     [`DELETE FROM posts WHERE NOT (${PUBLIC_POSTS})`, "non-public posts"],
     ["DELETE FROM comments WHERE post_slug NOT IN (SELECT slug FROM posts)", "orphan comments"],
     ["UPDATE comments SET author_email = '', ip_hash = ''", "comment privacy fields"],
@@ -118,6 +121,10 @@ try {
   const checks = [
     ["SELECT COUNT(*) AS n FROM users", "users"],
     ["SELECT COUNT(*) AS n FROM media", "media"],
+    [
+      "SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'admin_refresh_tokens'",
+      "admin_refresh_tokens",
+    ],
     [`SELECT COUNT(*) AS n FROM posts WHERE NOT (${PUBLIC_POSTS})`, "non-public posts"],
     ["SELECT COUNT(*) AS n FROM comments WHERE post_slug NOT IN (SELECT slug FROM posts)", "orphan comments"],
     ["SELECT COUNT(*) AS n FROM comments WHERE author_email <> '' OR ip_hash <> ''", "comment privacy fields"],
