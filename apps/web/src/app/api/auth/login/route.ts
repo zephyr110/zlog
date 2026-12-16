@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
-import { createToken, attemptLogin } from "@zlog/auth"
+import { createToken, attemptLogin, issueRefreshToken } from "@zlog/auth"
 import { lockedResponse } from "@/lib/auth-lockout"
-import { ADMIN_TOKEN_COOKIE, adminCookieOptions } from "@/lib/auth-cookie"
+import { setAdminSessionCookies } from "@/lib/admin-session-cookies"
 
 export async function POST(request: NextRequest) {
   try {
@@ -31,18 +31,20 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const token = await createToken(attempt.user)
+    const accessToken = await createToken(attempt.user)
+    const refreshToken = await issueRefreshToken(attempt.user)
+    if (!refreshToken) {
+      return NextResponse.json(
+        { error: "Internal server error" },
+        { status: 500 }
+      )
+    }
 
-    // The JWT rides ONLY in an HttpOnly + Secure + SameSite=Lax cookie —
-    // it is never returned to JavaScript, so XSS can't read it and
-    // cross-site POSTs can't carry it (CSRF). API auth reads the cookie
-    // via requireAuth; proxy.ts reads it to gate /admin routes.
+    // Both tokens ride ONLY in HttpOnly + Secure + SameSite=Lax cookies —
+    // never returned to JavaScript, so XSS can't read them and cross-site
+    // POSTs can't carry them (CSRF).
     const res = NextResponse.json({ user: attempt.user })
-    res.cookies.set(
-      ADMIN_TOKEN_COOKIE,
-      token,
-      adminCookieOptions(request.nextUrl.protocol, request.nextUrl.hostname)
-    )
+    setAdminSessionCookies(res, request.nextUrl, { accessToken, refreshToken })
     return res
   } catch (error) {
     console.error("Login error:", error)

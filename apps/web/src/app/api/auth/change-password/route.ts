@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { requireAuth } from "@/lib/api-auth"
 import { isDemoMode } from "@/lib/demo-mode"
-import { verifyLogin, hashPassword, recordFailedAttempt } from "@zlog/auth"
+import {
+  verifyLogin,
+  hashPassword,
+  recordFailedAttempt,
+  revokeAllRefreshTokens,
+} from "@zlog/auth"
 import { setUserPassword, clearLoginFailures } from "@zlog/database"
 
 const changePasswordSchema = z.object({
@@ -67,6 +72,8 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       )
     }
+
+    await revokeAllRefreshTokens(user.username)
 
     // A successful password change is proof of legitimate admin access —
     // clear any failure streak (also unblocks a login lockout that a

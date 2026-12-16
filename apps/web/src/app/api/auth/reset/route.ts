@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { isDemoMode } from "@/lib/demo-mode"
-import { attemptRecoveryKey, hashPassword } from "@zlog/auth"
+import { attemptRecoveryKey, hashPassword, revokeAllRefreshTokens } from "@zlog/auth"
 import { setUserPassword } from "@zlog/database"
 import { lockedResponse } from "@/lib/auth-lockout"
 
@@ -70,6 +70,8 @@ export async function POST(request: NextRequest) {
         { status: 500 }
       )
     }
+
+    await revokeAllRefreshTokens(username)
 
     // Recovery key intentionally stays valid (single-admin blog) — the
     // user can rotate it any time from Settings once signed back in.
