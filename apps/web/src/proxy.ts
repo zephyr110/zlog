@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
-import { verifyToken } from "@zlog/auth"
-import { ADMIN_TOKEN_COOKIE } from "@/lib/auth-cookie"
+import { verifyToken, validateRefreshToken } from "@zlog/auth"
+import { ADMIN_REFRESH_COOKIE, ADMIN_TOKEN_COOKIE } from "@/lib/auth-cookie"
 import {
   isAdminPath,
   isAppRouterRscRequest,
@@ -26,6 +26,11 @@ export async function proxy(request: NextRequest) {
   const token = request.cookies.get(ADMIN_TOKEN_COOKIE)?.value
   const user = token ? await verifyToken(token) : null
 
+  // 只读兜底：access 过期但 refresh 仍有效时先放行，客户端会静默调
+  // /api/auth/refresh 换新；proxy 本身绝不轮换、不写库。
+  const refreshRaw = user ? null : request.cookies.get(ADMIN_REFRESH_COOKIE)?.value
+  const refreshedUser = refreshRaw ? await validateRefreshToken(refreshRaw) : null
+
   // Document navigations without a session go to login. RSC client
   // navigations must not 302 — Next then renders the global error page
   // ("This page couldn’t load / Reload to try again, or go back").
@@ -33,7 +38,7 @@ export async function proxy(request: NextRequest) {
   if (
     shouldRedirectAdminToLogin({
       pathname,
-      hasUser: !!user,
+      hasUser: !!user || !!refreshedUser,
       isRsc: isAppRouterRscRequest(request.headers),
     })
   ) {
