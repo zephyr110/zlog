@@ -10,7 +10,7 @@ import {
 } from "@zlog/database"
 import { type AuthUser } from "@zlog/core"
 
-const JWT_EXPIRATION = "7d"
+const ACCESS_TOKEN_TTL = "15m"
 
 function getJwtSecret(): Uint8Array {
   const secret = process.env.SESSION_SECRET
@@ -32,7 +32,7 @@ function getJwtSecret(): Uint8Array {
  * Resolve the password hash + version for a username from the database.
  * Returns null when the user does not exist or the database is unavailable.
  */
-async function resolveCredential(
+export async function resolveCredential(
   username: string
 ): Promise<{ hash: string; version: string } | null> {
   const dbUser = await getUserByUsername(username)
@@ -43,16 +43,18 @@ async function resolveCredential(
 export async function createToken(user: AuthUser): Promise<string> {
   const credential = await resolveCredential(user.username)
   const version = credential?.version ?? "none"
-  return new SignJWT({ username: user.username, pv: version })
+  return new SignJWT({ username: user.username, pv: version, typ: "access" })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime(JWT_EXPIRATION)
+    .setExpirationTime(ACCESS_TOKEN_TTL)
     .sign(getJwtSecret())
 }
 
 export async function verifyToken(token: string): Promise<AuthUser | null> {
   try {
     const { payload } = await jwtVerify(token, getJwtSecret())
+    // 只接受 access JWT：旧 7d token（无 typ）及其它类型一律拒绝
+    if (payload.typ !== "access") return null
     const username = payload.username
     if (typeof username !== "string" || !username) return null
 
