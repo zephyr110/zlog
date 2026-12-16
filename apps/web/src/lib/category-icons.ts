@@ -25,6 +25,14 @@ import {
   Leaf,
   Lightbulb,
   Database,
+  CpuAi,
+  BrainCircuit,
+  Sparkles,
+  MessageSquareCode,
+  CodeXml,
+  Braces,
+  GitBranch,
+  Bug,
   type LucideIcon,
 } from "lucide-react"
 
@@ -55,6 +63,14 @@ export const CATEGORY_ICONS = {
   leaf: Leaf,
   lightbulb: Lightbulb,
   database: Database,
+  "cpu-ai": CpuAi,
+  "brain-circuit": BrainCircuit,
+  sparkles: Sparkles,
+  "message-square-code": MessageSquareCode,
+  "code-xml": CodeXml,
+  braces: Braces,
+  "git-branch": GitBranch,
+  bug: Bug,
 } as const satisfies Record<string, LucideIcon>
 
 export type CategoryIconName = keyof typeof CATEGORY_ICONS
