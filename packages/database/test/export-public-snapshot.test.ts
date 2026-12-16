@@ -19,6 +19,7 @@ const SECRETS = [
   "DRAFT SECRET BODY",
   "HIDDEN SECRET BODY",
   "FUTURE SECRET BODY",
+  "REFRESHTOKENHASH0005",
 ]
 
 afterAll(() => rmSync(tmp, { recursive: true, force: true }))
@@ -38,6 +39,7 @@ describe("export-public-snapshot.mjs", () => {
         "CREATE TABLE comments (id INTEGER PRIMARY KEY, post_slug TEXT, author_name TEXT, author_email TEXT, content TEXT, ip_hash TEXT)",
         "CREATE TABLE projects (id INTEGER PRIMARY KEY, visible INTEGER)",
         "CREATE TABLE site_settings (id INTEGER PRIMARY KEY, name TEXT)",
+        "CREATE TABLE admin_refresh_tokens (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE)",
         [
           "INSERT INTO users (password_hash, recovery_hash) VALUES (?, ?), (?, ?)",
           ["USERHASHSECRET0001", "RECOVERYSECRET0002", "x", "y"],
@@ -56,6 +58,7 @@ describe("export-public-snapshot.mjs", () => {
         "INSERT INTO comments (post_slug, author_name, author_email, content, ip_hash) VALUES ('draft-post', 'Bob', 'draft@example.com', 'DRAFT COMMENT', 'IPHASHSECRET0004')",
         "INSERT INTO projects (visible) VALUES (1), (0)",
         "INSERT INTO site_settings (id, name) VALUES (1, 'Zlog')",
+        "INSERT INTO admin_refresh_tokens (id, token_hash) VALUES ('rt1', 'REFRESHTOKENHASH0005')",
       ],
       "write"
     )
@@ -83,6 +86,11 @@ describe("export-public-snapshot.mjs", () => {
       expect(await count("SELECT COUNT(*) AS n FROM comments WHERE author_email <> '' OR ip_hash <> ''")).toBe(0)
       expect(await count("SELECT COUNT(*) AS n FROM projects")).toBe(1)
       expect(await count("SELECT COUNT(*) AS n FROM site_settings")).toBe(1)
+      expect(
+        await count(
+          "SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'admin_refresh_tokens'"
+        )
+      ).toBe(0)
     } finally {
       check.close()
     }

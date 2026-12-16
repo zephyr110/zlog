@@ -1,15 +1,19 @@
 /**
- * Admin session cookie — set server-side so the JWT never reaches
+ * Admin session cookies — set server-side so the tokens never reach
  * JavaScript:
  *
- * - `HttpOnly`: `document.cookie` can't read it, so any XSS on the blog
+ * - `blog-admin-token`: short-lived access JWT (15m).
+ * - `blog-admin-refresh`: 7-day sliding refresh token (opaque, hashed
+ *   at rest in the database).
+ *
+ * - `HttpOnly`: `document.cookie` can't read them, so any XSS on the blog
  *   (e.g. a hostile uploaded SVG opened as a document) can't exfiltrate
- *   the admin token.
+ *   the admin tokens.
  * - `Secure`: never sent in cleartext, except from loopback origins
  *   (localhost / 127.0.0.1 / ::1), which browsers treat as trustworthy
  *   — that keeps local dev and the desktop app (http://127.0.0.1)
  *   working.
- * - `SameSite=Lax`: the cookie is withheld from cross-site POSTs, which
+ * - `SameSite=Lax`: the cookies are withheld from cross-site POSTs, which
  *   blocks the classic form-based CSRF against the admin APIs.
  *
  * This module is deliberately client-safe (no node: imports): the web
@@ -18,10 +22,13 @@
  */
 
 export const ADMIN_TOKEN_COOKIE = "blog-admin-token"
+export const ADMIN_REFRESH_COOKIE = "blog-admin-refresh"
 
-/** JWT lifetime — keep the cookie max-age in lockstep (auth JWT_EXPIRATION
- *  is 7d). */
-export const ADMIN_SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60
+/** Access JWT lifetime — keep in lockstep with @zlog/auth's 15m TTL. */
+export const ADMIN_ACCESS_MAX_AGE_SECONDS = 15 * 60
+
+/** Refresh token lifetime — 7-day sliding, reset on every refresh. */
+export const ADMIN_REFRESH_MAX_AGE_SECONDS = 7 * 24 * 60 * 60
 
 export interface AdminCookieOptions {
   httpOnly: true
@@ -41,21 +48,22 @@ export function isLoopbackHost(hostname: string): boolean {
 }
 
 /**
- * Cookie flags for the admin session. `Secure` is only safe to set when
- * the connection is https or the host is loopback — Chromium, Firefox
+ * Cookie flags for an admin session cookie. `Secure` is only safe to set
+ * when the connection is https or the host is loopback — Chromium, Firefox
  * and Safari all accept Secure cookies from loopback origins, so the
  * desktop app and local dev keep working; any other plain-http host gets
  * an insecure cookie exactly like before.
  */
 export function adminCookieOptions(
   protocol: string,
-  hostname: string
+  hostname: string,
+  maxAge: number
 ): AdminCookieOptions {
   return {
     httpOnly: true,
     secure: protocol === "https:" || isLoopbackHost(hostname),
     sameSite: "lax",
     path: "/",
-    maxAge: ADMIN_SESSION_MAX_AGE_SECONDS,
+    maxAge,
   }
 }

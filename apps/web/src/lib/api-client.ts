@@ -1,9 +1,9 @@
 /**
  * Client-side admin session helpers.
  *
- * The session JWT itself lives ONLY in an HttpOnly cookie set by
- * /api/auth/login — JavaScript never sees it (see lib/auth-cookie.ts).
- * What the client tracks instead:
+ * The session tokens live ONLY in HttpOnly cookies set by /api/auth/* —
+ * JavaScript never sees them (see lib/auth-cookie.ts). What the client
+ * tracks instead:
  *  - a non-sensitive localStorage flag mirroring "a session exists",
  *    used for analytics suppression and the footer's admin link;
  *  - an event dispatched on login/logout so same-tab listeners (and the
@@ -21,12 +21,13 @@ export const ADMIN_SESSION_FLAG = "zlog-admin-session"
 export const ADMIN_SESSION_EVENT = "zlog:admin-session"
 const REQUEST_TIMEOUT = 15_000
 
-// Routes whose 401 responses are business errors (wrong password),
-// not expired/invalid sessions — never redirect on these.
+// Routes whose 401 responses are business errors (wrong password) or are
+// handled by the refresh flow itself — never auto-refresh or redirect on these.
 const AUTH_EXEMPT_PATHS = [
   "/api/auth/login",
   "/api/auth/change-password",
   "/api/auth/reset", // wrong recovery key is a business error, not a dead session
+  "/api/auth/refresh",
 ]
 
 function notifyAdminSessionChange(): void {
@@ -43,7 +44,7 @@ export function hasAdminSession(): boolean {
 
 /**
  * Called after a successful login. The server already set the HttpOnly
- * session cookie; this mirrors a localStorage flag (for client-side
+ * session cookies; this mirrors a localStorage flag (for client-side
  * session detection) and notifies same-tab listeners.
  */
 export function setToken(): void {
@@ -54,8 +55,9 @@ export function setToken(): void {
 }
 
 /** Clear the session: drop the local flag immediately (client state must
- *  not depend on a network round-trip), then ask the server to delete
- *  the HttpOnly cookie. Best effort — the request is fire-and-forget. */
+ *  not depend on a network round-trip), then ask the server to revoke
+ *  the refresh token and delete both HttpOnly cookies. Best effort —
+ *  the request is fire-and-forget. */
 export async function clearToken(): Promise<void> {
   if (typeof window !== "undefined") {
     localStorage.removeItem(ADMIN_SESSION_FLAG)
@@ -79,22 +81,44 @@ function redirectToLogin(): void {
   }
 }
 
+// Single-flight refresh: concurrent 401s share one POST so a burst of
+// parallel requests can't rotate the refresh token several times at once.
+let refreshInFlight: Promise<boolean> | null = null
+
+function refreshAdminSession(): Promise<boolean> {
+  if (!refreshInFlight) {
+    refreshInFlight = fetch("/api/auth/refresh", { method: "POST" })
+      .then((res) => res.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshInFlight = null
+      })
+  }
+  return refreshInFlight
+}
+
 interface ApiFetchOptions extends RequestInit {
-  /** Skip the 401 → login redirect for this request. */
+  /** Skip the final 401 → login redirect (refresh is still attempted). */
   skipAuthRedirect?: boolean
   /** Override the default 15s timeout (e.g. image uploads, which include
    *  compression + a GitHub push and can take 10-60s). */
   timeout?: number
 }
 
+function isAuthExempt(url: string): boolean {
+  return AUTH_EXEMPT_PATHS.some((path) => url.includes(path))
+}
+
 /**
  * fetch wrapper with:
- * - automatic cookie-based auth (the HttpOnly session cookie is sent by
+ * - automatic cookie-based auth (the HttpOnly session cookies are sent by
  *   the browser on same-origin requests — no Authorization header needed)
  * - FormData-aware Content-Type handling
- * - 15s timeout (fetch has no default timeout)
- * - 401 → clear session + redirect to /admin/login, except for
- *   login/change-password routes where 401 is a business error
+ * - 15s timeout per attempt (fetch has no default timeout)
+ * - 401 → one single-flight refresh + one retry; if the refresh fails,
+ *   clear the session + redirect to /admin/login
+ * - login/change-password/reset/refresh 401s are business errors or are
+ *   handled by the refresh flow itself
  */
 export async function apiFetch(
   url: string,
@@ -110,51 +134,61 @@ export async function apiFetch(
     headers["Content-Type"] = headers["Content-Type"] || "application/json"
   }
 
-  // Merge a caller-provided signal with the timeout. AbortSignal.any is
-  // the clean way; where it is missing (Safari < 17.4) the two are wired
-  // manually — a bare `init.signal ?? timeout` would silently drop the
-  // timeout whenever a caller passed a signal.
   const callerSignal = init.signal ?? undefined
-  const timeoutSignal = AbortSignal.timeout(timeout)
-  let signal: AbortSignal = timeoutSignal
-  let removeAbortListeners: (() => void) | undefined
-  if (callerSignal) {
-    if (typeof AbortSignal.any === "function") {
-      signal = AbortSignal.any([callerSignal, timeoutSignal])
-    } else {
-      const controller = new AbortController()
-      const abort = (reason: unknown) => controller.abort(reason)
-      const onCallerAbort = () => abort(callerSignal.reason)
-      const onTimeout = () => abort(timeoutSignal.reason)
-      callerSignal.addEventListener("abort", onCallerAbort, { once: true })
-      timeoutSignal.addEventListener("abort", onTimeout, { once: true })
-      if (callerSignal.aborted) onCallerAbort()
-      removeAbortListeners = () => {
-        callerSignal.removeEventListener("abort", onCallerAbort)
-        timeoutSignal.removeEventListener("abort", onTimeout)
+
+  async function doFetch(): Promise<Response> {
+    // Merge a caller-provided signal with the timeout. AbortSignal.any is
+    // the clean way; where it is missing (Safari < 17.4) the two are wired
+    // manually — a bare `init.signal ?? timeout` would silently drop the
+    // timeout whenever a caller passed a signal.
+    const timeoutSignal = AbortSignal.timeout(timeout)
+    let signal: AbortSignal = timeoutSignal
+    let removeAbortListeners: (() => void) | undefined
+    if (callerSignal) {
+      if (typeof AbortSignal.any === "function") {
+        signal = AbortSignal.any([callerSignal, timeoutSignal])
+      } else {
+        const controller = new AbortController()
+        const abort = (reason: unknown) => controller.abort(reason)
+        const onCallerAbort = () => abort(callerSignal.reason)
+        const onTimeout = () => abort(timeoutSignal.reason)
+        callerSignal.addEventListener("abort", onCallerAbort, { once: true })
+        timeoutSignal.addEventListener("abort", onTimeout, { once: true })
+        if (callerSignal.aborted) onCallerAbort()
+        removeAbortListeners = () => {
+          callerSignal.removeEventListener("abort", onCallerAbort)
+          timeoutSignal.removeEventListener("abort", onTimeout)
+        }
+        signal = controller.signal
       }
-      signal = controller.signal
+    }
+
+    try {
+      // Network failure or timeout propagates to the caller (which shows
+      // its network-error toast).
+      return await fetch(url, { ...init, headers, signal })
+    } finally {
+      removeAbortListeners?.()
     }
   }
 
-  let res: Response
-  try {
-    res = await fetch(url, { ...init, headers, signal })
-  } catch (error) {
-    // Network failure or timeout — rethrow so callers can show
-    // their network-error toast.
-    throw error
-  } finally {
-    removeAbortListeners?.()
+  const res = await doFetch()
+
+  if (res.status !== 401 || isAuthExempt(url)) {
+    return res
   }
 
-  if (
-    res.status === 401 &&
-    !skipAuthRedirect &&
-    !AUTH_EXEMPT_PATHS.some((path) => url.includes(path))
-  ) {
+  const refreshed = await refreshAdminSession()
+  if (!refreshed) {
+    if (!skipAuthRedirect) redirectToLogin()
+    return res
+  }
+
+  // Retry once with the same init — the browser stored the fresh access
+  // cookie from the refresh response's Set-Cookie.
+  const retry = await doFetch()
+  if (retry.status === 401 && !skipAuthRedirect) {
     redirectToLogin()
   }
-
-  return res
+  return retry
 }
