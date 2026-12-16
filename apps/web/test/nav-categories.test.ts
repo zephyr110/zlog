@@ -16,6 +16,7 @@ import {
   type NavCategoryDef,
 } from "@/lib/categories"
 import {
+  CATEGORY_ICON_NAMES,
   CATEGORY_ICONS,
   DEFAULT_CATEGORY_ICON,
   getCategoryIcon,
@@ -174,6 +175,23 @@ describe("slugifyCategoryKey", () => {
 })
 
 describe("图标白名单", () => {
+  it("包含大模型/编码图标行（含 cpu-ai），且总数仍是 8 列的整行", () => {
+    for (const name of [
+      "cpu-ai",
+      "brain-circuit",
+      "sparkles",
+      "message-square-code",
+      "code-xml",
+      "braces",
+      "git-branch",
+      "bug",
+    ]) {
+      expect(isCategoryIconName(name), name).toBe(true)
+    }
+    // 对话框是 8 列网格，方向键按 8 取模移动；多一个少一个都会让上下键错位。
+    expect(CATEGORY_ICON_NAMES.length % 8).toBe(0)
+  })
+
   it("未知/缺失名字回退 file-text，不抛错", () => {
     expect(isCategoryIconName("monitor")).toBe(true)
     expect(isCategoryIconName("not-a-real-icon")).toBe(false)
