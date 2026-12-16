@@ -486,11 +486,12 @@ export default function AdminMediaPage() {
       </HeaderActions>
 
       {/* Tag row — chips scroll in their own strip; the filename/tag search
-          sits at the row tail (desktop only; mobile keeps it in the filter
-          popover). Page-local filter, deliberately below the header's
-          global search. */}
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
+          sits immediately after the last chip (desktop only; mobile keeps
+          it in the filter popover). Page-local filter, deliberately below
+          the header's global search. */}
+      {/* items-start：chip 条自带 2px 底部余量，顶对齐才能让两侧 32px 控件同线。 */}
+      <div className="flex items-start gap-2">
+        <div className="min-w-0">
           <MediaTagFilterBar
             facets={tagFacets}
             value={tagFilter}
