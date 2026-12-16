@@ -28,6 +28,15 @@ export {
 export type { PostRevision, PostRevisionSummary } from "./revisions"
 export { getUserByUsername, setUserPassword, setUserRecoveryHash } from "./users"
 export {
+  insertRefreshToken,
+  findRefreshTokenByHash,
+  claimRefreshToken,
+  revokeRefreshFamily,
+  revokeUserRefreshTokens,
+  pruneExpiredRefreshTokens,
+} from "./refresh-tokens"
+export type { RefreshTokenRecord, NewRefreshToken } from "./refresh-tokens"
+export {
   getLockoutState,
   recordLoginFailure,
   clearLoginFailures,
