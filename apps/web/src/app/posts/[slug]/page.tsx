@@ -7,6 +7,8 @@ import { defaultLocale, t } from "@/lib/i18n"
 import { MDXRenderer } from "@/components/blog/mdx-renderer"
 import { TagBadge } from "@/components/blog/tag-badge"
 import { ReadingProgress } from "@/components/blog/reading-progress"
+import { ArticleToc } from "@/components/blog/article-toc"
+import { extractTocHeadings } from "@/lib/toc"
 import { FormattedDate } from "@/components/blog/formatted-date"
 import { Container } from "@/components/ui/container"
 import { ShareMenu } from "@/components/blog/share-menu"
@@ -123,6 +125,8 @@ export default async function PostPage({ params }: PostPageProps) {
 
   // 桌面阅读壳：系列信息移入侧栏，正文头部不再重复一条横幅
   const desktop = isDesktopBuild()
+  // 目录首帧用服务端提取的标题占位，水合后由 ArticleToc 换成 DOM 收集结果
+  const tocHeadings = extractTocHeadings(post.content)
   const sidebarSeries: ArticleSidebarSeries | null = seriesNav
     ? {
         name: seriesNav.name,
@@ -254,129 +258,137 @@ export default async function PostPage({ params }: PostPageProps) {
         </header>
 
         {/* Content — 桌面端头图已经很高，正文容器收窄上留白，底距也同步贴近导航卡 */}
-        <Container size="md" className={desktop ? "pt-6 pb-4 md:pt-8 md:pb-4" : undefined}>
-          {seriesNav && !desktop && (
-            <div className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border bg-card/60 px-4 py-3">
-              <Link
-                href={`/series/${encodeURIComponent(seriesNav.name.toLowerCase())}`}
-                className="inline-flex min-w-0 items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-              >
-                <Layers size={14} className="shrink-0" />
-                <span className="shrink-0">
-                  <Trans k="post.seriesLabel" />
-                </span>
-                <span className="truncate font-semibold text-foreground">
-                  {seriesNav.name}
-                </span>
-              </Link>
-              <span className="text-xs text-muted-foreground">
-                <Trans
-                  k="post.seriesPosition"
-                  args={[seriesNav.position, seriesNav.total]}
-                />
-              </span>
-              <div className="ml-auto flex items-center gap-2">
-                {seriesNav.prev && (
+        <Container
+          size="md"
+          className={cn("article-body", desktop && "pt-6 pb-4 md:pt-8 md:pb-4")}
+        >
+          <div className="article-body-grid">
+            <ArticleToc key={post.slug} slug={post.slug} initialHeadings={tocHeadings} />
+            <div className="article-body-content">
+              {seriesNav && !desktop && (
+                <div className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border bg-card/60 px-4 py-3">
                   <Link
-                    href={`/posts/${encodeURIComponent(seriesNav.prev.slug)}`}
-                    title={seriesNav.prev.title}
-                    className="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-foreground"
+                    href={`/series/${encodeURIComponent(seriesNav.name.toLowerCase())}`}
+                    className="inline-flex min-w-0 items-center gap-1.5 text-sm font-medium text-primary hover:underline"
                   >
-                    <ChevronLeft size={12} />
-                    <Trans k="post.seriesPrev" />
+                    <Layers size={14} className="shrink-0" />
+                    <span className="shrink-0">
+                      <Trans k="post.seriesLabel" />
+                    </span>
+                    <span className="truncate font-semibold text-foreground">
+                      {seriesNav.name}
+                    </span>
                   </Link>
-                )}
-                {seriesNav.next && (
-                  <Link
-                    href={`/posts/${encodeURIComponent(seriesNav.next.slug)}`}
-                    title={seriesNav.next.title}
-                    className="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-foreground"
-                  >
-                    <Trans k="post.seriesNext" />
-                    <ChevronRight size={12} />
-                  </Link>
-                )}
-              </div>
-            </div>
-          )}
-
-          <div className={POST_PROSE_CLASSES} data-post-content>
-            <MDXRenderer post={post} />
-          </div>
-
-          {/* Post Footer */}
-          <div className="my-12 rounded-2xl border bg-card p-5 md:p-6">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-              <div className="flex flex-col gap-3">
-                {publicTags(post.tags).length > 0 && (
-                  <>
-                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground/80">
-                      <Trans k="post.tagsLabel" />
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {publicTags(post.tags).map((tag) => (
-                        <TagBadge
-                          key={tag}
-                          tag={tag}
-                          href={`/tags/${encodeURIComponent(tag.toLowerCase())}`}
-                          className="bg-muted/50 text-foreground hover:bg-muted"
-                        />
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-              <div className="flex items-center gap-2 sm:pt-6">
-                <ShareMenu
-                  url={shareUrl}
-                  path={`/posts/${encodeURIComponent(post.slug)}`}
-                  slug={post.slug}
-                  title={post.title}
-                  date={post.date}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* 桌面端没有评论模块，底部用时间相邻文章承接阅读动线 */}
-          {desktop && (olderPost || newerPost) && (
-            <nav
-              aria-label={t(defaultLocale, "post.postNav") as string}
-              className="grid gap-3 sm:grid-cols-2"
-            >
-              {olderPost && (
-                <Link
-                  href={`/posts/${encodeURIComponent(olderPost.slug)}`}
-                  className="group flex min-w-0 flex-col gap-1.5 rounded-2xl border bg-card p-5 transition-all hover:border-primary/20 hover:shadow-md hover:shadow-foreground/[0.04]"
-                >
-                  <span className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/80">
-                    <ChevronLeft size={12} />
-                    {t(defaultLocale, "post.prevPost")}
+                  <span className="text-xs text-muted-foreground">
+                    <Trans
+                      k="post.seriesPosition"
+                      args={[seriesNav.position, seriesNav.total]}
+                    />
                   </span>
-                  <span className="max-w-full truncate font-medium transition-colors group-hover:text-primary">
-                    {olderPost.title}
-                  </span>
-                </Link>
+                  <div className="ml-auto flex items-center gap-2">
+                    {seriesNav.prev && (
+                      <Link
+                        href={`/posts/${encodeURIComponent(seriesNav.prev.slug)}`}
+                        title={seriesNav.prev.title}
+                        className="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-foreground"
+                      >
+                        <ChevronLeft size={12} />
+                        <Trans k="post.seriesPrev" />
+                      </Link>
+                    )}
+                    {seriesNav.next && (
+                      <Link
+                        href={`/posts/${encodeURIComponent(seriesNav.next.slug)}`}
+                        title={seriesNav.next.title}
+                        className="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/30 hover:bg-primary/5 hover:text-foreground"
+                      >
+                        <Trans k="post.seriesNext" />
+                        <ChevronRight size={12} />
+                      </Link>
+                    )}
+                  </div>
+                </div>
               )}
-              {newerPost && (
-                <Link
-                  href={`/posts/${encodeURIComponent(newerPost.slug)}`}
-                  className={cn(
-                    "group flex min-w-0 flex-col gap-1.5 rounded-2xl border bg-card p-5 transition-all hover:border-primary/20 hover:shadow-md hover:shadow-foreground/[0.04] sm:items-end",
-                    !olderPost && "sm:col-start-2"
+
+              <div className={POST_PROSE_CLASSES} data-post-content>
+                <MDXRenderer post={post} />
+              </div>
+
+              {/* Post Footer */}
+              <div className="my-12 rounded-2xl border bg-card p-5 md:p-6">
+                <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex flex-col gap-3">
+                    {publicTags(post.tags).length > 0 && (
+                      <>
+                        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground/80">
+                          <Trans k="post.tagsLabel" />
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {publicTags(post.tags).map((tag) => (
+                            <TagBadge
+                              key={tag}
+                              tag={tag}
+                              href={`/tags/${encodeURIComponent(tag.toLowerCase())}`}
+                              className="bg-muted/50 text-foreground hover:bg-muted"
+                            />
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2 sm:pt-6">
+                    <ShareMenu
+                      url={shareUrl}
+                      path={`/posts/${encodeURIComponent(post.slug)}`}
+                      slug={post.slug}
+                      title={post.title}
+                      date={post.date}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 桌面端没有评论模块，底部用时间相邻文章承接阅读动线 */}
+              {desktop && (olderPost || newerPost) && (
+                <nav
+                  aria-label={t(defaultLocale, "post.postNav") as string}
+                  className="grid gap-3 sm:grid-cols-2"
+                >
+                  {olderPost && (
+                    <Link
+                      href={`/posts/${encodeURIComponent(olderPost.slug)}`}
+                      className="group flex min-w-0 flex-col gap-1.5 rounded-2xl border bg-card p-5 transition-all hover:border-primary/20 hover:shadow-md hover:shadow-foreground/[0.04]"
+                    >
+                      <span className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/80">
+                        <ChevronLeft size={12} />
+                        {t(defaultLocale, "post.prevPost")}
+                      </span>
+                      <span className="max-w-full truncate font-medium transition-colors group-hover:text-primary">
+                        {olderPost.title}
+                      </span>
+                    </Link>
                   )}
-                >
-                  <span className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/80">
-                    {t(defaultLocale, "post.nextPost")}
-                    <ChevronRight size={12} />
-                  </span>
-                  <span className="max-w-full truncate font-medium transition-colors group-hover:text-primary">
-                    {newerPost.title}
-                  </span>
-                </Link>
+                  {newerPost && (
+                    <Link
+                      href={`/posts/${encodeURIComponent(newerPost.slug)}`}
+                      className={cn(
+                        "group flex min-w-0 flex-col gap-1.5 rounded-2xl border bg-card p-5 transition-all hover:border-primary/20 hover:shadow-md hover:shadow-foreground/[0.04] sm:items-end",
+                        !olderPost && "sm:col-start-2"
+                      )}
+                    >
+                      <span className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-muted-foreground/80">
+                        {t(defaultLocale, "post.nextPost")}
+                        <ChevronRight size={12} />
+                      </span>
+                      <span className="max-w-full truncate font-medium transition-colors group-hover:text-primary">
+                        {newerPost.title}
+                      </span>
+                    </Link>
+                  )}
+                </nav>
               )}
-            </nav>
-          )}
+            </div>
+          </div>
         </Container>
 
         {/* 评论是 web 页面的互动模块：桌面阅读壳不渲染，也不再发评论请求 */}

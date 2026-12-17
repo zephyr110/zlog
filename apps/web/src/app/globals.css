@@ -182,6 +182,42 @@
   }
 }
 
+/* 文章阅读布局：正文版心收窄到 44rem，宽容器时目录导轨占右侧 13rem。
+   容器查询看可用宽度（不是视口），桌面阅读壳展开侧栏后照样命中对的断点；
+   容器不够宽时目录退化为正文顶部的折叠面板，正文单独居中。 */
+.article-body {
+  container-type: inline-size;
+}
+.article-body-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 44rem);
+  justify-content: center;
+  gap: 2rem 1.5rem;
+}
+.article-body-content {
+  min-width: 0;
+}
+.article-toc-rail {
+  display: none;
+}
+@container (min-width: 54rem) {
+  .article-body-grid:has(.article-toc-rail) {
+    grid-template-columns: minmax(0, 44rem) 13rem;
+  }
+  .article-body-grid:has(.article-toc-rail) > .article-body-content {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .article-body-grid:has(.article-toc-rail) > .article-toc-rail {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .article-toc-inline {
+    display: none;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
