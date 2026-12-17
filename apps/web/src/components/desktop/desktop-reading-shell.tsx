@@ -533,8 +533,7 @@ function ReadingSidebar({
           ))}
         </nav>
 
-        {/* 阅读中目录比主导航更常用，槽位紧跟导航之后，
-            常见的 1440×900 首屏内不用滚动就能看到 */}
+        {/* 系列的当前篇上下文紧跟导航之后，常见首屏内不用滚动就能看到 */}
         {withContext && (
           <div
             id="desktop-article-context"
