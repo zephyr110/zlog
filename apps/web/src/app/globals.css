@@ -182,7 +182,7 @@
   }
 }
 
-/* 文章阅读布局：正文版心收窄到 44rem，宽容器时目录导轨占右侧 13rem。
+/* 文章阅读布局：正文版心 44rem（宽容器时最多长到 52rem），宽容器时目录导轨占右侧 13rem。
    容器查询看可用宽度（不是视口），桌面阅读壳展开侧栏后照样命中对的断点；
    容器不够宽时目录退化为正文顶部的折叠面板，正文单独居中。 */
 .article-body {
@@ -202,7 +202,8 @@
 }
 @container (min-width: 54rem) {
   .article-body-grid:has(.article-toc-rail) {
-    grid-template-columns: minmax(0, 44rem) 13rem;
+    /* 容器 >62rem 后正文栏随宽度增长，封顶 52rem；18rem = 导轨 13 + gap 1.5 + 两侧留白 3.5 */
+    grid-template-columns: minmax(0, clamp(44rem, calc(100cqi - 18rem), 52rem)) 13rem;
   }
   .article-body-grid:has(.article-toc-rail) > .article-body-content {
     grid-column: 1;
