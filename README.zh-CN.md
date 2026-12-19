@@ -22,11 +22,12 @@
 
 - **两种部署目标** — Vercel（SSR + 后台）与 GitHub Pages（静态导出）；数据统一来自 Turso
 - **博客页面** — 内置 sitemap、RSS、Open Graph
+- **文章目录** — 宽屏下正文右侧吸顶滚动的目录（滚动高亮当前小节），窄屏折叠到正文上方；Web 与桌面端阅读视图一致
 - **后台 CMS** — 在 `/admin` 撰写、编辑、发布、删除文章（Vercel / 本地 `pnpm dev`）
 - **自定义导航** — 在后台定义、排序主题分类并为其选择图标；顶栏导航、主题页与归档分组共用同一套定义（最多 20 个，可随时恢复默认）
 - **模块设置集中管理** — 导航分类、关于页、项目展示与 Git Wrapped 统一收在 `/admin/modules` 的页签面板
-- **认证安全** — bcrypt (cost 12) + JWT，登录失败锁定、恢复密钥
-- **媒体库** — 自动 WebP 压缩，Turso 存储 + GitHub/jsdelivr CDN 双写
+- **认证安全** — bcrypt (cost 12)、15 分钟 access JWT + 7 天滑动轮换 refresh token（重用检测；登出或改密即吊销）、登录失败锁定、恢复密钥
+- **媒体库** — 上传的栅格图片统一转 WebP（PNG 无损、动图 GIF 转动态 WebP、最长边不超过 4096 px，质量由 `BLOG_IMG_QUALITY` 控制，默认 85）；Turso 存储 + GitHub/jsdelivr CDN 双写
 - **自定义 Logo 与 Favicon** — 在站点设置中上传自己的 Logo，Favicon 自动跟随
 - **双语与主题** — 中/英切换，浅色/深色/跟随系统
 - **自建评论** — 游客免登录评论；Cloudflare Turnstile + 限流 + 内容过滤防垃圾；admin 后台含未读徽标收件箱。Turnstile 双 Key 在桌面端「设置 → 评论设置」配置，一键部署时自动透传
@@ -40,8 +41,8 @@ pnpm monorepo：
 | 包 | 职责 |
 |----|------|
 | `apps/web` | Next.js 应用 — 博客页面 + 后台面板 |
-| `packages/database` | Turso (libSQL) 数据访问 — 文章、媒体、设置、用户、认证锁定 |
-| `packages/auth` | 凭据校验、JWT 会话、登录锁定 |
+| `packages/database` | Turso (libSQL) 数据访问 — 文章、媒体、设置、用户、refresh token、认证锁定 |
+| `packages/auth` | 凭据校验、access/refresh token 会话、登录锁定 |
 | `packages/core` | 共享领域逻辑 — MDX 工具、类型 |
 
 ## 部署方式
@@ -84,11 +85,11 @@ CI 执行 `pnpm export`（`NEXT_EXPORT=true`），在**构建时**查询 Turso�
 
 | 平台 | 安装包 |
 |---|---|
-| macOS（Intel） | [`Zlog-<版本>-x64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.1.0-x64.dmg) |
-| macOS（Apple Silicon） | [`Zlog-<版本>-arm64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.1.0-arm64.dmg) |
-| Windows | [`Zlog-Setup-<版本>.exe`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-Setup-1.1.0.exe) |
-| Linux（AppImage） | [`Zlog-<版本>-x86_64.AppImage`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.1.0-x86_64.AppImage) |
-| Linux（deb） | [`Zlog-<版本>-amd64.deb`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.1.0-amd64.deb) |
+| macOS（Intel） | [`Zlog-<版本>-x64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.0-x64.dmg) |
+| macOS（Apple Silicon） | [`Zlog-<版本>-arm64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.0-arm64.dmg) |
+| Windows | [`Zlog-Setup-<版本>.exe`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-Setup-1.2.0.exe) |
+| Linux（AppImage） | [`Zlog-<版本>-x86_64.AppImage`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.0-x86_64.AppImage) |
+| Linux（deb） | [`Zlog-<版本>-amd64.deb`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.0-amd64.deb) |
 
 **支持的环境**
 
@@ -139,7 +140,7 @@ cd apps/web && cp .env.local.example .env.local   # 填写配置
 pnpm dev          # 博客 :3000，后台 /admin/login
 ```
 
-关键环境变量：`TURSO_DATABASE_URL`（本地开发用 `file:./zlog.db`）、`TURSO_AUTH_TOKEN`、`SESSION_SECRET`、`ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH`（首次登录时播种管理员账号）、`NEXT_PUBLIC_SITE_URL`，以及评论功能所需的 `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`（免费 Cloudflare Turnstile widget，本地开发测试 key 见 `apps/web/.env.local.example`）。
+关键环境变量：`TURSO_DATABASE_URL`（本地开发用 `file:./zlog.db`）、`TURSO_AUTH_TOKEN`、`SESSION_SECRET`、`ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH`（首次登录时播种管理员账号）、`NEXT_PUBLIC_SITE_URL`，评论功能所需的 `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`（免费 Cloudflare Turnstile widget，本地开发测试 key 见 `apps/web/.env.local.example`），以及可选的 `BLOG_IMG_QUALITY`（1–100，默认 85）用于调整 WebP 上传质量。
 
 可选流量分析（后台仪表盘，仅 Vercel / 本地）：
 
