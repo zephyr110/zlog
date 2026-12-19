@@ -195,7 +195,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Compress in memory (jpeg/png → webp; animated gif / svg untouched).
+    // Compress in memory (jpeg/png/gif → webp, animated gif → animated webp; svg untouched).
     // sharp ships a native binary that can be unavailable on serverless
     // runtimes (Vercel) — if it fails to load, upload the ORIGINAL bytes
     // instead of failing the whole upload. Compression is an optimization,
