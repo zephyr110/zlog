@@ -83,21 +83,22 @@ CREATE INDEX IF NOT EXISTS idx_media_created ON media(created_at DESC);
 compressImage(buffer: Buffer, mime: string) → { buffer, mime, ext }
 ```
 
-按格式分流：
+按格式分流（栅格图统一输出 WebP）：
 
 | 输入 | 处理 | 输出 ext |
 |------|------|---------|
-| jpeg | `sharp(b).resize({ width: 4096, height: 4096, fit: "inside", withoutEnlargement: true }).webp({ quality: 80 })` | `.webp` |
+| jpeg | `sharp(b, { animated }).rotate().resize({ width: 4096, height: 4096, fit: "inside", withoutEnlargement: true }).webp({ quality: 85, smartSubsample: true })` | `.webp` |
 | png | 同上但 `.webp({ lossless: true })`（截图/插画场景，无损保真） | `.webp` |
-| gif | `metadata()` 检查 `pages > 1`（动图）→ 原样返回（sharp 读 GIF 只取第一帧，会丢动画）；单帧静态 gif 转 webp | 原样 / `.webp` |
-| webp | 原样（二次压缩收益 <10%） | `.webp` |
+| gif | `metadata()` 检查 `pages > 1`：动图按 `animated: true` 整段转动态 WebP（保留全部帧）；单帧静态 gif 走有损 webp | `.webp` |
+| webp | 最长边 ≤ 4096 原样（二次有损只掉清晰度）；超尺寸才重编码降采样，质量 `+10` 补偿代损 | `.webp` |
 | svg | 原样（矢量文本格式） | `.svg` |
 
 细节：
 
-- 压缩结果若比原图大（极少见），用原图
-- `quality` 走环境变量 `BLOG_IMG_QUALITY`（默认 80）
+- 压缩结果若比原图大（极少见），用原图（动图转 WebP 后变大同样回退原 GIF）
+- `quality` 走环境变量 `BLOG_IMG_QUALITY`（默认 85）；`smartSubsample` 保色度采样质量
 - 尺寸保险：最长边限制 4096，防止超大原图撑爆 serverless 内存与仓库体积
+- 动图总像素 > 50M 原样保留（整段解码进内存，防解压炸弹）
 - 文件名后缀必须随格式变化（`.png` → `.webp`），否则 jsdelivr 按后缀返回错误 Content-Type
 
 ## 6. GitHub 分发层 — `apps/web/src/lib/github-image.ts`
@@ -128,7 +129,7 @@ deleteFromGithub(filename, sha?)
 | `BLOG_IMG_GITHUB_TOKEN` | —（必需） | fine-grained token，只授权 `zephyr110/blog-img` 仓库 Contents: Read/Write |
 | `BLOG_IMG_REPO` | `zephyr110/blog-img` | 目标仓库 |
 | `BLOG_IMG_CDN_BASE` | `https://cdn.jsdelivr.net/gh/zephyr110/blog-img` | jsdelivr 备用域名（fastly/gcore）可随时切换，不改代码 |
-| `BLOG_IMG_QUALITY` | `80` | webp 压缩质量 |
+| `BLOG_IMG_QUALITY` | `85` | webp 压缩质量 |
 
 > 注意：Contents API 走正常 commit（非 force push），不受 blog-img `main` 分支保护影响。
 
@@ -206,7 +207,7 @@ GET /api/media/<filename>
 BLOG_IMG_GITHUB_TOKEN=github_pat_xxx
 BLOG_IMG_REPO=zephyr110/blog-img
 BLOG_IMG_CDN_BASE=https://cdn.jsdelivr.net/gh/zephyr110/blog-img
-BLOG_IMG_QUALITY=80
+BLOG_IMG_QUALITY=85
 ```
 
 ## 11. 实施后验证清单
@@ -216,7 +217,7 @@ BLOG_IMG_QUALITY=80
 | 压缩生效 | 上传 jpeg → 返回 `.webp`，体积较原图明显减小 |
 | 双写一致 | 本地 `zlog.db` media 表有行 & github.com/zephyr110/blog-img 有新 commit |
 | jsdelivr 链接 | 返回 URL 访问：预热后 HTTP 200，Content-Type `image/webp` |
-| GIF 动图 | 上传动图 → 动画保留，链接可用 |
+| GIF 动图 | 上传动图 → 转动态 WebP（或压不小回退原 GIF），动画保留，链接可用 |
 | 列表 / 删除 | media 页刷新可见新图；删除后 Turso 行 + GitHub 文件都消失 |
 | 前端格式 | 复制 MD = `![alt text](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/<file>)` |
 
