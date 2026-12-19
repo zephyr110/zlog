@@ -3,23 +3,38 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 // Shared call log so the debounce test can assert "no sync before the 3s
 // window" without depending on module-level state carried over from earlier
 // tests in this file (lastSyncAt persists in sync.ts across tests).
-const { mockSyncLog } = vi.hoisted(() => ({ mockSyncLog: [] as string[] }))
+const { mockSyncLog, mockState } = vi.hoisted(() => ({
+  mockSyncLog: [] as string[],
+  mockState: {
+    failSyncWith: null as Error | null,
+    failReadyWith: null as Error | null,
+    started: 0,
+  },
+}))
 
-vi.mock("../src/db", () => ({
-  requireDb: vi.fn(() => ({
-    sync: vi.fn().mockImplementation(() => {
-      mockSyncLog.push("sync")
-      return Promise.resolve({ frame_no: 1, frames_synced: 2 })
-    }),
-  })),
+vi.mock("../src/sync-worker", () => ({
+  startSyncWorker: vi.fn(() => {
+    mockState.started++
+    const readyFail = mockState.failReadyWith
+    return {
+      ready: readyFail ? Promise.reject(readyFail) : Promise.resolve(),
+      sync: vi.fn(async () => {
+        mockSyncLog.push("sync")
+        if (mockState.failSyncWith) throw mockState.failSyncWith
+      }),
+      terminate: vi.fn(),
+      exited: new Promise<void>(() => {}),
+    }
+  }),
 }))
 
 import { runSync, scheduleSync, getSyncStatus, isSyncConfigured, startSyncRetry } from "../src/sync"
-import { requireDb } from "../src/db"
 
 describe("sync", () => {
   beforeEach(() => {
     delete process.env.TURSO_SYNC_URL
+    mockState.failSyncWith = null
+    mockState.failReadyWith = null
     vi.useFakeTimers()
   })
   afterEach(() => vi.useRealTimers())
@@ -33,13 +48,14 @@ describe("sync", () => {
   it("未配置时 runSync 是空操作且不报错", async () => {
     await expect(runSync()).resolves.toBeUndefined()
     expect(getSyncStatus().configured).toBe(false)
+    expect(mockState.started).toBe(0)
   })
 
   it("配置后 runSync 记录 lastSyncAt 且并发互斥", async () => {
     process.env.TURSO_SYNC_URL = "libsql://example.turso.io"
     const syncsBefore = mockSyncLog.length
     await Promise.all([runSync(), runSync()])
-    // 并发互斥：两次并发调用只触发一次 client.sync()。
+    // 并发互斥：两次并发调用只触发一次 worker.sync()。
     expect(mockSyncLog.length).toBe(syncsBefore + 1)
     const status = getSyncStatus()
     expect(status.configured).toBe(true)
@@ -49,14 +65,10 @@ describe("sync", () => {
 
   it("runSync 失败记录 lastSyncError", async () => {
     process.env.TURSO_SYNC_URL = "libsql://example.turso.io"
-    // Fixed vs. brief: `vi.mocked(require("./../src/db"))` is unreliable in
-    // ESM. Import the mocked export instead, and use mockReturnValueOnce so
-    // the failing client does not leak into the scheduleSync test below.
-    vi.mocked(requireDb).mockReturnValueOnce({
-      sync: vi.fn().mockRejectedValue(new Error("boom")),
-    })
+    mockState.failSyncWith = new Error("boom")
     await expect(runSync()).rejects.toThrow("boom")
     expect(getSyncStatus().lastSyncError).toBe("boom")
+    mockState.failSyncWith = null
   })
 
   it("startSyncRetry 按周期触发同步，stop 后不再触发", async () => {
@@ -94,5 +106,24 @@ describe("sync", () => {
     await vi.advanceTimersByTimeAsync(200)
     expect(mockSyncLog.length).toBe(syncsBefore + 1)
     expect(getSyncStatus().lastSyncAt).toBeTruthy()
+  })
+
+  it("worker 初始化失败记录 lastSyncError，且下次 runSync 重建 worker", async () => {
+    vi.resetModules()
+    process.env.TURSO_SYNC_URL = "libsql://example.turso.io"
+    mockState.started = 0
+    mockState.failReadyWith = new Error("bootstrap failed")
+    const fresh = await import("../src/sync")
+
+    await expect(fresh.runSync()).rejects.toThrow("bootstrap failed")
+    expect(fresh.getSyncStatus().lastSyncError).toBe("bootstrap failed")
+    expect(mockState.started).toBe(1)
+
+    mockState.failReadyWith = null
+    const syncsBefore = mockSyncLog.length
+    await fresh.runSync()
+    expect(mockState.started).toBe(2)
+    expect(mockSyncLog.length).toBe(syncsBefore + 1)
+    expect(fresh.getSyncStatus().lastSyncError).toBeNull()
   })
 })
