@@ -200,10 +200,17 @@
 .article-toc-rail {
   display: none;
 }
+/* 桌面壳：正文 + 目录整体铺满容器，左右边缘对齐顶部 banner 内容；web 端保持上面的居中限宽 */
+.desktop-reading-shell .article-body-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
 @container (min-width: 54rem) {
   .article-body-grid:has(.article-toc-rail) {
     /* 容器 >62rem 后正文栏随宽度增长，封顶 52rem；18rem = 导轨 13 + gap 1.5 + 两侧留白 3.5 */
     grid-template-columns: minmax(0, clamp(44rem, calc(100cqi - 18rem), 52rem)) 13rem;
+  }
+  .desktop-reading-shell .article-body-grid:has(.article-toc-rail) {
+    grid-template-columns: minmax(0, 1fr) 13rem;
   }
   .article-body-grid:has(.article-toc-rail) > .article-body-content {
     grid-column: 1;
