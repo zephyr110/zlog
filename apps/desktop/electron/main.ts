@@ -595,8 +595,8 @@ async function main() {
     } finally {
       stopping = false
     }
-    // 首启/配置变更后立即执行一次初始同步（设计文档 §4 承诺"首次同步
-    // 全量拉取"；libsql 的 syncInterval 首个周期要等 300s，不能依赖它）。
+    // 首启/配置变更后立即触发一次初始同步（设计文档 §4 承诺"首次同步
+    // 全量拉取"）；同步在服务端后台 worker 线程里跑，不阻塞本地服务响应。
     if (config.syncUrl) {
       void requestSyncNow()
     }
@@ -993,8 +993,8 @@ async function main() {
     })
   } else {
     await startServerAndShow(config)
-    // 启动路径同样立即执行首次同步（与 config:save 后一致），
-    // 否则要等 libsql syncInterval（300s）首个周期
+    // 启动路径同样立即触发首次同步（与 config:save 后一致）；
+    // 同步在后台 worker 线程执行，慢网全量拉取时界面/服务照常可用
     if (config.syncUrl) {
       void requestSyncNow()
     }
