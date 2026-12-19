@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { BASE_COLOR_IDS, THEME_COLOR_IDS } from "@/lib/theme-catalog"
-import { optionalHttpUrl } from "@/lib/url-validation"
+import { optionalHttpUrl, optionalImageUrl } from "@/lib/url-validation"
 import {
   CATEGORY_DESC_MAX,
   CATEGORY_KEY_MAX,
@@ -12,15 +12,6 @@ import {
   CATEGORY_ICON_NAMES,
   type CategoryIconName,
 } from "@/lib/category-icons"
-
-/** Empty, site-relative path, or http(s) — safe for <img src>. */
-const optionalLogoUrl = z
-  .string()
-  .max(500)
-  .refine(
-    (v) => v === "" || v.startsWith("/") || /^https?:\/\//i.test(v),
-    { message: "Logo must be a relative path or http(s) URL" }
-  )
 
 /** GitHub 用户名（字母数字与单个连字符，首尾非连字符，≤39 位）；空串 = 隐藏卡片。 */
 const optionalGitWrappedUsername = z
@@ -71,7 +62,7 @@ export const updateSchema = z.object({
   title: z.string().min(1).max(100).optional(),
   description: z.string().max(500).optional(),
   authorName: z.string().max(100).optional(),
-  logoUrl: optionalLogoUrl.optional(),
+  logoUrl: optionalImageUrl.optional(),
   logoInvertInDark: z.boolean().optional(),
   githubUrl: optionalHttpUrl.optional(),
   twitterUrl: optionalHttpUrl.optional(),

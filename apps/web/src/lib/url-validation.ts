@@ -8,3 +8,14 @@ export const optionalHttpUrl = z
   .refine((v) => v === "" || /^https?:\/\//i.test(v), {
     message: "URL must be empty or an http(s) URL",
   })
+
+/** Empty, site-relative path (single leading /), or http(s) — safe for <img src>.
+ *  Images picked from the media library are /api/media/… on the desktop app
+ *  (no GitHub CDN), so the stricter http-only rule would reject them. */
+export const optionalImageUrl = z
+  .string()
+  .max(500)
+  .refine(
+    (v) => v === "" || /^\/(?!\/)/.test(v) || /^https?:\/\//i.test(v),
+    { message: "Image URL must be empty, a site-relative path, or an http(s) URL" }
+  )

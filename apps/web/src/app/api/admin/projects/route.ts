@@ -3,14 +3,14 @@ import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { listProjects, createProject } from "@zlog/database"
 import { requireAuth } from "@/lib/api-auth"
-import { optionalHttpUrl } from "@/lib/url-validation"
+import { optionalHttpUrl, optionalImageUrl } from "@/lib/url-validation"
 
 const createSchema = z.object({
   title: z.string().trim().min(1).max(80),
   description: z.string().trim().max(200).optional(),
   repoUrl: optionalHttpUrl.optional(),
   demoUrl: optionalHttpUrl.optional(),
-  cover: optionalHttpUrl.optional(),
+  cover: optionalImageUrl.optional(),
   tags: z.array(z.string().trim().min(1).max(24)).max(8).optional(),
   visible: z.boolean().optional(),
 })
