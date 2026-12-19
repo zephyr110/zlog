@@ -37,8 +37,8 @@ describe("export-public-snapshot.mjs", () => {
         "CREATE TABLE media (id INTEGER PRIMARY KEY, data BLOB)",
         "CREATE TABLE posts (id INTEGER PRIMARY KEY, slug TEXT, title TEXT, date TEXT, draft INTEGER, visible INTEGER, publish_at TEXT, content TEXT, cover TEXT)",
         "CREATE TABLE comments (id INTEGER PRIMARY KEY, post_slug TEXT, author_name TEXT, author_email TEXT, content TEXT, ip_hash TEXT)",
-        "CREATE TABLE projects (id INTEGER PRIMARY KEY, visible INTEGER)",
-        "CREATE TABLE site_settings (id INTEGER PRIMARY KEY, name TEXT)",
+        "CREATE TABLE projects (id INTEGER PRIMARY KEY, visible INTEGER, cover TEXT)",
+        "CREATE TABLE site_settings (id INTEGER PRIMARY KEY, name TEXT, logo_url TEXT)",
         "CREATE TABLE admin_refresh_tokens (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE)",
         [
           "INSERT INTO users (password_hash, recovery_hash) VALUES (?, ?), (?, ?)",
@@ -56,8 +56,8 @@ describe("export-public-snapshot.mjs", () => {
         "INSERT INTO posts (slug, title, date, draft, visible, publish_at, content, cover) VALUES ('hidden-post', 'Hidden', '2026-01-05', 0, 0, NULL, 'HIDDEN SECRET BODY', '')",
         "INSERT INTO comments (post_slug, author_name, author_email, content, ip_hash) VALUES ('public-post', 'Alice', 'author@example.com', 'PUBLIC COMMENT', 'IPHASHSECRET0003')",
         "INSERT INTO comments (post_slug, author_name, author_email, content, ip_hash) VALUES ('draft-post', 'Bob', 'draft@example.com', 'DRAFT COMMENT', 'IPHASHSECRET0004')",
-        "INSERT INTO projects (visible) VALUES (1), (0)",
-        "INSERT INTO site_settings (id, name) VALUES (1, 'Zlog')",
+        "INSERT INTO projects (visible, cover) VALUES (1, '/api/media/123-cover.webp'), (0, '/api/media/456-cover.webp')",
+        "INSERT INTO site_settings (id, name, logo_url) VALUES (1, 'Zlog', '/api/media/logo.webp')",
         "INSERT INTO admin_refresh_tokens (id, token_hash) VALUES ('rt1', 'REFRESHTOKENHASH0005')",
       ],
       "write"
@@ -86,6 +86,9 @@ describe("export-public-snapshot.mjs", () => {
       expect(await count("SELECT COUNT(*) AS n FROM comments WHERE author_email <> '' OR ip_hash <> ''")).toBe(0)
       expect(await count("SELECT COUNT(*) AS n FROM projects")).toBe(1)
       expect(await count("SELECT COUNT(*) AS n FROM site_settings")).toBe(1)
+      // 媒体 BLOB 已剔除：/api/media 的封面与 Logo 必须清空，不能留悬空引用
+      expect(await count("SELECT COUNT(*) AS n FROM projects WHERE cover LIKE '%/api/media/%'")).toBe(0)
+      expect(await count("SELECT COUNT(*) AS n FROM site_settings WHERE logo_url LIKE '%/api/media/%'")).toBe(0)
       expect(
         await count(
           "SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'admin_refresh_tokens'"

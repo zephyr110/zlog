@@ -51,6 +51,16 @@ function isInvalidHttpUrl(value: string) {
   return v !== "" && !/^https?:\/\//i.test(v)
 }
 
+/** 服务端 optionalImageUrl 的前端镜像：封面可为站内路径（桌面端媒体库是 /api/media/…）。 */
+function isInvalidImageUrl(value: string) {
+  const v = value.trim()
+  return (
+    v !== "" &&
+    !/^\/(?![/\\])[^\x00-\x1f\x7f\\]*$/.test(v) &&
+    !/^https?:\/\//i.test(v)
+  )
+}
+
 interface ProjectFormDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -255,9 +265,9 @@ export function ProjectFormDialog({
                   {t("admin.projectCoverPick") as string}
                 </Button>
               </div>
-              {isInvalidHttpUrl(form.cover) && (
+              {isInvalidImageUrl(form.cover) && (
                 <p className="text-xs text-destructive">
-                  {t("admin.projectUrlInvalid") as string}
+                  {t("admin.projectCoverInvalid") as string}
                 </p>
               )}
               {form.cover && (
