@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton"
+import { Container } from "@/components/ui/container"
 import { BannerArt, pageBannerMinClass } from "@/components/layout/banner-art"
 import { cn } from "@/lib/utils"
 import { isDesktopBuild } from "@/lib/desktop"
@@ -6,6 +7,16 @@ import { isDesktopBuild } from "@/lib/desktop"
 // Deterministic widths keep the skeleton stable across re-renders
 // (Math.random in render breaks React purity rules).
 const lineWidths = [92, 78, 85, 66, 90, 74, 88, 70, 82, 95, 64, 80]
+// TOC rail entries — mixed h2/h3 indents and widths mirror the live list
+const tocItems = [
+  { indent: "pl-2.5", width: 72 },
+  { indent: "pl-2.5", width: 56 },
+  { indent: "pl-[22px]", width: 52 },
+  { indent: "pl-2.5", width: 84 },
+  { indent: "pl-2.5", width: 60 },
+  { indent: "pl-[22px]", width: 48 },
+  { indent: "pl-2.5", width: 76 },
+]
 
 // The GitHub Pages mirror (static export) has no API routes — the live
 // comment section renders a "not available" notice there, so the
@@ -16,10 +27,11 @@ const STATIC_MIRROR = !!process.env.NEXT_PUBLIC_SITE_URL?.includes("github.io")
 const DESKTOP = isDesktopBuild()
 
 /** Skeleton mirroring the post page: hero header (breadcrumb, title,
- *  description, author meta + tags + share), prose content, the tag
- *  card footer, the comments block, and the related-posts grid — same
- *  containers, heights, and column counts as the live page so the swap
- *  to real content causes no layout shift. */
+ *  description, author meta + tags + share), the article body grid (TOC
+ *  rail or inline panel + prose), the tag card footer, the comments
+ *  block, and the related-posts grid — same containers, heights, and
+ *  column counts as the live page so the swap to real content causes no
+ *  layout shift. */
 export default function PostLoading() {
   return (
     <div className="min-h-screen">
@@ -66,52 +78,83 @@ export default function PostLoading() {
         </div>
       </header>
 
-      {/* Content — prose-lg sized lines, then a heading + image block */}
-      <div
-        className={cn(
-          "container mx-auto max-w-5xl px-4 py-12 md:py-16 2xl:max-w-7xl",
-          DESKTOP && "pt-6 pb-4 md:pt-8 md:pb-4"
-        )}
+      {/* Content — same article-body grid as the live page: the TOC rail
+          takes the right column on wide containers, the collapsed inline
+          TOC bar sits above the prose on narrow ones. Mirroring both keeps
+          the swap to real content from shifting the prose sideways. */}
+      <Container
+        size="md"
+        className={cn("article-body", DESKTOP && "pt-6 pb-4 md:pt-8 md:pb-4")}
       >
-        <div className="space-y-4">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <Skeleton key={i} className="h-5" style={{ width: `${lineWidths[i]}%` }} />
-          ))}
-          <Skeleton className="h-8 w-1/3 pt-2" />
-          <Skeleton className="h-48 w-full rounded-xl" />
-          <Skeleton className="h-5 w-4/5" />
-          <Skeleton className="h-5 w-3/5" />
-        </div>
+        <div className="article-body-grid">
+          {/* Narrow containers: collapsed TOC bar (CSS hides it on wide ones) */}
+          <div className="article-toc-inline mb-8 flex items-center justify-between gap-2 rounded-2xl border bg-card/60 px-4 py-3">
+            <div className="flex items-center gap-1.5">
+              <Skeleton className="size-3.5 rounded" />
+              <Skeleton className="h-5 w-12" />
+            </div>
+            <Skeleton className="size-3.5 rounded" />
+          </div>
 
-        {/* Tag card footer */}
-        <div className="my-12 rounded-2xl border bg-card p-5 md:p-6">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-            <div className="flex flex-col gap-3">
-              <Skeleton className="h-3 w-10" />
-              <div className="flex flex-wrap gap-2">
-                <Skeleton className="h-6 w-16 rounded-full" />
-                <Skeleton className="h-6 w-14 rounded-full" />
-                <Skeleton className="h-6 w-20 rounded-full" />
+          {/* Wide containers: sticky TOC rail in the right grid column */}
+          <aside className="article-toc-rail">
+            <div className="sticky top-[calc(var(--header-h)+1.5rem)] flex flex-col pb-2">
+              <div className="px-2.5 pb-1">
+                <Skeleton className="h-4 w-12" />
+              </div>
+              <div className="flex flex-col gap-0.5">
+                {tocItems.map((item, i) => (
+                  <div key={i} className={cn("py-1.5 pr-2.5", item.indent)}>
+                    <Skeleton className="h-5" style={{ width: `${item.width}%` }} />
+                  </div>
+                ))}
               </div>
             </div>
-            <div className="flex items-center gap-2 sm:pt-6">
-              <Skeleton className="size-9 rounded-lg" />
+          </aside>
+
+          <div className="article-body-content">
+            {/* Prose — prose-lg sized lines, then a heading + image block */}
+            <div className="space-y-4">
+              {Array.from({ length: 12 }).map((_, i) => (
+                <Skeleton key={i} className="h-5" style={{ width: `${lineWidths[i]}%` }} />
+              ))}
+              <Skeleton className="h-8 w-1/3 pt-2" />
+              <Skeleton className="h-48 w-full rounded-xl" />
+              <Skeleton className="h-5 w-4/5" />
+              <Skeleton className="h-5 w-3/5" />
             </div>
+
+            {/* Tag card footer */}
+            <div className="my-12 rounded-2xl border bg-card p-5 md:p-6">
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex flex-col gap-3">
+                  <Skeleton className="h-3 w-10" />
+                  <div className="flex flex-wrap gap-2">
+                    <Skeleton className="h-6 w-16 rounded-full" />
+                    <Skeleton className="h-6 w-14 rounded-full" />
+                    <Skeleton className="h-6 w-20 rounded-full" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 sm:pt-6">
+                  <Skeleton className="size-9 rounded-lg" />
+                </div>
+              </div>
+            </div>
+
+            {/* 时间相邻文章导航（桌面端有，web 端没有） */}
+            {DESKTOP && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[1, 2].map((i) => (
+                  <div key={i} className="rounded-2xl border bg-card p-5">
+                    <Skeleton className="mb-2 h-3 w-16" />
+                    <Skeleton className="h-5 w-3/4" />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
-
-        {/* 时间相邻文章导航（桌面端有，web 端没有） */}
-        {DESKTOP && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {[1, 2].map((i) => (
-              <div key={i} className="rounded-2xl border bg-card p-5">
-                <Skeleton className="mb-2 h-3 w-16" />
-                <Skeleton className="h-5 w-3/4" />
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      </Container>
 
       {/* Comments — same card + list + form shapes as the live section.
           On the static mirror the live section renders only the
