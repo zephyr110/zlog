@@ -1,19 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { revalidatePath } from "next/cache"
-import { z } from "zod"
 import { updateProject, deleteProject } from "@zlog/database"
 import { requireAuth } from "@/lib/api-auth"
-import { optionalHttpUrl, optionalImageUrl } from "@/lib/url-validation"
-
-const updateSchema = z.object({
-  title: z.string().trim().min(1).max(80).optional(),
-  description: z.string().trim().max(200).optional(),
-  repoUrl: optionalHttpUrl.optional(),
-  demoUrl: optionalHttpUrl.optional(),
-  cover: optionalImageUrl.optional(),
-  tags: z.array(z.string().trim().min(1).max(24)).max(8).optional(),
-  visible: z.boolean().optional(),
-})
+import { projectUpdateSchema } from "@/lib/project-schema"
 
 function parseId(raw: string): number | null {
   const id = Number(raw)
@@ -34,7 +23,7 @@ export async function PUT(
   if (id === null) {
     return NextResponse.json({ error: "Invalid id" }, { status: 400 })
   }
-  const parsed = updateSchema.safeParse(await request.json())
+  const parsed = projectUpdateSchema.safeParse(await request.json())
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message || "Invalid input" },

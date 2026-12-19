@@ -33,6 +33,9 @@ describe("optionalImageUrl", () => {
 
   it("拒绝协议相对 URL、危险协议、无前导斜杠与超长（>500）", () => {
     expect(optionalImageUrl.safeParse("//evil.com/x.png").success).toBe(false)
+    expect(optionalImageUrl.safeParse("/\\evil.com/x.png").success).toBe(false)
+    expect(optionalImageUrl.safeParse("/\t/evil.com/x.png").success).toBe(false)
+    expect(optionalImageUrl.safeParse("/\n/evil.com/x.png").success).toBe(false)
     expect(optionalImageUrl.safeParse("javascript:alert(1)").success).toBe(false)
     expect(optionalImageUrl.safeParse("data:image/png;base64,AAAA").success).toBe(false)
     expect(optionalImageUrl.safeParse("api/media/x.webp").success).toBe(false)

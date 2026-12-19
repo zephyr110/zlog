@@ -54,7 +54,11 @@ function isInvalidHttpUrl(value: string) {
 /** 服务端 optionalImageUrl 的前端镜像：封面可为站内路径（桌面端媒体库是 /api/media/…）。 */
 function isInvalidImageUrl(value: string) {
   const v = value.trim()
-  return v !== "" && !/^\/(?!\/)/.test(v) && !/^https?:\/\//i.test(v)
+  return (
+    v !== "" &&
+    !/^\/(?![/\\])[^\x00-\x1f\x7f\\]*$/.test(v) &&
+    !/^https?:\/\//i.test(v)
+  )
 }
 
 interface ProjectFormDialogProps {

@@ -97,17 +97,31 @@ try {
   sourceDb.close()
 }
 
+/** 旧库可能还没有这些表/列（懒迁移或更早版本）：先查 schema 再决定是否执行。 */
+async function hasColumn(db, table, column) {
+  const { rows } = await db.execute(`PRAGMA table_info(${table})`)
+  return rows.some((row) => row.name === column)
+}
+
 const db = createClient({ url: `file:${work}` })
 try {
   await db.execute("PRAGMA secure_delete = ON")
+  const hasCover = await hasColumn(db, "projects", "cover")
+  const hasLogo = await hasColumn(db, "site_settings", "logo_url")
   const statements = [
     ["DELETE FROM users", "users"],
     ["DELETE FROM auth_lockout", "auth_lockout"],
     ["DELETE FROM comment_rate_limit", "comment_rate_limit"],
     ["DELETE FROM post_revisions", "post_revisions"],
     ["DELETE FROM analytics_monthly", "analytics_monthly"],
-    // 公开内容不引用 /api/media（封面均为外链；唯一引用在草稿里，随草稿删除）
+    // 媒体 BLOB 不导出：引用 /api/media 的项目封面与站点 Logo 清空，避免公开快照里留悬空引用
     ["DELETE FROM media", "media"],
+    ...(hasCover
+      ? [["UPDATE projects SET cover = '' WHERE cover LIKE '/api/media/%'", "project media covers"]]
+      : []),
+    ...(hasLogo
+      ? [["UPDATE site_settings SET logo_url = '' WHERE logo_url LIKE '/api/media/%'", "logo media url"]]
+      : []),
     // 用 DROP TABLE IF EXISTS：旧库可能还没懒建这张表，DELETE 会因 no such
     // table 失败；公开快照不需要该表。
     ["DROP TABLE IF EXISTS admin_refresh_tokens", "admin_refresh_tokens"],
@@ -129,6 +143,12 @@ try {
     ["SELECT COUNT(*) AS n FROM comments WHERE post_slug NOT IN (SELECT slug FROM posts)", "orphan comments"],
     ["SELECT COUNT(*) AS n FROM comments WHERE author_email <> '' OR ip_hash <> ''", "comment privacy fields"],
     ["SELECT COUNT(*) AS n FROM projects WHERE visible = 0", "hidden projects"],
+    ...(hasCover
+      ? [["SELECT COUNT(*) AS n FROM projects WHERE cover LIKE '%/api/media/%'", "project media covers"]]
+      : []),
+    ...(hasLogo
+      ? [["SELECT COUNT(*) AS n FROM site_settings WHERE logo_url LIKE '%/api/media/%'", "logo media url"]]
+      : []),
   ]
   for (const [sql, label] of checks) {
     const { rows } = await db.execute(sql)

@@ -66,5 +66,11 @@ describe("apps/web/fallback/public-snapshot.sqlite", () => {
         "SELECT COUNT(*) AS n FROM posts WHERE cover LIKE '%/api/media/%' OR content LIKE '%/api/media/%'"
       )
     ).toBe(0)
+    expect(
+      await count("SELECT COUNT(*) AS n FROM projects WHERE cover LIKE '%/api/media/%'")
+    ).toBe(0)
+    expect(
+      await count("SELECT COUNT(*) AS n FROM site_settings WHERE logo_url LIKE '%/api/media/%'")
+    ).toBe(0)
   })
 })
