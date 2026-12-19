@@ -22,11 +22,12 @@ Live demo (visitor playground): [zlog-test.vercel.app](https://zlog-test.vercel.
 
 - **Two deploy targets** — Vercel (SSR + admin) and GitHub Pages (static export); Turso is the single data source
 - **Blog pages** — sitemap, RSS, and Open Graph built in
+- **Article TOC** — sticky scroll-spy table of contents beside the prose on wide screens, collapsing above the article on narrow ones (web and desktop reading views)
 - **Admin CMS** — write, edit, publish, and delete posts from `/admin` (Vercel / local `pnpm dev`)
 - **Custom navigation** — define, reorder, and icon-pick topic categories in the admin panel; one definition drives the header navigation, topic pages, and archive grouping (up to 20, restore defaults anytime)
 - **Site modules in one place** — navigation, About page, projects showcase, and Git Wrapped live in one tabbed `/admin/modules` panel
-- **Hardened auth** — bcrypt (cost 12) + JWT, login-failure lockout, recovery key
-- **Media library** — auto WebP compression, Turso storage + GitHub/jsdelivr CDN dual-write
+- **Hardened auth** — bcrypt (cost 12), 15-minute access JWT plus a 7-day rotating refresh token (reuse detection; revoked on logout or password change), login-failure lockout, recovery key
+- **Media library** — raster uploads are re-encoded to WebP (PNG lossless, animated GIF → animated WebP, longest edge capped at 4096 px, quality via `BLOG_IMG_QUALITY`, default 85); Turso storage + GitHub/jsdelivr CDN dual-write
 - **Custom logo & favicon** — upload your own logo in Site Settings; the favicon follows it automatically
 - **Bilingual & themable** — zh/en switching, light/dark/system themes
 - **Self-hosted comments** — guest comments with no login required; Cloudflare Turnstile + rate limits + content filters against spam; unread-badge inbox in the admin panel. Turnstile keys are configured in the desktop app Settings → Comments and are carried into Vercel deploys automatically
@@ -40,8 +41,8 @@ pnpm workspace monorepo:
 | Package | Role |
 |---------|------|
 | `apps/web` | Next.js app — blog pages + admin panel |
-| `packages/database` | Turso (libSQL) access — posts, media, settings, users, auth lockout |
-| `packages/auth` | Credential verification, JWT sessions, login lockout |
+| `packages/database` | Turso (libSQL) access — posts, media, settings, users, refresh tokens, auth lockout |
+| `packages/auth` | Credential verification, access/refresh token sessions, login lockout |
 | `packages/core` | Shared domain logic — MDX utilities, types |
 
 ## Deployment
@@ -122,11 +123,11 @@ Download the latest installer from [GitHub Releases](https://github.com/zephyr11
 
 | Platform | Installer |
 |---|---|
-| macOS (Intel) | [`Zlog-<version>-x64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.1.0-x64.dmg) |
-| macOS (Apple Silicon) | [`Zlog-<version>-arm64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.1.0-arm64.dmg) |
-| Windows | [`Zlog-Setup-<version>.exe`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-Setup-1.1.0.exe) |
-| Linux (AppImage) | [`Zlog-<version>-x86_64.AppImage`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.1.0-x86_64.AppImage) |
-| Linux (deb) | [`Zlog-<version>-amd64.deb`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.1.0-amd64.deb) |
+| macOS (Intel) | [`Zlog-<version>-x64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.0-x64.dmg) |
+| macOS (Apple Silicon) | [`Zlog-<version>-arm64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.0-arm64.dmg) |
+| Windows | [`Zlog-Setup-<version>.exe`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-Setup-1.2.0.exe) |
+| Linux (AppImage) | [`Zlog-<version>-x86_64.AppImage`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.0-x86_64.AppImage) |
+| Linux (deb) | [`Zlog-<version>-amd64.deb`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.0-amd64.deb) |
 
 **Supported environments**
 
@@ -217,7 +218,7 @@ cd apps/web && cp .env.local.example .env.local   # fill in the values
 pnpm dev          # blog at :3000, admin at /admin/login
 ```
 
-Key env vars: `TURSO_DATABASE_URL` (use `file:./zlog.db` for local dev), `TURSO_AUTH_TOKEN`, `SESSION_SECRET`, `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` (seed the admin user on first login), `NEXT_PUBLIC_SITE_URL`, and for guest comments `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` (free Cloudflare Turnstile widget — see `apps/web/.env.local.example` for the local-dev test keys).
+Key env vars: `TURSO_DATABASE_URL` (use `file:./zlog.db` for local dev), `TURSO_AUTH_TOKEN`, `SESSION_SECRET`, `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` (seed the admin user on first login), `NEXT_PUBLIC_SITE_URL`, for guest comments `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` (free Cloudflare Turnstile widget — see `apps/web/.env.local.example` for the local-dev test keys), and optionally `BLOG_IMG_QUALITY` (1–100, default 85) for WebP upload quality.
 
 Optional Traffic analytics (admin dashboard, Vercel / local only):
 
