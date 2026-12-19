@@ -123,11 +123,11 @@ Download the latest installer from [GitHub Releases](https://github.com/zephyr11
 
 | Platform | Installer |
 |---|---|
-| macOS (Intel) | [`Zlog-<version>-x64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.0-x64.dmg) |
-| macOS (Apple Silicon) | [`Zlog-<version>-arm64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.0-arm64.dmg) |
-| Windows | [`Zlog-Setup-<version>.exe`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-Setup-1.2.0.exe) |
-| Linux (AppImage) | [`Zlog-<version>-x86_64.AppImage`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.0-x86_64.AppImage) |
-| Linux (deb) | [`Zlog-<version>-amd64.deb`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.0-amd64.deb) |
+| macOS (Intel) | [`Zlog-<version>-x64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.1-x64.dmg) |
+| macOS (Apple Silicon) | [`Zlog-<version>-arm64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.1-arm64.dmg) |
+| Windows | [`Zlog-Setup-<version>.exe`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-Setup-1.2.1.exe) |
+| Linux (AppImage) | [`Zlog-<version>-x86_64.AppImage`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.1-x86_64.AppImage) |
+| Linux (deb) | [`Zlog-<version>-amd64.deb`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.1-amd64.deb) |
 
 **Supported environments**
 

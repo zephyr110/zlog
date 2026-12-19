@@ -85,11 +85,11 @@ CI 执行 `pnpm export`（`NEXT_EXPORT=true`），在**构建时**查询 Turso�
 
 | 平台 | 安装包 |
 |---|---|
-| macOS（Intel） | [`Zlog-<版本>-x64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.0-x64.dmg) |
-| macOS（Apple Silicon） | [`Zlog-<版本>-arm64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.0-arm64.dmg) |
-| Windows | [`Zlog-Setup-<版本>.exe`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-Setup-1.2.0.exe) |
-| Linux（AppImage） | [`Zlog-<版本>-x86_64.AppImage`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.0-x86_64.AppImage) |
-| Linux（deb） | [`Zlog-<版本>-amd64.deb`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.0-amd64.deb) |
+| macOS（Intel） | [`Zlog-<版本>-x64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.1-x64.dmg) |
+| macOS（Apple Silicon） | [`Zlog-<版本>-arm64.dmg`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.1-arm64.dmg) |
+| Windows | [`Zlog-Setup-<版本>.exe`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-Setup-1.2.1.exe) |
+| Linux（AppImage） | [`Zlog-<版本>-x86_64.AppImage`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.1-x86_64.AppImage) |
+| Linux（deb） | [`Zlog-<版本>-amd64.deb`](https://github.com/zephyr110/zlog/releases/latest/download/Zlog-1.2.1-amd64.deb) |
 
 **支持的环境**
 
