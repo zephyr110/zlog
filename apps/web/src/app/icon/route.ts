@@ -133,9 +133,7 @@ export async function GET(request: NextRequest) {
 
   try {
     // Relative ("/…") and absolute https URLs only. The settings schema
-    // also accepts http and "//host" forms — normalize protocol-relative
-    // to https so it passes the same safety checks, and never fetch an
-    // http URL server-side (SSRF).
+    // also accepts http URLs — never fetch those server-side (SSRF).
     let url: URL
     if (src.startsWith("/") && !src.startsWith("//")) {
       // During the static-export build the request origin is a
@@ -146,6 +144,11 @@ export async function GET(request: NextRequest) {
           ? site.siteUrl
           : request.nextUrl.origin
       url = new URL(src, origin)
+      // 反斜杠/控制字符会被 URL 解析规范化成 "//host" 落到外站，并跳过
+      // isUnsafeUrl —— 相对路径必须仍解析在本站 origin。
+      if (url.origin !== new URL(origin).origin) {
+        throw new Error(`unsafe favicon url: ${src}`)
+      }
     } else {
       url = new URL(src.startsWith("//") ? `https:${src}` : src)
       if (isUnsafeUrl(url)) throw new Error(`unsafe favicon url: ${src}`)
