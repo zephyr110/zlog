@@ -2,7 +2,7 @@
 
 [English](./README.md) | 简体中文
 
-一个简约、快速、双语的个人博客，带本地后台管理系统。基于 [Next.js](https://nextjs.org) 16 (App Router)、[Tailwind CSS](https://tailwindcss.com) 4、[shadcn/ui](https://ui.shadcn.com)、[MDX](https://mdxjs.com) 和 [Turso](https://turso.tech) (libSQL) 构建。同一份代码、两个部署目标——文章都读同一个 Turso 库。
+一个简约、快速、双语的个人博客，带本地后台管理系统。基于 [Next.js](https://nextjs.org) 16 (App Router)、[Tailwind CSS](https://tailwindcss.com) 4、[shadcn/ui](https://ui.shadcn.com)、[MDX](https://mdxjs.com) 和 [Turso](https://turso.tech) (libSQL) 构建。同一份代码，三种运行方式——Vercel（SSR + 后台）、GitHub Pages（静态导出），或把整个博客本地运行的桌面应用。两个 Web 目标读取同一个 Turso 库；桌面应用保留一份本地 SQLite 副本，可选与它双向同步。
 
 线上体验（Vercel）：[zephyr110.vercel.app](https://zephyr110.vercel.app)
 
@@ -16,22 +16,22 @@
 
 ![admin](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797745478325-zephyr110-admin-dashboard-dark-20261220.png)
 
-![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797683274510-__2026-12-19_20.24.12.png)
+![桌面端 — 首页](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797683274510-__2026-12-19_20.24.12.png)
 
-![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692566852-__2026-12-19_22.51.17.png)
+![桌面端 — 文章阅读](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692566852-__2026-12-19_22.51.17.png)
 
-![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692565122-__2026-12-19_22.51.43.png)
+![桌面端 — 仪表盘](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692565122-__2026-12-19_22.51.43.png)
 
-![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797746352892-1797692568278-__2026-12-19_22.52.10.png)
+![桌面端 — 文章管理](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797746352892-1797692568278-__2026-12-19_22.52.10.png)
 
-![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692571330-__2026-12-19_22.52.22.png)
+![桌面端 — 媒体库](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692571330-__2026-12-19_22.52.22.png)
 
-![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692572277-__2026-12-19_22.52.31.png)
-
+![桌面端 — 模块设置](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692572277-__2026-12-19_22.52.31.png)
 
 ## 功能模块
 
 - **两种部署目标** — Vercel（SSR + 后台）与 GitHub Pages（静态导出）；数据统一来自 Turso
+- **桌面应用** — 把整个博客——阅读与写作——作为 macOS / Windows / Linux 应用运行：内置 standalone 服务器 + 本地 SQLite，可选 Turso 双向同步（离线写入联网后同步回来），完整后台 CMS、媒体库、模块设置、评论收件箱与只读流量分析，以及一键部署 Vercel
 - **博客页面** — 内置 sitemap、RSS、Open Graph
 - **文章目录** — 宽屏下正文右侧吸顶滚动的目录（滚动高亮当前小节），窄屏折叠到正文上方；Web 与桌面端阅读视图一致
 - **后台 CMS** — 在 `/admin` 撰写、编辑、发布、删除文章（Vercel / 本地 `pnpm dev`）
@@ -109,6 +109,15 @@ CI 执行 `pnpm export`（`NEXT_EXPORT=true`），在**构建时**查询 Turso�
 - **Linux x64** — AppImage（兼容大多数发行版）与 `.deb`（Debian/Ubuntu 系）
 
 把整个博客——阅读与写作——作为桌面应用运行。应用内置本地 standalone 服务器和本地 SQLite 数据库；配置了 sync URL 后，本地副本会与你的 Turso 数据库保持双向同步（离线时的写入会在联网后同步回来）。
+
+**应用里有什么**
+
+- **阅读** — 完整的博客：首页、主题分类、归档、标签、系列、时间轴、项目与关于页，沿用 Web 端同款的吸顶文章目录
+- **写作** — 完整的后台面板：文章管理（草稿、定时发布、隐藏、置顶、搜索、状态/主题筛选）、媒体库、模块设置（导航分类、项目、关于页、Git Wrapped）、评论收件箱与只读流量分析
+- **本地优先** — 内置 standalone 服务器由本地 SQLite 驱动；配置 Turso 同步地址后，本地副本与云端保持双向同步
+- **一键部署** — 在设置里粘贴 Vercel API token 即可把博客发布到 Vercel：项目、环境变量（Turso 同步与管理员凭据）与部署全部自动配置
+
+**构建与运行**
 
 - 构建：`pnpm --filter @zlog/desktop package`（按平台分别打包）
 - 开发：`pnpm --filter @zlog/desktop build:standalone && pnpm --filter @zlog/desktop dev`
