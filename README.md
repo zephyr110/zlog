@@ -16,7 +16,7 @@ Live demo (visitor playground): [zlog-test.vercel.app](https://zlog-test.vercel.
 
 ![admin](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797745478325-zephyr110-admin-dashboard-dark-20261220.png)
 
-![desktop](https://zephyr110.vercel.app/api/media/1797692558624-__2026-12-19_20.24.12.png)
+![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797683274510-__2026-12-19_20.24.12.png)
 
 ![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692566852-__2026-12-19_22.51.17.png)
 
