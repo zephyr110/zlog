@@ -16,6 +16,18 @@
 
 ![admin](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797745478325-zephyr110-admin-dashboard-dark-20261220.png)
 
+![desktop](https://zephyr110.vercel.app/api/media/1797692558624-__2026-12-19_20.24.12.png)
+
+![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692566852-__2026-12-19_22.51.17.png)
+
+![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692565122-__2026-12-19_22.51.43.png)
+
+![desktop](https://zephyr110.vercel.app/api/media/1797692568278-__2026-12-19_22.52.10.png)
+
+![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692571330-__2026-12-19_22.52.22.png)
+
+![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692572277-__2026-12-19_22.52.31.png)
+
 ## 功能模块
 
 - **两种部署目标** — Vercel（SSR + 后台）与 GitHub Pages（静态导出）；数据统一来自 Turso
