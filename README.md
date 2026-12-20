@@ -2,7 +2,7 @@
 
 English | [简体中文](./README.zh-CN.md)
 
-A minimal, fast, and bilingual personal blog with a local admin CMS. Built with [Next.js](https://nextjs.org) 16 (App Router), [Tailwind CSS](https://tailwindcss.com) 4, [shadcn/ui](https://ui.shadcn.com), [MDX](https://mdxjs.com), and [Turso](https://turso.tech) (libSQL). One codebase, two deployment targets — both read posts from the same Turso database.
+A minimal, fast, and bilingual personal blog with a local admin CMS. Built with [Next.js](https://nextjs.org) 16 (App Router), [Tailwind CSS](https://tailwindcss.com) 4, [shadcn/ui](https://ui.shadcn.com), [MDX](https://mdxjs.com), and [Turso](https://turso.tech) (libSQL). One codebase, three ways to run it — Vercel (SSR + admin), GitHub Pages (static export), or the desktop app. Both web targets read posts from the same Turso database; the desktop app keeps a local SQLite copy in optional two-way sync with it.
 
 Live (Vercel): [zephyr110.vercel.app](https://zephyr110.vercel.app)
 
@@ -16,21 +16,22 @@ Live demo (visitor playground): [zlog-test.vercel.app](https://zlog-test.vercel.
 
 ![admin](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797745478325-zephyr110-admin-dashboard-dark-20261220.png)
 
-![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797683274510-__2026-12-19_20.24.12.png)
+![desktop app — home](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797683274510-__2026-12-19_20.24.12.png)
 
-![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692566852-__2026-12-19_22.51.17.png)
+![desktop app — article](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692566852-__2026-12-19_22.51.17.png)
 
-![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692565122-__2026-12-19_22.51.43.png)
+![desktop app — dashboard](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692565122-__2026-12-19_22.51.43.png)
 
-![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797746352892-1797692568278-__2026-12-19_22.52.10.png)
+![desktop app — posts](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797746352892-1797692568278-__2026-12-19_22.52.10.png)
 
-![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692571330-__2026-12-19_22.52.22.png)
+![desktop app — media library](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692571330-__2026-12-19_22.52.22.png)
 
-![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692572277-__2026-12-19_22.52.31.png)
+![desktop app — module settings](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692572277-__2026-12-19_22.52.31.png)
 
 ## Features
 
 - **Two deploy targets** — Vercel (SSR + admin) and GitHub Pages (static export); Turso is the single data source
+- **Desktop app** — run the whole blog — reading and writing — as a macOS / Windows / Linux app: bundled standalone server + local SQLite, optional two-way Turso sync (offline writes sync back), the full admin CMS, media library, module settings, comments inbox and read-only traffic analytics, plus one-click Vercel deploy
 - **Blog pages** — sitemap, RSS, and Open Graph built in
 - **Article TOC** — sticky scroll-spy table of contents beside the prose on wide screens, collapsing above the article on narrow ones (web and desktop reading views)
 - **Admin CMS** — write, edit, publish, and delete posts from `/admin` (Vercel / local `pnpm dev`)
@@ -149,6 +150,15 @@ Run the whole blog — reading and writing — as a desktop application. The
 app bundles a local standalone server and a local SQLite database; when a
 sync URL is configured it keeps the local copy in two-way sync with your
 Turso database (offline writes sync back when you are online).
+
+**What's in the app**
+
+- **Reading** — the full blog: home, topics, archive, tags, series, timeline, projects and About, with the same sticky article TOC as the web reading view
+- **Writing** — the complete admin panel: posts (drafts, scheduled, hidden, pin, search, status/topic filters), media library, module settings (navigation categories, projects, About page, Git Wrapped), comments inbox and read-only traffic analytics
+- **Local-first** — a bundled standalone server serves the app from a local SQLite database; configure a Turso sync URL and the local copy stays in two-way sync with the cloud
+- **One-click deploy** — paste a Vercel API token in Settings to publish the blog to Vercel; the project, env vars (Turso sync + admin credentials) and the deploy are wired up automatically
+
+**Build & run**
 
 - Build: `pnpm --filter @zlog/desktop package` (per platform)
 - Dev: `pnpm --filter @zlog/desktop build:standalone && pnpm --filter @zlog/desktop dev`
