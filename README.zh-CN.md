@@ -22,7 +22,7 @@
 
 ![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692565122-__2026-12-19_22.51.43.png)
 
-![desktop](https://zephyr110.vercel.app/api/media/1797692568278-__2026-12-19_22.52.10.png)
+![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797746352892-1797692568278-__2026-12-19_22.52.10.png)
 
 ![desktop](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797692571330-__2026-12-19_22.52.22.png)
 
