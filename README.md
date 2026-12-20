@@ -10,11 +10,11 @@ Static mirror (GitHub Pages): [zephyr110.github.io](https://zephyr110.github.io)
 
 Live demo (visitor playground): [zlog-test.vercel.app](https://zlog-test.vercel.app) — browse the blog and sign in to the admin at `/admin` with `admin-test` / `admin123456` (password changes are blocked and analytics are mocked in the demo; credentials are pre-filled on the login form)
 
-![alt text](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797696636955-zephyr110-home-full-dark-20261220.png)
+![home page](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797696636955-zephyr110-home-full-dark-20261220.png)
 
-![alt text](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797745459169-zephyr110-post-zlog-deployment-guide-en-full-dark-.png)
+![article](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797745459169-zephyr110-post-zlog-deployment-guide-en-full-dark-.png)
 
-![alt text](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797745478325-zephyr110-admin-dashboard-dark-20261220.png)
+![admin](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797745478325-zephyr110-admin-dashboard-dark-20261220.png)
 
 ## Features
 

@@ -10,11 +10,11 @@
 
 访客演示站（体验完整功能）：[zlog-test.vercel.app](https://zlog-test.vercel.app) — 浏览博客，并在 `/admin` 用 `admin-test` / `admin123456` 登录后台（演示环境禁止修改密码、分析数据为模拟数据；登录表单已自动填写账号密码）
 
-![alt text](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797696636955-zephyr110-home-full-dark-20261220.png)
+![home page](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797696636955-zephyr110-home-full-dark-20261220.png)
 
-![alt text](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797745459169-zephyr110-post-zlog-deployment-guide-en-full-dark-.png)
+![article](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797745459169-zephyr110-post-zlog-deployment-guide-en-full-dark-.png)
 
-![alt text](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797745478325-zephyr110-admin-dashboard-dark-20261220.png)
+![admin](https://cdn.jsdelivr.net/gh/zephyr110/blog-img/1797745478325-zephyr110-admin-dashboard-dark-20261220.png)
 
 ## 功能模块
 
