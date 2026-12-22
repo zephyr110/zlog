@@ -12,6 +12,15 @@ export {
   isUploadableImage,
 } from "@/lib/upload-constants"
 
+/** A file in flight during a batch upload — drives the optimistic
+ *  placeholder on the media page until its POST settles. */
+export interface PendingUpload {
+  id: number
+  name: string
+  /** Object URL preview; the owner must revoke it once the item settles. */
+  previewUrl: string
+}
+
 type UploadResult =
   | { ok: true; url: string; name?: string }
   | {

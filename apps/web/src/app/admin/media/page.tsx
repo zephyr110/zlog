@@ -27,6 +27,7 @@ import {
   UPLOAD_ACCEPT,
   uploadImageFile,
   validateImageFile,
+  type PendingUpload,
 } from "@/lib/upload"
 
 const UPLOAD_CONCURRENCY = 3
@@ -76,7 +77,15 @@ export default function AdminMediaPage() {
   // doesn't depend on uploadStats (which changes on every progress tick,
   // and would ripple through handleDrop's dependency array).
   const uploadingRef = useRef(false)
-  const isUploading = uploadStats !== null
+  const uploadLabel = uploadStats
+    ? t("admin.uploadProgress")(uploadStats.done, uploadStats.total)
+    : null
+  const isUploading = uploadLabel !== null
+  // Optimistic placeholders — one per valid file, at the head of the
+  // grid/list until its POST settles.
+  const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([])
+  const pendingIdRef = useRef(0)
+  const pendingUrlsRef = useRef<Map<number, string>>(new Map())
   const [dragActive, setDragActive] = useState(false)
   const [viewMode, setViewMode] = useState<ViewMode>("grid")
   const [previewFile, setPreviewFile] = useState<MediaFile | null>(null)
@@ -96,6 +105,28 @@ export default function AdminMediaPage() {
     localStorage.setItem("media-view", mode)
   }
 
+  // Revoke each placeholder's object URL as soon as its item settles;
+  // unmount drops whatever is still in flight.
+  useEffect(() => {
+    const live = new Set(pendingUploads.map((p) => p.id))
+    for (const [id, url] of pendingUrlsRef.current) {
+      if (!live.has(id)) {
+        URL.revokeObjectURL(url)
+        pendingUrlsRef.current.delete(id)
+      }
+    }
+  }, [pendingUploads])
+
+  useEffect(
+    () => () => {
+      for (const url of pendingUrlsRef.current.values()) {
+        URL.revokeObjectURL(url)
+      }
+      pendingUrlsRef.current.clear()
+    },
+    []
+  )
+
   /** Batch upload — pre-checks every file, then runs the POSTs through a
    *  concurrency-capped worker pool. Failures are isolated per file; the
    *  summary toast at the end reports the overall result. */
@@ -103,7 +134,7 @@ export default function AdminMediaPage() {
     async (fileList: FileList | File[] | null) => {
       if (!fileList || fileList.length === 0) return
       // One batch at a time — a drop landing mid-upload is ignored (the
-      // disabled buttons/tile cover most paths; the drop zone is the rest).
+      // disabled buttons/tile cover most paths; handleDrop toasts the rest).
       if (uploadingRef.current) return
 
       const files = Array.from(fileList)
@@ -134,14 +165,24 @@ export default function AdminMediaPage() {
       // reads the refs, not the state.
       const statsRef = { done: 0, failed: preCheckFailed }
 
+      const items: { file: File; pending: PendingUpload }[] = valid.map(
+        (file) => {
+          const id = ++pendingIdRef.current
+          const previewUrl = URL.createObjectURL(file)
+          pendingUrlsRef.current.set(id, previewUrl)
+          return { file, pending: { id, name: file.name, previewUrl } }
+        }
+      )
+
       uploadingRef.current = true
       setUploadStats({ total, done: 0, failed: preCheckFailed })
+      setPendingUploads(items.map((item) => item.pending))
 
       const sem = createSemaphore(UPLOAD_CONCURRENCY)
-      const worker = async (file: File) => {
+      const worker = async (item: (typeof items)[number]) => {
         await sem.acquire()
         try {
-          const result = await uploadImageFile(file)
+          const result = await uploadImageFile(item.file)
           if (result.ok) {
             statsRef.done++
           } else {
@@ -151,11 +192,14 @@ export default function AdminMediaPage() {
           statsRef.failed++
         } finally {
           setUploadStats({ total, done: statsRef.done, failed: statsRef.failed })
+          setPendingUploads((prev) =>
+            prev.filter((p) => p.id !== item.pending.id)
+          )
           sem.release()
         }
       }
 
-      await Promise.all(valid.map(worker))
+      await Promise.all(items.map(worker))
 
       // New uploads are newest-first → jump to page 1 to see them. A
       // no-op setPage(1) would never refire the effect (React bails out
@@ -194,6 +238,9 @@ export default function AdminMediaPage() {
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault()
     e.stopPropagation()
+    // No drop highlight mid-upload — the drop would be rejected anyway,
+    // and lighting the zone up would promise an acceptance we can't honor.
+    if (uploadingRef.current) return
     if (e.type === "dragenter" || e.type === "dragover") {
       setDragActive(true)
     } else if (e.type === "dragleave") {
@@ -206,9 +253,13 @@ export default function AdminMediaPage() {
       e.preventDefault()
       e.stopPropagation()
       setDragActive(false)
+      if (uploadingRef.current) {
+        toast(t("admin.uploadInProgress"))
+        return
+      }
       await uploadFiles(e.dataTransfer.files)
     },
-    [uploadFiles]
+    [uploadFiles, t]
   )
 
   // Backend now returns absolute jsdelivr URLs — only prepend the site
@@ -375,12 +426,20 @@ export default function AdminMediaPage() {
           </div>
           <Button
             disabled={isUploading}
+            aria-busy={isUploading || undefined}
             onClick={openFileInput}
           >
-            <Upload size={16} />
-            {isUploading && uploadStats
-              ? t("admin.uploadProgress")(uploadStats.done, uploadStats.total)
-              : (t("admin.uploadImage"))}
+            {uploadLabel ? (
+              <>
+                <Spinner size="sm" className="text-primary-foreground" />
+                <span aria-live="polite">{uploadLabel}</span>
+              </>
+            ) : (
+              <>
+                <Upload size={16} />
+                {t("admin.uploadImage")}
+              </>
+            )}
           </Button>
         </div>
 
@@ -419,12 +478,17 @@ export default function AdminMediaPage() {
               devices get 40px controls instead. */}
           <IconButton
             size="sm"
-            aria-label={t("admin.uploadImage")}
+            aria-label={uploadLabel ?? t("admin.uploadImage")}
+            aria-busy={isUploading || undefined}
             disabled={isUploading}
             onClick={openFileInput}
             className="bg-primary text-primary-foreground hover:bg-primary/90 pointer-coarse:size-10"
           >
-            {isUploading ? <Spinner size="sm" /> : <Upload size={16} />}
+            {isUploading ? (
+              <Spinner size="sm" className="text-primary-foreground" />
+            ) : (
+              <Upload size={16} />
+            )}
           </IconButton>
           <Popover>
             <PopoverTrigger
@@ -546,22 +610,39 @@ export default function AdminMediaPage() {
           onDragOver={handleDrag}
           onDragLeave={handleDrag}
           onDrop={handleDrop}
-          onClick={openFileInput}
+          onClick={isUploading ? undefined : openFileInput}
+          aria-busy={isUploading || undefined}
           className={cn(
-            "rounded-xl border-2 border-dashed p-10 text-center cursor-pointer transition-colors",
-            dragActive
-              ? "border-primary bg-primary/5"
-              : "border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/30"
+            "rounded-xl border-2 border-dashed p-10 text-center transition-colors",
+            isUploading
+              ? "border-primary/40 bg-primary/5"
+              : dragActive
+                ? "cursor-pointer border-primary bg-primary/5"
+                : "cursor-pointer border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/30"
           )}
         >
-          <Upload
-            size={40}
-            className="mx-auto text-muted-foreground mb-4"
-          />
-          <p className="font-medium">{t("admin.uploadImage")}</p>
-          <p className="text-sm text-muted-foreground mt-1">
-            {t("admin.dragDropToUpload")}
-          </p>
+          {uploadLabel ? (
+            <>
+              <Spinner size="lg" className="mb-4" />
+              <p className="font-medium" aria-live="polite">
+                {uploadLabel}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t("admin.uploadAppearHint")}
+              </p>
+            </>
+          ) : (
+            <>
+              <Upload
+                size={40}
+                className="mx-auto text-muted-foreground mb-4"
+              />
+              <p className="font-medium">{t("admin.uploadImage")}</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {t("admin.dragDropToUpload")}
+              </p>
+            </>
+          )}
         </div>
       )}
 
@@ -599,7 +680,8 @@ export default function AdminMediaPage() {
       ) : viewMode === "grid" ? (
         <MediaGrid
           files={files}
-          isUploading={isUploading}
+          uploadingLabel={uploadLabel}
+          pendingUploads={pendingUploads}
           onUploadClick={openFileInput}
           onPreview={setPreviewFile}
           onCopyUrl={copyToClipboard}
@@ -609,7 +691,8 @@ export default function AdminMediaPage() {
       ) : (
         <MediaList
           files={files}
-          isUploading={isUploading}
+          uploadingLabel={uploadLabel}
+          pendingUploads={pendingUploads}
           onUploadClick={openFileInput}
           onPreview={setPreviewFile}
           onCopyUrl={copyToClipboard}
