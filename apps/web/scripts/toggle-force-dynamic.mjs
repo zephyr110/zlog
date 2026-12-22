@@ -31,9 +31,8 @@ const BUILD_TIME_DB_TARGETS = [
   "src/app/sitemap.xml/route.ts",
   "src/app/feed.xml/route.ts",
   "src/app/api/site-settings/route.ts",
-  // sync/status 无查库，但静态求值会把「未配置」状态烤死进产物，
-  // 桌面端运行时永远显示构建期状态
-  "src/app/api/sync/status/route.ts",
+  // db-status 会做 SELECT 1；静态求值会把构建期连接状态烤死进产物
+  "src/app/api/desktop/db-status/route.ts",
   // generateStaticParams 调 listMedia()（force-dynamic 不跳过该阶段，
   // 另在源码里按 NEXT_DESKTOP 返回空数组，双保险）
   "src/app/api/media/[name]/route.ts",
