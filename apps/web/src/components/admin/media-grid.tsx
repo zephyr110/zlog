@@ -2,6 +2,7 @@
 
 import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
 import { MediaRowActions } from "@/components/admin/media-row-actions"
 import { MediaTagChips } from "@/components/admin/media-tag-chips"
 import type { MediaFile } from "@/components/admin/media-lightbox"
@@ -9,6 +10,8 @@ import { TruncateTooltip } from "@/components/ui/truncate-tooltip"
 import { useT } from "@/components/layout/trans"
 import { Upload } from "lucide-react"
 import { formatUtcDateTime } from "@/lib/date"
+import { cn } from "@/lib/utils"
+import type { PendingUpload } from "@/lib/upload"
 
 export function MediaGridSkeleton() {
   return (
@@ -40,9 +43,39 @@ export function MediaGridSkeleton() {
   )
 }
 
+/** Placeholder tile for an in-flight upload — same 4:3 card footprint as a
+ *  real file, so the new items slot in without a layout jump. */
+function PendingCard({ item }: { item: PendingUpload }) {
+  const { t } = useT()
+  return (
+    <Card size="sm" aria-busy className="aspect-[4/3] gap-0 py-0">
+      <div className="relative min-h-0 flex-1 bg-muted">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={item.previewUrl}
+          alt=""
+          className="absolute inset-0 size-full object-cover opacity-50"
+        />
+        <div className="absolute inset-0 flex items-center justify-center">
+          <Spinner size="md" />
+        </div>
+      </div>
+      <CardContent className="shrink-0 space-y-1 border-t p-2">
+        <TruncateTooltip className="block text-xs font-medium">
+          {item.name}
+        </TruncateTooltip>
+        <p className="truncate text-[11px] text-muted-foreground">
+          {t("admin.uploading")}
+        </p>
+      </CardContent>
+    </Card>
+  )
+}
+
 export function MediaGrid({
   files,
-  isUploading,
+  uploadingLabel,
+  pendingUploads,
   onUploadClick,
   onPreview,
   onCopyUrl,
@@ -50,7 +83,9 @@ export function MediaGrid({
   onDelete,
 }: {
   files: MediaFile[]
-  isUploading: boolean
+  /** Progress text while a batch is in flight; null when idle. */
+  uploadingLabel: string | null
+  pendingUploads: PendingUpload[]
   onUploadClick: () => void
   onPreview: (file: MediaFile) => void
   onCopyUrl: (url: string) => void
@@ -58,26 +93,49 @@ export function MediaGrid({
   onDelete: (file: MediaFile) => void
 }) {
   const { t } = useT()
+  const isUploading = uploadingLabel !== null
 
   // Whole tile is 4:3 (flat) — image + meta share the box so upload
   // and media cards stay the same size. auto-fill ~200px min.
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-4 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]">
-      {/* Upload tile — same 4:3 footprint as media cards */}
+      {/* Upload tile — same 4:3 footprint as media cards. While a batch
+          runs it keeps the active-drop tint (not a dimmed disabled look) so
+          the spinner and progress read clearly. */}
       <button
         type="button"
         disabled={isUploading}
+        aria-busy={isUploading || undefined}
         onClick={onUploadClick}
-        className="group flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-muted-foreground/25 bg-card text-muted-foreground transition-colors hover:border-primary/50 hover:bg-muted/30 hover:text-foreground disabled:opacity-60 cursor-pointer"
+        className={cn(
+          "group flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed transition-colors",
+          isUploading
+            ? "cursor-default border-primary/40 bg-primary/5 text-foreground"
+            : "cursor-pointer border-muted-foreground/25 bg-card text-muted-foreground hover:border-primary/50 hover:bg-muted/30 hover:text-foreground"
+        )}
       >
-        <Upload
-          size={22}
-          className="transition-transform duration-300 group-hover:scale-110"
-        />
-        <span className="text-sm font-medium">
-          {t("admin.uploadImage")}
-        </span>
+        {uploadingLabel ? (
+          <>
+            <Spinner size="md" />
+            <span className="text-sm font-medium" aria-live="polite">
+              {uploadingLabel}
+            </span>
+          </>
+        ) : (
+          <>
+            <Upload
+              size={22}
+              className="transition-transform duration-300 group-hover:scale-110"
+            />
+            <span className="text-sm font-medium">
+              {t("admin.uploadImage")}
+            </span>
+          </>
+        )}
       </button>
+      {pendingUploads.map((item) => (
+        <PendingCard key={item.id} item={item} />
+      ))}
       {files.map((file) => (
         <Card
           key={file.url}
