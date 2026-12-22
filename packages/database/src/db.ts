@@ -1,6 +1,11 @@
 import { createClient, type Client as LibsqlClient } from "@libsql/client"
 import net from "node:net"
 import { Pool, types } from "pg"
+import {
+  createPgProxyStreamFactory,
+  pgProxyCandidate,
+  redactProxyUrl,
+} from "./pg-proxy"
 
 export type Dialect = "sqlite" | "pg"
 export type Row = Record<string, unknown>
@@ -196,14 +201,22 @@ export function pgDdl(sql: string): string {
 
 function createPgDb(connectionString: string): Db {
   patchPg()
+  // pg 不读 HTTPS_PROXY；有代理候选时给连接套一层 CONNECT / SOCKS5 隧道。
+  const proxyUrl = pgProxyCandidate(process.env)
   const pool = new Pool({
     connectionString,
     max: 3,
-    idleTimeoutMillis: 10_000,
+    // 跨境连接建一次要 TLS 往返，空闲连接留久一点减少反复握手。
+    idleTimeoutMillis: 60_000,
     connectionTimeoutMillis: 15_000,
+    keepAlive: true,
     // 脚本/测试跑完不被空闲连接拖住退出；服务器进程有监听句柄保活。
     allowExitOnIdle: true,
+    ...(proxyUrl ? { stream: createPgProxyStreamFactory(process.env) } : {}),
   })
+  if (proxyUrl) {
+    console.info(`[db] postgres connections via proxy ${redactProxyUrl(proxyUrl)}`)
+  }
   // 空闲连接被服务端断开时 pg 会在 pool 上发 error；不监听会崩掉整个进程。
   pool.on("error", (err) => {
     console.error("[db] postgres pool error:", err.message)
