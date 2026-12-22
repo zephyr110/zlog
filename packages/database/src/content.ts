@@ -265,8 +265,8 @@ export async function savePost(
   if (oldSlug !== clean) {
     // Rename: drop the old row and write the new one in ONE transaction —
     // as two autocommit statements a failure in between (drop after the
-    // DELETE, network-backed libsql) would leave the post nowhere.
-    // batch() runs as BEGIN/COMMIT on both the file and hrana transports.
+    // DELETE, network-backed DB) would leave the post nowhere.
+    // batch() runs as a transaction on both local SQLite and Postgres.
     await db.batch([
       { sql: "DELETE FROM posts WHERE slug = ?", args: [oldSlug] },
       upsert,

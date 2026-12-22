@@ -2,7 +2,7 @@
 
 [English](./README.md) | 简体中文
 
-一个简约、快速、双语的个人博客，带本地后台管理系统。基于 [Next.js](https://nextjs.org) 16 (App Router)、[Tailwind CSS](https://tailwindcss.com) 4、[shadcn/ui](https://ui.shadcn.com)、[MDX](https://mdxjs.com) 和 [Turso](https://turso.tech) (libSQL) 构建。同一份代码，三种运行方式——Vercel（SSR + 后台）、GitHub Pages（静态导出），或把整个博客本地运行的桌面应用。两个 Web 目标读取同一个 Turso 库；桌面应用保留一份本地 SQLite 副本，可选与它双向同步。
+一个简约、快速、双语的个人博客，带本地后台管理系统。基于 [Next.js](https://nextjs.org) 16 (App Router)、[Tailwind CSS](https://tailwindcss.com) 4、[shadcn/ui](https://ui.shadcn.com)、[MDX](https://mdxjs.com) 和 [Neon](https://neon.com)（Serverless Postgres）构建。同一份代码，三种运行方式——Vercel（SSR + 后台）、GitHub Pages（静态导出），或把整个博客本地运行的桌面应用。Neon 数据库是共享的数据源：两个 Web 目标从中读取文章；桌面应用填入同一个连接串即可直连它，未配置时以本地 SQLite 运行。
 
 线上体验（Vercel）：[zephyr110.vercel.app](https://zephyr110.vercel.app)
 
@@ -30,15 +30,15 @@
 
 ## 功能模块
 
-- **两种部署目标** — Vercel（SSR + 后台）与 GitHub Pages（静态导出）；数据统一来自 Turso
-- **桌面应用** — 把整个博客——阅读与写作——作为 macOS / Windows / Linux 应用运行：内置 standalone 服务器 + 本地 SQLite，可选 Turso 双向同步（离线写入联网后同步回来），完整后台 CMS、媒体库、模块设置、评论收件箱与只读流量分析，以及一键部署 Vercel
+- **两种部署目标** — Vercel（SSR + 后台）与 GitHub Pages（静态导出）；数据统一来自 Neon（Postgres）
+- **桌面应用** — 把整个博客——阅读与写作——作为 macOS / Windows / Linux 应用运行：内置 standalone 服务器 + 本地 SQLite，或填入 Neon 连接串直连云端数据库，完整后台 CMS、媒体库、模块设置、评论收件箱与只读流量分析，以及一键部署 Vercel
 - **博客页面** — 内置 sitemap、RSS、Open Graph
 - **文章目录** — 宽屏下正文右侧吸顶滚动的目录（滚动高亮当前小节），窄屏折叠到正文上方；Web 与桌面端阅读视图一致
 - **后台 CMS** — 在 `/admin` 撰写、编辑、发布、删除文章（Vercel / 本地 `pnpm dev`）
 - **自定义导航** — 在后台定义、排序主题分类并为其选择图标；顶栏导航、主题页与归档分组共用同一套定义（最多 20 个，可随时恢复默认）
 - **模块设置集中管理** — 导航分类、关于页、项目展示与 Git Wrapped 统一收在 `/admin/modules` 的页签面板
 - **认证安全** — bcrypt (cost 12)、15 分钟 access JWT + 7 天滑动轮换 refresh token（重用检测；登出或改密即吊销）、登录失败锁定、恢复密钥
-- **媒体库** — 上传的栅格图片统一转 WebP（PNG 无损、动图 GIF 转动态 WebP、最长边不超过 4096 px，质量由 `BLOG_IMG_QUALITY` 控制，默认 85）；Turso 存储 + GitHub/jsdelivr CDN 双写
+- **媒体库** — 上传的栅格图片统一转 WebP（PNG 无损、动图 GIF 转动态 WebP、最长边不超过 4096 px，质量由 `BLOG_IMG_QUALITY` 控制，默认 85）；Neon 存储 + GitHub/jsdelivr CDN 双写
 - **自定义 Logo 与 Favicon** — 在站点设置中上传自己的 Logo，Favicon 自动跟随
 - **双语与主题** — 中/英切换，浅色/深色/跟随系统
 - **自建评论** — 游客免登录评论；Cloudflare Turnstile + 限流 + 内容过滤防垃圾；admin 后台含未读徽标收件箱。Turnstile 双 Key 在桌面端「设置 → 评论设置」配置，一键部署时自动透传
@@ -52,39 +52,39 @@ pnpm monorepo：
 | 包 | 职责 |
 |----|------|
 | `apps/web` | Next.js 应用 — 博客页面 + 后台面板 |
-| `packages/database` | Turso (libSQL) 数据访问 — 文章、媒体、设置、用户、refresh token、认证锁定 |
+| `packages/database` | 数据访问（Neon Postgres 或本地 SQLite）— 文章、媒体、设置、用户、refresh token、认证锁定 |
 | `packages/auth` | 凭据校验、access/refresh token 会话、登录锁定 |
 | `packages/core` | 共享领域逻辑 — MDX 工具、类型 |
 
 ## 部署方式
 
-两个目标共用同一个 Turso 库，差别在于**何时**读文章，以及是否提供后台 API。
+两个目标共用同一个 Neon（Postgres）库，差别在于**何时**读文章，以及是否提供后台 API。
 
 ### 1. Vercel（SSR + 后台）
 
-完整的 Next.js 服务端部署。博客页面与 `/api/*` 以 Server Components / Route Handlers 运行，**每次请求**（CDN `s-maxage=60`）查询 Turso。生产环境可使用 `/admin`。
+完整的 Next.js 服务端部署。博客页面与 `/api/*` 以 Server Components / Route Handlers 运行，**每次请求**（CDN `s-maxage=60`）查询 Neon。生产环境可使用 `/admin`。
 
 | | |
 |---|---|
 | 构建 | `pnpm build` |
-| 数据 | 请求时从 Turso 读取 |
+| 数据 | 请求时从 Neon 读取 |
 | 内容更新 | `/admin` 发布后约 60 秒内可见，**不必为发文 Redeploy** |
 | 代码更新 | push `main` → Vercel 重建应用 |
-| 凭据 | Vercel Environment Variables（`TURSO_*`、`SESSION_SECRET`、可选 `GA_*` / `VERCEL_*` 流量分析等） |
+| 凭据 | Vercel Environment Variables（`DATABASE_URL`、`SESSION_SECRET`、可选 `GA_*` / `VERCEL_*` 流量分析等） |
 
 配置：导入仓库 → Root Directory 设为 `apps/web` → Build Command 用 `pnpm build` → 填写环境变量。**不要**在 Vercel 上跑 `pnpm export`（会丢掉 SSR 与后台）。
 
 ### 2. GitHub Pages（静态导出）
 
-CI 执行 `pnpm export`（`NEXT_EXPORT=true`），在**构建时**查询 Turso，把 `apps/web/out` 里的纯静态 HTML/CSS/JS 发布出去。静态站上没有 `/api` 与 `/admin`。
+CI 执行 `pnpm export`（`NEXT_EXPORT=true`），在**构建时**查询 Neon，把 `apps/web/out` 里的纯静态 HTML/CSS/JS 发布出去。静态站上没有 `/api` 与 `/admin`。
 
 | | |
 |---|---|
 | 构建 | `.github/workflows/deploy.yml` 中的 `pnpm export` |
-| 数据 | 构建时从 Turso 固化进 HTML |
+| 数据 | 构建时从 Neon 固化进 HTML |
 | 内容更新 | 仅在下一次 Actions 构建后生效 |
 | 刷新触发 | push `main`（或手动 `workflow_dispatch`）→ Actions 重建 |
-| 凭据 | GitHub Actions Secrets（`TURSO_*`、`GH_PAT`） |
+| 凭据 | GitHub Actions Secrets（`ZLOG_DATABASE_URL`、`GH_PAT`） |
 
 写作请用本地 `pnpm dev` 或 Vercel 上的 `/admin`；Pages 是由 CI 刷新的静态镜像。
 
@@ -108,21 +108,21 @@ CI 执行 `pnpm export`（`NEXT_EXPORT=true`），在**构建时**查询 Turso�
 - **Windows 10/11** — x64 安装包（`.exe`）
 - **Linux x64** — AppImage（兼容大多数发行版）与 `.deb`（Debian/Ubuntu 系）
 
-把整个博客——阅读与写作——作为桌面应用运行。应用内置本地 standalone 服务器和本地 SQLite 数据库；配置了 sync URL 后，本地副本会与你的 Turso 数据库保持双向同步（离线时的写入会在联网后同步回来）。
+把整个博客——阅读与写作——作为桌面应用运行。应用内置本地 standalone 服务器，默认使用本地 SQLite 数据库；在设置中填入 Neon 连接串后，读写直接落到与 Web 端相同的那个 Neon 数据库。
 
 **应用里有什么**
 
 - **阅读** — 完整的博客：首页、主题分类、归档、标签、系列、时间轴、项目与关于页，沿用 Web 端同款的吸顶文章目录
 - **写作** — 完整的后台面板：文章管理（草稿、定时发布、隐藏、置顶、搜索、状态/主题筛选）、媒体库、模块设置（导航分类、项目、关于页、Git Wrapped）、评论收件箱与只读流量分析
-- **本地优先** — 内置 standalone 服务器由本地 SQLite 驱动；配置 Turso 同步地址后，本地副本与云端保持双向同步
-- **一键部署** — 在设置里粘贴 Vercel API token 即可把博客发布到 Vercel：项目、环境变量（Turso 同步与管理员凭据）与部署全部自动配置
+- **本地或云端** — 内置 standalone 服务器默认由本地 SQLite 驱动；填入 Neon 连接串后直连该 Postgres 数据库
+- **一键部署** — 在设置里粘贴 Vercel API token 即可把博客发布到 Vercel：项目、环境变量（Neon 数据库与管理员凭据）与部署全部自动配置
 
 **构建与运行**
 
 - 构建：`pnpm --filter @zlog/desktop package`（按平台分别打包）
 - 开发：`pnpm --filter @zlog/desktop build:standalone && pnpm --filter @zlog/desktop dev`
-- 首次启动：创建你的管理员账号；可选地在向导中粘贴 Turso 数据库 URL + token 以启用同步。
-- 数据与日志：用户数据目录（`zlog.db`、`zlog-config.json`、`logs/`）。备份该目录即备份博客。
+- 首次启动：创建你的管理员账号；可选地在向导中粘贴 Neon 连接串以使用云端数据库。
+- 数据与日志：用户数据目录（本地模式下的 `zlog.db`、`zlog-config.json`、`logs/`）。备份该目录即备份本地博客；云端模式的数据保存在 Neon。
 
 ### macOS 首次安装（免公证构建）
 
@@ -136,13 +136,13 @@ CI 执行 `pnpm export`（`NEXT_EXPORT=true`），在**构建时**查询 Turso�
 
 ## Web 端与桌面端并用（账号模型）
 
-Web 端（Vercel）、桌面应用与 Turso 是一个整体。三条规则保证三者同时正常工作：
+Web 端（Vercel）、桌面应用与 Neon 是一个整体。三条规则保证三者同时正常工作：
 
-1. **同一个数据库。** 桌面端的同步 URL/token 与 Vercel 的 `TURSO_DATABASE_URL`/`TURSO_AUTH_TOKEN` 必须指向**同一个** Turso 库——这个库就是共享的数据源。
-2. **同一个管理员账号。** `users` 表只有一行，且只在表为空时从环境变量 seed（"首次登录时播种"）。桌面向导与 Vercel 的 `ADMIN_USERNAME`/`ADMIN_PASSWORD_HASH` 必须使用**相同的用户名和密码**。若两端在首次同步收敛前用不同密码各自 seed，同步（last-write-wins）会覆盖其中一端的哈希，那一端将无法再登录。
-3. **顺序：先 Web 后桌面。** 先部署 Vercel 并登录一次种下管理员，再安装桌面应用，在向导中填入同一账号密码。首次同步后两端即可用同一密码登录。（桌面端的 `SESSION_SECRET` 每台安装随机生成，与 Vercel 独立，互不冲突。）
+1. **同一个数据库。** 桌面端的连接串与 Vercel 的 `DATABASE_URL` 必须指向**同一个** Neon 库——这个库就是共享的数据源。
+2. **同一个管理员账号。** `users` 表只有一行，且只在表为空时从环境变量 seed（"首次登录时播种"）。桌面向导与 Vercel 的 `ADMIN_USERNAME`/`ADMIN_PASSWORD_HASH` 必须使用**相同的用户名和密码**。两端直写同一张表，若另一端用不同密码 seed，会覆盖先前的哈希，那一端将无法再登录。
+3. **顺序：先 Web 后桌面。** 先部署 Vercel 并登录一次种下管理员，再安装桌面应用，在向导中填入同一账号密码。之后两端用同一密码登录。（桌面端的 `SESSION_SECRET` 每台安装随机生成，与 Vercel 独立，互不冲突。）
 
-图床仓库（`BLOG_IMG_*`）在**任何一端都是可选的**：媒体字节存放在 Turso 数据库中并随其同步，桌面端完全不需要 GitHub token；Vercel 上不配 `BLOG_IMG_*` 只是图片改为经数据库 API 提供而非 jsdelivr CDN。GitHub Pages（静态镜像）另外需要 `GH_PAT`，与桌面端无关。
+图床仓库（`BLOG_IMG_*`）在**任何一端都是可选的**：媒体字节存放在数据库中，桌面端完全不需要 GitHub token；Vercel 上不配 `BLOG_IMG_*` 只是图片改为经数据库 API 提供而非 jsdelivr CDN。GitHub Pages（静态镜像）另外需要 `GH_PAT`，与桌面端无关。
 
 设计文档：`docs/superpowers/specs/2026-08-13-desktop-app-design.md`
 
@@ -160,7 +160,7 @@ cd apps/web && cp .env.local.example .env.local   # 填写配置
 pnpm dev          # 博客 :3000，后台 /admin/login
 ```
 
-关键环境变量：`TURSO_DATABASE_URL`（本地开发用 `file:./zlog.db`）、`TURSO_AUTH_TOKEN`、`SESSION_SECRET`、`ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH`（首次登录时播种管理员账号）、`NEXT_PUBLIC_SITE_URL`，评论功能所需的 `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`（免费 Cloudflare Turnstile widget，本地开发测试 key 见 `apps/web/.env.local.example`），以及可选的 `BLOG_IMG_QUALITY`（1–100，默认 85）用于调整 WebP 上传质量。
+关键环境变量：`ZLOG_DATABASE_URL` / `DATABASE_URL` / `POSTGRES_URL`（`postgresql://` 连接串，按序取第一个；都没有时退回本地 SQLite，用 `SQLITE_DATABASE_URL`，如 `file:./bitlog.db`）、`SESSION_SECRET`、`ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH`（首次登录时播种管理员账号）、`NEXT_PUBLIC_SITE_URL`，评论功能所需的 `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`（免费 Cloudflare Turnstile widget，本地开发测试 key 见 `apps/web/.env.local.example`），以及可选的 `BLOG_IMG_QUALITY`（1–100，默认 85）用于调整 WebP 上传质量。
 
 可选流量分析（后台仪表盘，仅 Vercel / 本地）：
 

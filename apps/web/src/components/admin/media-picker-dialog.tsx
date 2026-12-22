@@ -139,7 +139,7 @@ export function MediaPickerDialog({
       setUploading(true)
       try {
         // Same pipeline as the media page: compress + dual-write to
-        // Turso/GitHub — the server does the heavy lifting.
+        // database/GitHub — the server does the heavy lifting.
         const result = await uploadImageFile(file)
 
         if (result.ok) {
