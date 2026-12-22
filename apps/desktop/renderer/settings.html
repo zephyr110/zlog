@@ -544,23 +544,25 @@
       gap: 8px;
     }
     .status:empty { display: none; }
-    /* 设置模式：状态在上、按钮右下，无分割线 */
+    /* 设置模式：状态左、保存按钮右侧垂直居中，单行页脚，无分割线 */
     body.mode-settings .content-footer {
       flex: none;
       display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 12px;
-      padding: 12px 32px 20px;
+      flex-direction: row;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 32px;
       background: var(--background);
       border-top: 1px solid var(--border);
     }
     body.mode-settings .content-footer .status {
+      flex: 1;
+      min-width: 0;
       margin: 0;
     }
     body.mode-settings .content-footer .actions-bar {
-      align-self: flex-end;
-      margin: 0;
+      flex: none;
+      margin: 0 0 0 auto;
       padding: 0;
     }
     body.mode-firstrun .actions-bar {
@@ -1100,7 +1102,7 @@
         <div class="block">
         <div class="field">
           <input id="httpsProxy" aria-labelledby="proxyHeading" data-i18n-placeholder="analytics.proxyPh" placeholder="http:// 或 socks5://主机:端口" />
-          <p class="hint" data-i18n="analytics.proxyHint">用于拉取 Vercel Analytics 与 Google Analytics 4。留空则自动读取系统/VPN 的 HTTP 或 SOCKS 代理。SOCKS 端口请填 socks5://，不要写成 http://</p>
+          <p class="hint" data-i18n="analytics.proxyHint">用于同步 Neon 数据库，以及拉取 Vercel Analytics 与 Google Analytics 4。留空则自动读取系统/VPN 的 HTTP 或 SOCKS 代理。SOCKS 端口请填 socks5://，不要写成 http://</p>
         </div>
         </div>
       </div>
