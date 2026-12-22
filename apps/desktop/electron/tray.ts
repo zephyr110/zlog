@@ -6,37 +6,31 @@ import type { ResolvedLang } from "./lang"
 export interface TrayActions {
   onOpen: () => void
   onSettings: () => void
-  onSyncNow: () => void
   onCheckUpdate: () => void
   onQuit: () => void
 }
 
 const TRAY_LABELS: Record<
   ResolvedLang,
-  { open: string; settings: string; sync: string; checkUpdate: string; quit: string }
+  { open: string; settings: string; checkUpdate: string; quit: string }
 > = {
   zh: {
     open: "打开",
     settings: "设置",
-    sync: "立即同步",
     checkUpdate: "检查更新",
     quit: "退出",
   },
   en: {
     open: "Open",
     settings: "Settings",
-    sync: "Sync Now",
     checkUpdate: "Check for Updates",
     quit: "Quit",
   },
 }
 
-const SYNC_SUFFIX: Record<
-  ResolvedLang,
-  { synced: string; error: string; syncing: string }
-> = {
-  zh: { synced: "✓ 已同步", error: "⚠ 同步异常", syncing: "…同步中" },
-  en: { synced: "✓ Synced", error: "⚠ Sync error", syncing: "…Syncing" },
+const DB_SUFFIX: Record<ResolvedLang, { connected: string; error: string }> = {
+  zh: { connected: "✓ 已连接 Neon", error: "⚠ 数据库连接异常" },
+  en: { connected: "✓ Connected to Neon", error: "⚠ Database connection error" },
 }
 
 /**
@@ -98,10 +92,10 @@ function macTrayTemplate(): Electron.NativeImage | null {
   }
 }
 
-/** 菜单顺序：打开 → 设置 → 立即同步 → 检查更新 → 分隔 → 退出。 */
+/** 菜单顺序：打开 → 设置 → 检查更新 → 分隔 → 退出。 */
 export function trayMenuLabels(lang: ResolvedLang): string[] {
   const labels = TRAY_LABELS[lang]
-  return [labels.open, labels.settings, labels.sync, labels.checkUpdate, labels.quit]
+  return [labels.open, labels.settings, labels.checkUpdate, labels.quit]
 }
 
 function buildMenu(lang: ResolvedLang, actions: TrayActions): Menu {
@@ -109,7 +103,6 @@ function buildMenu(lang: ResolvedLang, actions: TrayActions): Menu {
   return Menu.buildFromTemplate([
     { label: labels.open, click: actions.onOpen },
     { label: labels.settings, click: actions.onSettings },
-    { label: labels.sync, click: actions.onSyncNow },
     { label: labels.checkUpdate, click: actions.onCheckUpdate },
     { type: "separator" },
     { label: labels.quit, click: actions.onQuit },
@@ -128,43 +121,21 @@ export function updateTrayLanguage(tray: Tray, lang: ResolvedLang, actions: Tray
   tray.setContextMenu(buildMenu(lang, actions))
 }
 
-type SyncStatusDetail = {
+type DbStatusDetail = {
   configured?: boolean
-  syncing?: boolean
-  lastSyncError?: string | null
-  lastSyncAt?: string | null
+  connected?: boolean
+  dialect?: string | null
 }
 
-export function updateTraySyncStatus(
+/** 托盘 tooltip：云端模式显示连接状态，本地模式与传入空值时不带后缀。 */
+export function updateTrayDbStatus(
   tray: Tray,
-  state: string,
   detail?: unknown,
   lang: ResolvedLang = "zh"
 ): void {
-  const d = (detail ?? {}) as SyncStatusDetail
-  // "idle"（30s 轮询）时按 detail 推导真实状态：WalConflict / 云端读取
-  // 被封这类错误在下次成功同步前会一直挂在 lastSyncError 上，托盘
-  // tooltip 必须持续显示异常，而不是只在同步调用失败的那一刻。
-  // "synced" 无需再查 lastSyncError——它只在 runSync() 成功后传入，
-  // 而 runSync 成功时已把 lastSyncError 清空。
-  // "server-exited" 维持无后缀——服务崩溃已有独立弹窗。
-  const effective =
-    state === "error" || state === "server-exited" || state === "synced"
-      ? state
-      : d.lastSyncError
-        ? "error"
-        : d.syncing
-          ? "syncing"
-          : d.configured && d.lastSyncAt
-            ? "synced"
-            : "idle"
-  const suffix =
-    effective === "synced"
-      ? ` ${SYNC_SUFFIX[lang].synced}`
-      : effective === "error"
-        ? ` ${SYNC_SUFFIX[lang].error}`
-        : effective === "syncing"
-          ? ` ${SYNC_SUFFIX[lang].syncing}`
-          : ""
+  const d = (detail ?? {}) as DbStatusDetail
+  const suffix = d.configured
+    ? ` ${d.connected ? DB_SUFFIX[lang].connected : DB_SUFFIX[lang].error}`
+    : ""
   tray.setToolTip(`Zlog${suffix}`)
 }

@@ -78,7 +78,7 @@ describe("ServerManager", () => {
       async () => {},
       forkMock
     )
-    await mgr.start({ TURSO_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
+    await mgr.start({ SQLITE_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
     expect(forkMock).toHaveBeenCalledTimes(1)
     const [modulePath, env] = forkMock.mock.calls[0]
     expect(modulePath).toBe("/fake/server.js")
@@ -102,7 +102,7 @@ describe("ServerManager", () => {
       async () => {},
       forkMock
     )
-    await mgr.start({ TURSO_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
+    await mgr.start({ SQLITE_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
     child.emit("exit", 1)
     expect(onExit).toHaveBeenCalledWith(1)
   })
@@ -121,7 +121,7 @@ describe("ServerManager", () => {
       forkMock
     )
     await expect(
-      mgr.start({ TURSO_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
+      mgr.start({ SQLITE_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
     ).rejects.toThrow("health check timeout")
     expect(child.kill).toHaveBeenCalled()
     expect(onExit).not.toHaveBeenCalled()
@@ -137,7 +137,7 @@ describe("ServerManager", () => {
       async () => {},
       forkMock
     )
-    await mgr.start({ TURSO_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
+    await mgr.start({ SQLITE_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
     mgr.stop()
     expect(child.kill).toHaveBeenCalled()
   })
@@ -154,9 +154,9 @@ describe("ServerManager", () => {
       async () => {},
       forkMock
     )
-    await mgr.start({ TURSO_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
+    await mgr.start({ SQLITE_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
     mgr.stop()
-    await mgr.start({ TURSO_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
+    await mgr.start({ SQLITE_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
     // 第一次 stop 的旧子进程的 exit 事件延迟到达（在新子进程启动之后）
     child1.emit("exit", 143)
     expect(onExit).toHaveBeenCalledWith(143)

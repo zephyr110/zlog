@@ -20,7 +20,6 @@ export const APP_NAV_PATHS: Record<AppNavCommand, string> = {
 export interface AppMenuActions {
   navigate: (command: AppNavCommand) => void
   openSettings: () => void
-  syncNow: () => void
   checkUpdates: () => void
   openInBrowser: () => void
 }
@@ -29,7 +28,6 @@ interface Copy {
   file: string
   newPost: string
   settings: string
-  syncNow: string
   closeWindow: string
   edit: string
   undo: string
@@ -68,7 +66,6 @@ const COPY: Record<ResolvedLang, Copy> = {
     file: "文件",
     newPost: "新建文章",
     settings: "设置…",
-    syncNow: "立即同步",
     closeWindow: "关闭窗口",
     edit: "编辑",
     undo: "撤销",
@@ -104,7 +101,6 @@ const COPY: Record<ResolvedLang, Copy> = {
     file: "File",
     newPost: "New Post",
     settings: "Settings…",
-    syncNow: "Sync Now",
     closeWindow: "Close Window",
     edit: "Edit",
     undo: "Undo",
@@ -168,7 +164,6 @@ export function buildAppMenuTemplate(opts: {
     label: t.file,
     submenu: [
       { label: t.newPost, accelerator: "CmdOrCtrl+N", click: () => actions.navigate("nav.newPost") },
-      { label: t.syncNow, click: actions.syncNow },
       { type: "separator" },
       ...(isMac
         ? [{ label: t.closeWindow, role: "close" as const }]

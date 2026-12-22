@@ -3,8 +3,7 @@ import { contextBridge, ipcRenderer } from "electron"
 contextBridge.exposeInMainWorld("zlog", {
   loadConfig: () => ipcRenderer.invoke("config:load"),
   saveConfig: (cfg: unknown) => ipcRenderer.invoke("config:save", cfg),
-  runSyncNow: () => ipcRenderer.invoke("sync:now"),
-  getSyncStatus: () => ipcRenderer.invoke("sync:status"),
+  getDbStatus: () => ipcRenderer.invoke("db:status"),
   openDataDir: () => ipcRenderer.invoke("app:openDataDir"),
   getVersion: () => ipcRenderer.invoke("app:version"),
   quit: () => ipcRenderer.invoke("app:quit"),

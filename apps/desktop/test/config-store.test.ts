@@ -10,8 +10,7 @@ function validConfig(): DesktopConfig {
     adminPasswordHash: "$2b$10$abc",
     sessionSecret: "secret",
     desktopKey: "key-123",
-    syncUrl: "libsql://example.turso.io",
-    syncToken: "token",
+    databaseUrl: "postgresql://user:pass@host/db",
   }
 }
 

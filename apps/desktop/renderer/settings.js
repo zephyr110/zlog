@@ -11,18 +11,18 @@ document.body.classList.add(isFirstRun ? "mode-firstrun" : "mode-settings")
 // 回落英文），本窗口经 preload 的 getLang/setLang 读写；切换后立即重渲染。
 const I18N = {
   zh: {
-    "nav.sync": "同步设置",
+    "nav.database": "数据库连接",
     "nav.analytics": "流量分析",
     "nav.data": "数据目录",
     "nav.lang": "语言",
     "nav.publish": "线上部署",
     "nav.about": "关于",
     "firstrun.title": "Zlog 首次设置",
-    "firstrun.subtitle": "创建管理员账号；同步可稍后在设置中补充",
-    "firstrun.syncHint": "稍后可在设置中补充",
+    "firstrun.subtitle": "创建管理员账号；数据库连接可稍后在设置中补充",
+    "firstrun.dbHint": "稍后可在设置中补充",
     "settings.title": "Zlog 设置",
-    "sync.title": "同步设置",
-    "sync.subtitle": "配置 Turso 双向同步，未配置则纯本地运行",
+    "database.title": "数据库连接",
+    "database.subtitle": "连接 Neon 云端数据库，未配置则纯本地运行",
     "analytics.title": "流量分析",
     "analytics.subtitle": "线上站点流量的只读报表，桌面端不发送埋点数据",
     "data.title": "数据目录",
@@ -35,17 +35,15 @@ const I18N = {
     "account.username": "用户名",
     "account.password": "密码",
     "account.confirmPassword": "确认密码",
-    "sync.url": "数据库 URL",
-    "sync.urlHint": "留空则纯本地运行，之后可在设置中补充",
-    "sync.token": "数据库 Token",
-    "sync.tokenHint": "在 Turso 控制台创建",
-    "sync.help": "首次使用 Turso？按下面步骤获取数据库 URL 和 Token",
-    "sync.helpSignup": "注册 / 登录",
-    "sync.helpSignupLink": "打开控制台",
-    "sync.helpStep2Title": "创建数据库",
-    "sync.helpGuide": "创建数据库指南",
-    "sync.helpStep3Title": "创建 Token",
-    "sync.helpTokenDoc": "Token 文档",
+    "database.url": "数据库连接串",
+    "database.urlHint": "留空则纯本地运行，之后可在设置中补充",
+    "database.help": "首次使用 Neon？按下面步骤获取数据库连接串",
+    "database.helpSignup": "注册 / 登录",
+    "database.helpSignupLink": "打开控制台",
+    "database.helpStep2Title": "创建数据库并复制连接串",
+    "database.helpGuide": "连接指南",
+    "database.helpStep3Title": "部署到 Vercel",
+    "database.helpGuideLink": "部署指南",
     "analytics.vercelTitle": "Vercel Analytics",
     "analytics.vercelToken": "API Token",
     "analytics.vercelTokenPh": "Vercel 控制台 → Settings → Tokens",
@@ -81,7 +79,7 @@ const I18N = {
     "publish.subtitle": "可选，仅在需要把文章公开时配置",
     "publish.stepsTitle": "手动部署步骤",
     "deploy.title": "一键部署",
-    "deploy.intro": "粘贴 Vercel Token 后点「部署」：自动创建项目、配置环境变量并上传代码（无需 GitHub、无需命令行）。前提：先在「同步设置」填好 Turso 数据库 URL 和 Token",
+    "deploy.intro": "粘贴 Vercel Token 后点「部署」：自动创建项目、配置环境变量并上传代码（无需 GitHub、无需命令行）。前提：先在「数据库连接」填好 Neon 数据库连接串",
     "deploy.tokenLabel": "Vercel API Token",
     "deploy.tokenHint": "Vercel 控制台 → Settings → Tokens → Create Token，权限选择「Full Account」或你的团队（Project 级 token 无法创建项目）；无需 GitHub 账号",
     "deploy.tokenSaved": "已保存，留空继续使用（输入新值可覆盖）",
@@ -103,16 +101,16 @@ const I18N = {
     "deploy.failed": "部署失败",
     "publish.intro": "应用默认只在这台电脑使用。若希望别人通过网址阅读文章，再按下面步骤配置即可。不部署也不影响本地写作和预览",
     "publish.step1Label": "Step 1",
-    "publish.step1Title": "创建 Turso 数据库",
-    "publish.step1": "用来存储文章、媒体资源数据，Turso 免费额度满足个人博客使用",
-    "publish.step1Link": "创建数据库指南",
+    "publish.step1Title": "创建 Neon 数据库",
+    "publish.step1": "用来存储文章、媒体资源数据，Neon 免费额度满足个人博客使用",
+    "publish.step1Link": "连接指南",
     "publish.step2Label": "Step 2",
     "publish.step2Title": "部署到 Vercel",
     "publish.step2": "按照指南中部署到 Vercel 的步骤配置即可",
     "publish.step2Link": "打开指南",
     "publish.step3Label": "Step 3",
-    "publish.step3Title": "填入同步信息",
-    "publish.step3": "打开「同步设置」，粘贴数据库 URL 和 Token，点击保存即可",
+    "publish.step3Title": "填入数据库连接串",
+    "publish.step3": "打开「数据库连接」，粘贴 Neon 连接串，点击保存即可",
     "publish.step4Label": "Step 4",
     "publish.step4Title": "配置流量分析",
     "publish.step4": "「流量分析」中按需配置 Vercel Analytics 和 Google Analytics 4 统计访客数据",
@@ -138,7 +136,6 @@ const I18N = {
     "about.checkHint": "自动检查 GitHub Releases 最新版本",
     "save.firstRun": "保存并启动",
     "save.settings": "保存",
-    "sync.now": "立即同步",
     "secret.show": "显示",
     "secret.hide": "隐藏",
     "status.saving": "保存中…",
@@ -147,35 +144,26 @@ const I18N = {
     "status.saveFailed": "保存失败，请重试",
     "status.fillUsername": "请填写用户名",
     "status.passwordRule": "密码至少 6 位，且两次输入一致",
-    "status.syncUrlInvalid": "数据库 URL 需以 libsql:// 开头，如 libsql://your-db.turso.io",
-    "status.syncPairRequired": "数据库 URL 和 Token 需要同时填写，或都留空",
+    "status.databaseUrlInvalid": "数据库连接串需以 postgresql:// 开头，如 postgresql://user:password@host/db",
     "status.httpsProxyInvalid": "代理格式应为 http://主机:端口 或 socks5://主机:端口",
-    "status.sync": "同步",
-    "status.configured": "已配置",
-    "status.notConfigured": "未配置",
-    "status.syncing": "（同步中…）",
-    "status.lastSync": "上次同步：",
-    "status.neverSynced": "尚未同步",
-    "status.recentError": "最近错误：",
-    "error.invalidState": "本地数据库由纯本地模式创建，无法原地启用同步。请删除用户数据目录中的 zlog.db（先备份）后重启应用",
-    "error.walConflict": "同步冲突（WalConflict）：本地与云端的写入并发撞帧，数据不会丢失。点「立即同步」重试；若持续出现，重启应用即可恢复",
-    "error.readsBlocked": "云端暂时拒绝了读取（reads are blocked）：通常是控制台用量限制。桌面端已改用本地数据，恢复后点「立即同步」即可追平",
-    "error.generationMismatch": "本地副本与云端版本不一致，同步已暂停。请先备份数据目录（保留尚未同步的本地改动），再删除其中的 zlog.db 并重启应用，以从云端重建副本",
-    "error.syncFailed": "同步失败，应用会自动重试。可点「立即同步」手动重试，若持续失败请重启应用",
+    "status.database": "数据库",
+    "status.dbLocal": "本地模式（未连接云端）",
+    "status.dbCloudConnected": "已连接 Neon",
+    "status.dbCloudError": "无法连接 Neon，请检查连接串或网络",
   },
   en: {
-    "nav.sync": "Sync",
+    "nav.database": "Database",
     "nav.analytics": "Analytics",
     "nav.data": "Data Folder",
     "nav.lang": "Language",
     "nav.publish": "Deploy",
     "nav.about": "About",
     "firstrun.title": "Zlog First-Time Setup",
-    "firstrun.subtitle": "Create an admin account; sync can be added later in Settings",
-    "firstrun.syncHint": "You can add this later in Settings",
+    "firstrun.subtitle": "Create an admin account; the database connection can be added later in Settings",
+    "firstrun.dbHint": "You can add this later in Settings",
     "settings.title": "Zlog Settings",
-    "sync.title": "Sync",
-    "sync.subtitle": "Configure Turso two-way sync; without it the app runs fully local",
+    "database.title": "Database",
+    "database.subtitle": "Connect a Neon cloud database; without it the app runs fully local",
     "analytics.title": "Analytics",
     "analytics.subtitle": "Read-only reports of your live site traffic; the desktop app sends no telemetry",
     "data.title": "Data Folder",
@@ -188,17 +176,15 @@ const I18N = {
     "account.username": "Username",
     "account.password": "Password",
     "account.confirmPassword": "Confirm Password",
-    "sync.url": "Database URL",
-    "sync.urlHint": "Leave empty to run fully local; add it later in Settings",
-    "sync.token": "Database Token",
-    "sync.tokenHint": "Create one in the Turso dashboard",
-    "sync.help": "New to Turso? Follow these steps to get a database URL and token",
-    "sync.helpSignup": "Sign up / Log in",
-    "sync.helpSignupLink": "Open console",
-    "sync.helpStep2Title": "Create a database",
-    "sync.helpGuide": "Database quickstart",
-    "sync.helpStep3Title": "Create a token",
-    "sync.helpTokenDoc": "Token docs",
+    "database.url": "Database connection string",
+    "database.urlHint": "Leave empty to run fully local; add it later in Settings",
+    "database.help": "New to Neon? Follow these steps to get your database connection string",
+    "database.helpSignup": "Sign up / Log in",
+    "database.helpSignupLink": "Open console",
+    "database.helpStep2Title": "Create a database and copy the connection string",
+    "database.helpGuide": "Connection guide",
+    "database.helpStep3Title": "Deploy to Vercel",
+    "database.helpGuideLink": "Deployment guide",
     "analytics.vercelTitle": "Vercel Analytics",
     "analytics.vercelToken": "API Token",
     "analytics.vercelTokenPh": "Vercel console → Settings → Tokens",
@@ -234,7 +220,7 @@ const I18N = {
     "publish.subtitle": "Optional — only if you want posts on the public web",
     "publish.stepsTitle": "Manual deployment steps",
     "deploy.title": "One-Click Deploy",
-    "deploy.intro": "Paste your Vercel Token and click Deploy: it creates the project, sets environment variables, and uploads the code for you (no GitHub, no terminal). Prerequisite: configure the Turso database URL and token in Sync first",
+    "deploy.intro": "Paste your Vercel Token and click Deploy: it creates the project, sets environment variables, and uploads the code for you (no GitHub, no terminal). Prerequisite: configure the Neon database connection string in Database first",
     "deploy.tokenLabel": "Vercel API Token",
     "deploy.tokenHint": "Vercel console → Settings → Tokens → Create Token, scope 'Full Account' or your team (project-scoped tokens cannot create projects); no GitHub account needed",
     "deploy.tokenSaved": "Saved — leave empty to reuse (type a new one to replace)",
@@ -256,16 +242,16 @@ const I18N = {
     "deploy.failed": "Deployment failed",
     "publish.intro": "The app works on this computer by default. Follow the steps below only if you want other people to read your posts at a URL. Skipping them does not affect local writing or preview",
     "publish.step1Label": "Step 1",
-    "publish.step1Title": "Create a Turso database",
-    "publish.step1": "Stores posts and media. Turso's free tier is enough for a personal blog",
-    "publish.step1Link": "Database quickstart",
+    "publish.step1Title": "Create a Neon database",
+    "publish.step1": "Stores posts and media. Neon's free tier is enough for a personal blog",
+    "publish.step1Link": "Connection guide",
     "publish.step2Label": "Step 2",
     "publish.step2Title": "Deploy to Vercel",
     "publish.step2": "Follow the guide to deploy to Vercel",
     "publish.step2Link": "Open guide",
     "publish.step3Label": "Step 3",
-    "publish.step3Title": "Add sync credentials",
-    "publish.step3": "In Sync, paste the database URL and token, then save",
+    "publish.step3Title": "Add the database connection string",
+    "publish.step3": "Open Database, paste the Neon connection string, and save",
     "publish.step4Label": "Step 4",
     "publish.step4Title": "Set up analytics",
     "publish.step4": "In Analytics, optionally configure Vercel Analytics and Google Analytics 4 to count visitors",
@@ -291,7 +277,6 @@ const I18N = {
     "about.checkHint": "Automatically checks the latest GitHub Release",
     "save.firstRun": "Save & Start",
     "save.settings": "Save",
-    "sync.now": "Sync Now",
     "secret.show": "Show",
     "secret.hide": "Hide",
     "status.saving": "Saving…",
@@ -300,25 +285,16 @@ const I18N = {
     "status.saveFailed": "Save failed, please retry",
     "status.fillUsername": "Please enter a username",
     "status.passwordRule": "Password must be at least 6 characters and match the confirmation",
-    "status.syncUrlInvalid": "Database URL must start with libsql://, e.g. libsql://your-db.turso.io",
-    "status.syncPairRequired": "Enter both the database URL and token, or leave both empty",
+    "status.databaseUrlInvalid": "Database connection string must start with postgresql://, e.g. postgresql://user:password@host/db",
     "status.httpsProxyInvalid": "Proxy must look like http://host:port or socks5://host:port",
-    "status.sync": "Sync",
-    "status.configured": "Configured",
-    "status.notConfigured": "Not configured",
-    "status.syncing": " (syncing…)",
-    "status.lastSync": "Last sync: ",
-    "status.neverSynced": "Never synced",
-    "status.recentError": "Recent error: ",
-    "error.invalidState": "This local database was created in local-only mode and cannot enable sync in place. Delete zlog.db in the user data folder (back it up first) and restart the app",
-    "error.walConflict": "Sync conflict (WalConflict): concurrent local/cloud writes collided. No data is lost. Click \"Sync Now\" to retry; if it persists, restarting the app clears it",
-    "error.readsBlocked": "Cloud reads are temporarily blocked (usually console usage limits). The desktop app has switched to local data; click \"Sync Now\" once it recovers",
-    "error.generationMismatch": "The local replica is on a different cloud generation, so sync is paused. Back up the data folder first (to keep changes not yet synced), then delete zlog.db inside it and restart the app to rebuild the replica from the cloud",
-    "error.syncFailed": "Sync failed; the app will retry automatically. Click \"Sync Now\" to retry, and restart the app if it persists",
+    "status.database": "Database",
+    "status.dbLocal": "Local mode (no cloud database)",
+    "status.dbCloudConnected": "Connected to Neon",
+    "status.dbCloudError": "Cannot reach Neon — check the connection string or network",
   },
 }
 let lang = "zh"
-// 最近一次同步状态（applyLang 重渲染状态区时复用，保证语言切换后
+// 最近一次数据库状态（applyLang 重渲染状态区时复用，保证语言切换后
 // 动态文案也跟随；refreshStatus 是唯一写者）
 let lastStatus = null
 function t(key) {
@@ -343,7 +319,7 @@ function applyLang() {
   }
   if (!isFirstRun) document.getElementById("saveBtnLabel").textContent = t("save.settings")
   renderPanelMeta()
-  // 动态状态区同样跟随语言（缓存的最近一次同步状态重渲染）
+  // 动态状态区同样跟随语言（缓存的最近一次数据库状态重渲染）
   if (lastStatus) renderStatus(lastStatus)
   // 关于面板的更新状态是 JS 维护的动态文案（不带 data-i18n）：
   // 语言切换后按当前状态机重渲染，按钮/状态不回到初始值。
@@ -476,10 +452,9 @@ function renderUpdateState() {
 
 // ── 模式差异 ──────────────────────────────────────────────────────────
 // 首启：品牌头部 + 全宽主按钮。侧栏由 body.mode-firstrun 的 CSS 隐藏；
-// JS 再藏掉同步按钮、流量/数据/语言/关于面板和内容区标题。
+// JS 再藏掉流量/数据/语言/关于面板和内容区标题。
 if (isFirstRun) {
-  // 首启向导保持最小化：只留账号 + 可选同步
-  document.getElementById("syncBtn").style.display = "none"
+  // 首启向导保持最小化：只留账号 + 可选数据库连接
   document.getElementById("panel-analytics").style.display = "none"
   document.getElementById("panel-comments").style.display = "none"
   document.getElementById("panel-data").style.display = "none"
@@ -487,8 +462,8 @@ if (isFirstRun) {
   document.getElementById("panel-publish").style.display = "none"
   document.getElementById("panel-about").style.display = "none"
   document.getElementById("contentHeader").style.display = "none"
-  // 同步是可选能力，首启默认折叠；保存校验失败时会重新展开
-  document.getElementById("syncDetails").open = false
+  // 数据库连接是可选能力，首启默认折叠；保存校验失败时会重新展开
+  document.getElementById("databaseDetails").open = false
   document.getElementById("username").focus()
 } else {
   document.getElementById("passwordFields").style.display = "none"
@@ -499,8 +474,7 @@ if (isFirstRun) {
   zlogApi?.loadConfig?.()?.then((cfg) => {
     if (!cfg) return
     const set = (id, v) => { document.getElementById(id).value = v || "" }
-    set("syncUrl", cfg.syncUrl)
-    set("syncToken", cfg.syncToken)
+    set("databaseUrl", cfg.databaseUrl)
     set("vercelApiToken", cfg.vercelApiToken)
     set("vercelProjectId", cfg.vercelProjectId)
     set("vercelTeamId", cfg.vercelTeamId)
@@ -515,7 +489,7 @@ if (isFirstRun) {
 
 // ── 侧栏面板切换（设置模式） ────────────────────────────────────────
 const PANEL_META = {
-  sync: { titleKey: "sync.title", subtitleKey: "sync.subtitle" },
+  database: { titleKey: "database.title", subtitleKey: "database.subtitle" },
   analytics: { titleKey: "analytics.title", subtitleKey: "analytics.subtitle" },
   comments: { titleKey: "comments.title", subtitleKey: "comments.subtitle" },
   data: { titleKey: "data.title", subtitleKey: "data.subtitle" },
@@ -641,57 +615,28 @@ function showStatus(text, isError = false) {
   statusEl.textContent = text
   statusEl.classList.toggle("error", isError)
 }
-// 常见同步错误的用户可读说明（原始错误可能晦涩）
-const SYNC_ERROR_HINTS = [
-  {
-    // 云端数据库换代后本地副本 generation 永远落后：push 恒 400、
-    // 到不了 pull，只能备份后重建本地副本
-    match: /Generation ID mismatch/i,
-    hint: () => t("error.generationMismatch"),
-  },
-  {
-    match: /invalid local state/,
-    hint: () => t("error.invalidState"),
-  },
-  {
-    // 帧级 WAL 复制冲突（实测于 2026-10）：数据不丢，重试可自愈
-    match: /WalConflict|WAL frame insert conflict/i,
-    hint: () => t("error.walConflict"),
-  },
-  {
-    // Turso 控制台封禁/超限时拉取被拒
-    match: /reads are blocked/i,
-    hint: () => t("error.readsBlocked"),
-  },
-]
 function renderStatus(s) {
   if (!s) return
   lastStatus = s
-  let error = s.lastSyncError
-  if (error) {
-    // libsql 原始错误串（如 Sync(PushFrame(400, …))）对用户没有意义，
-    // 界面只显示归类后的说明；未归类时给通用提示
-    const known = SYNC_ERROR_HINTS.find(({ match }) => match.test(error))
-    error = known ? known.hint() : t("error.syncFailed")
-    console.error("[sync]", s.lastSyncError)
+  // 首启向导不显示数据库面板，状态区只呈现错误（本地/云端行无意义）
+  if (isFirstRun) {
+    showStatus("")
+    return
   }
-  // 首启向导不显示同步面板，状态区只呈现错误（同步行无意义）
-  const lines = isFirstRun
-    ? [error ? `${t("status.recentError")}${error}` : ""]
-    : [
-        `${t("status.sync")}: ${s.configured ? t("status.configured") : t("status.notConfigured")}${s.syncing ? t("status.syncing") : ""}`,
-        s.lastSyncAt ? `${t("status.lastSync")}${new Date(s.lastSyncAt).toLocaleString(lang === "zh" ? "zh-CN" : "en-US")}` : t("status.neverSynced"),
-        error ? `${t("status.recentError")}${error}` : "",
-      ]
-  showStatus(lines.filter(Boolean).join("\n"), !!error)
-  // 同步按钮 spinner 跟随同步状态（设置模式）
-  const syncBtn = document.getElementById("syncBtn")
-  if (syncBtn) setButtonSpinner(syncBtn, !!s.syncing)
+  let line
+  if (s.configured && s.connected) {
+    line = `${t("status.database")}: ${t("status.dbCloudConnected")}`
+  } else if (s.configured) {
+    line = `${t("status.database")}: ${t("status.dbCloudError")}`
+  } else {
+    line = `${t("status.database")}: ${t("status.dbLocal")}`
+  }
+  showStatus(line, s.configured && !s.connected)
 }
 
 async function refreshStatus() {
-  if (!zlogApi?.getSyncStatus) return
-  renderStatus(await zlogApi.getSyncStatus())
+  if (!zlogApi?.getDbStatus) return
+  renderStatus(await zlogApi.getDbStatus())
 }
 
 function isValidHttpProxy(raw) {
@@ -728,8 +673,7 @@ async function doSave() {
     username: document.getElementById("username").value.trim(),
     password: document.getElementById("password").value,
     password2: document.getElementById("password2").value,
-    syncUrl: document.getElementById("syncUrl").value.trim(),
-    syncToken: document.getElementById("syncToken").value.trim(),
+    databaseUrl: document.getElementById("databaseUrl").value.trim(),
     vercelApiToken: document.getElementById("vercelApiToken").value.trim(),
     vercelProjectId: document.getElementById("vercelProjectId").value.trim(),
     vercelTeamId: document.getElementById("vercelTeamId").value.trim(),
@@ -743,10 +687,9 @@ async function doSave() {
   const username = document.getElementById("username")
   const password = document.getElementById("password")
   const password2 = document.getElementById("password2")
-  const syncUrl = document.getElementById("syncUrl")
-  const syncToken = document.getElementById("syncToken")
-  const syncDetails = document.getElementById("syncDetails")
-  for (const el of [username, password, password2, syncUrl, syncToken]) {
+  const databaseUrl = document.getElementById("databaseUrl")
+  const databaseDetails = document.getElementById("databaseDetails")
+  for (const el of [username, password, password2, databaseUrl]) {
     el.removeAttribute("aria-invalid")
   }
   if (isFirstRun) {
@@ -764,22 +707,13 @@ async function doSave() {
       return
     }
   }
-  // 同步 URL 格式校验：填错（如误填用户名）会让 libsql 解析 panic 崩溃。
-  // 与主进程 validate.ts 保持一致（渲染层无法 import，需同步维护）
-  if (cfg.syncUrl && !/^libsql:\/\//.test(cfg.syncUrl)) {
-    syncDetails.open = true
-    syncUrl.setAttribute("aria-invalid", "true")
-    syncUrl.focus()
-    showStatus(t("status.syncUrlInvalid"), true)
-    return
-  }
-  // URL 与 Token 必须成对：只填一个会得到「连不上云端」的隐晦错误
-  if (!!cfg.syncUrl !== !!cfg.syncToken) {
-    const missing = cfg.syncUrl ? syncToken : syncUrl
-    syncDetails.open = true
-    missing.setAttribute("aria-invalid", "true")
-    missing.focus()
-    showStatus(t("status.syncPairRequired"), true)
+  // 数据库连接串格式校验：与主进程 validate.ts 保持一致
+  // （渲染层无法 import，需同步维护）
+  if (cfg.databaseUrl && !/^postgres(ql)?:\/\//.test(cfg.databaseUrl)) {
+    databaseDetails.open = true
+    databaseUrl.setAttribute("aria-invalid", "true")
+    databaseUrl.focus()
+    showStatus(t("status.databaseUrlInvalid"), true)
     return
   }
   const httpsProxyEl = document.getElementById("httpsProxy")
@@ -816,7 +750,7 @@ async function doSave() {
 }
 saveBtn.addEventListener("click", doSave)
 for (const id of [
-  "username", "password", "password2", "syncUrl", "syncToken",
+  "username", "password", "password2", "databaseUrl",
   "vercelApiToken", "vercelProjectId", "vercelTeamId",
   "gaPropertyId", "gaClientEmail", "gaPrivateKey",
   "turnstileSiteKey", "turnstileSecretKey", "httpsProxy",
@@ -914,19 +848,13 @@ zlogApi?.getVersion?.()?.then((v) => {
   })
 
 // ── 其他操作 ──────────────────────────────────────────────────────────
-document.getElementById("syncBtn").addEventListener("click", async () => {
-  await zlogApi.runSyncNow()
-  refreshStatus()
-})
 document.getElementById("openBtn2")?.addEventListener("click", () => {
   zlogApi.openDataDir()
 })
 
 refreshStatus()
-// 同步状态改为事件驱动刷新：窗口重新可见 / 获得焦点时拉一次即可
-// （此前是窗口可见就每 10s 轮询——窗口开着但压在别的窗口后面时也在
-// 空转；主进程对托盘 tooltip 另有 30s 轮询 + 系统通知兜底）。手动点
-// 「立即同步」后本就即时刷新。
+// 数据库状态改为事件驱动刷新：窗口重新可见 / 获得焦点时拉一次即可
+// （主进程对托盘 tooltip 另有 30s 轮询 + 系统通知兜底）。
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) refreshStatus()
 })

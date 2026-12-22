@@ -5,10 +5,10 @@ export interface DesktopConfig {
   adminUsername: string
   adminPasswordHash: string
   sessionSecret: string
-  /** Desktop shell 调用 /api/sync 的共享密钥（随服务器 env 传递）。 */
+  /** Desktop shell 调用 /api/desktop/* 的共享密钥（随服务器 env 传递）。 */
   desktopKey: string
-  syncUrl?: string
-  syncToken?: string
+  /** Neon 云端数据库连接串（postgresql://…）。留空 = 本地 SQLite 模式。 */
+  databaseUrl?: string
   /** 流量分析（线上站点只读报表）：Vercel Analytics */
   vercelApiToken?: string
   vercelProjectId?: string
