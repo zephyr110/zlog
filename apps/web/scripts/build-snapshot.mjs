@@ -27,14 +27,14 @@ export function shouldBuildFromSnapshot({ status, snapshotExists, env }) {
   return status === "missing" && env.VERCEL === "1"
 }
 
-/** 快照构建必须完全断开远端：鉴权/同步变量会把读带回被挡的库。 */
+/** 快照构建必须完全断开远端：Postgres 变量会把读带回远端库。 */
 export function snapshotBuildEnv(baseEnv, snapshotPath) {
   const env = { ...baseEnv }
-  delete env.TURSO_AUTH_TOKEN
-  delete env.TURSO_SYNC_URL
-  delete env.TURSO_SYNC_INTERVAL
+  delete env.ZLOG_DATABASE_URL
+  delete env.DATABASE_URL
+  delete env.POSTGRES_URL
   delete env.ZLOG_BUILD_NO_DB
-  env.TURSO_DATABASE_URL = `file:${snapshotPath}`
+  env.SQLITE_DATABASE_URL = `file:${snapshotPath}`
   return env
 }
 

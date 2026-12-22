@@ -4,12 +4,13 @@ import { fetch, type Dispatcher } from "undici"
 import type { DesktopConfig } from "./config-store"
 import { createProxyDispatcher } from "./proxy-agent"
 import { encodeEnvHash } from "./server-env"
+import { isValidDatabaseUrl } from "./validate"
 
 /**
  * 一键部署到 Vercel（upload deployment，无需 Git 集成）。
  *
- * 流程：校验 token → 查/建项目 → 配置环境变量（复用本地 config 的
- * Turso 同步与 admin 凭据）→ 拉取官方仓库 tarball（与 app 版本匹配的
+ * 流程：校验 token → 查/建项目 → 配置环境变量（Neon 数据库连接串与
+ * admin 凭据）→ 拉取官方仓库 tarball（与 app 版本匹配的
  * tag，匿名可下载）→ 上传部署 → 轮询构建状态 → 返回线上地址。
  *
  * 用户只需：注册 Vercel → 生成 API token → 粘贴到设置 → 点部署。
@@ -421,17 +422,12 @@ export interface DeployEnv {
   target: string[]
 }
 
-/** 从本地 config 组装 Vercel 环境变量（复用同步与 admin 凭据）。 */
+/** 从本地 config 组装 Vercel 环境变量（复用数据库连接与 admin 凭据）。 */
 export function buildEnvList(cfg: DesktopConfig): DeployEnv[] {
   const env: DeployEnv[] = [
     {
-      key: "TURSO_DATABASE_URL",
-      value: cfg.syncUrl ?? "",
-      target: ["production"],
-    },
-    {
-      key: "TURSO_AUTH_TOKEN",
-      value: cfg.syncToken ?? "",
+      key: "DATABASE_URL",
+      value: cfg.databaseUrl ?? "",
       target: ["production"],
     },
     {
@@ -500,14 +496,10 @@ export function buildEnvList(cfg: DesktopConfig): DeployEnv[] {
   return env
 }
 
-/** 部署前置检查：同步配置缺失时返回缺什么。 */
-export function missingSyncConfig(cfg: DesktopConfig): string | null {
-  if (!cfg.syncUrl || !cfg.syncToken) {
-    return "sync"
-  }
-  if (!cfg.syncUrl.startsWith("libsql://")) {
-    return "syncUrl"
-  }
+/** 部署前置检查：数据库连接串缺失/非法时返回问题类型。 */
+export function missingDatabaseConfig(cfg: DesktopConfig): "missing" | "invalid" | null {
+  if (!cfg.databaseUrl) return "missing"
+  if (!isValidDatabaseUrl(cfg.databaseUrl)) return "invalid"
   return null
 }
 
@@ -971,7 +963,7 @@ export class VercelDeployer {
         name: this.projectName,
         files: [...textFiles, ...shaFiles],
         // 显式 production target：不传时 Vercel 按 preview 部署，构建注入
-        // preview env（未设置）→ 运行时缺 TURSO_DATABASE_URL 等
+        // preview env（未设置）→ 运行时缺 DATABASE_URL 等
         target: "production",
         projectSettings: {
           framework: "nextjs",

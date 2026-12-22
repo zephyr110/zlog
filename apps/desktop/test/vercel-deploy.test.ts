@@ -7,7 +7,7 @@ import {
   BINARY_DATA_PREFIX,
   buildDeployFiles,
   buildEnvList,
-  missingSyncConfig,
+  missingDatabaseConfig,
   parseTar,
   parseTarGz,
   rekeyWebImporter,
@@ -311,26 +311,27 @@ describe("rekeyWebImporter", () => {
   })
 })
 
-// ── buildEnvList / missingSyncConfig ───────────────────────────────────
+// ── buildEnvList / missingDatabaseConfig ───────────────────────────────
 
 describe("buildEnvList", () => {
   it("生成必需 env（admin 哈希 base64 编码）", () => {
-    const env = buildEnvList({ ...base, syncUrl: "libsql://x.turso.io", syncToken: "tok" })
+    const env = buildEnvList({ ...base, databaseUrl: "postgresql://user:pass@host/db" })
     const keys = env.map((e) => e.key)
-    expect(keys).toContain("TURSO_DATABASE_URL")
-    expect(keys).toContain("TURSO_AUTH_TOKEN")
+    expect(keys).toContain("DATABASE_URL")
+    expect(keys).not.toContain("TURSO_DATABASE_URL")
+    expect(keys).not.toContain("TURSO_AUTH_TOKEN")
     expect(keys).toContain("ADMIN_USERNAME")
     expect(keys).toContain("ADMIN_PASSWORD_HASH")
     expect(keys).toContain("SESSION_SECRET")
     const hash = env.find((e) => e.key === "ADMIN_PASSWORD_HASH")
     expect(hash?.value).toBe(Buffer.from("$2b$10$x", "utf8").toString("base64"))
-    expect(env.find((e) => e.key === "TURSO_DATABASE_URL")?.value).toBe("libsql://x.turso.io")
+    expect(env.find((e) => e.key === "DATABASE_URL")?.value).toBe("postgresql://user:pass@host/db")
     // SESSION_SECRET 复用本地会话密钥（每次部署重新生成会登出线上所有用户）
     expect(env.find((e) => e.key === "SESSION_SECRET")?.value).toBe("s")
   })
 
   it("注入由会话密钥派生的 CRON_SECRET（Vercel Cron 的 Bearer）", () => {
-    const env = buildEnvList({ ...base, syncUrl: "libsql://x", syncToken: "tok" })
+    const env = buildEnvList({ ...base, databaseUrl: "postgresql://user:pass@host/db" })
     const cron = env.find((e) => e.key === "CRON_SECRET")
     expect(cron?.value).toBe(
       createHash("sha256").update("zlog-cron:s").digest("hex")
@@ -343,8 +344,7 @@ describe("buildEnvList", () => {
   it("透传 turnstile 评论防护凭据", () => {
     const env = buildEnvList({
       ...base,
-      syncUrl: "libsql://x",
-      syncToken: "t",
+      databaseUrl: "postgresql://user:pass@host/db",
       turnstileSiteKey: "0x4AAAAAA...",
       turnstileSecretKey: "0x4AAAAAA...",
     })
@@ -357,15 +357,14 @@ describe("buildEnvList", () => {
   })
 
   it("未配置 turnstile 时不注入", () => {
-    const env = buildEnvList({ ...base, syncUrl: "libsql://x", syncToken: "t" })
+    const env = buildEnvList({ ...base, databaseUrl: "postgresql://user:pass@host/db" })
     expect(env.some((e) => e.key.startsWith("TURNSTILE"))).toBe(false)
   })
 
   it("透传可选流量分析凭据", () => {
     const env = buildEnvList({
       ...base,
-      syncUrl: "libsql://x",
-      syncToken: "t",
+      databaseUrl: "postgresql://user:pass@host/db",
       gaPropertyId: "123",
       gaClientEmail: "svc@x.iam.gserviceaccount.com",
       gaPrivateKey: "KEY",
@@ -375,12 +374,12 @@ describe("buildEnvList", () => {
   })
 })
 
-describe("missingSyncConfig", () => {
-  it("缺同步配置时返回原因", () => {
-    expect(missingSyncConfig(base)).toBe("sync")
-    expect(missingSyncConfig({ ...base, syncUrl: "http://bad", syncToken: "t" })).toBe("syncUrl")
+describe("missingDatabaseConfig", () => {
+  it("未配或连接串非法时返回原因", () => {
+    expect(missingDatabaseConfig(base)).toBe("missing")
+    expect(missingDatabaseConfig({ ...base, databaseUrl: "http://bad" })).toBe("invalid")
     expect(
-      missingSyncConfig({ ...base, syncUrl: "libsql://x", syncToken: "t" })
+      missingDatabaseConfig({ ...base, databaseUrl: "postgresql://user:pass@host/db" })
     ).toBeNull()
   })
 })
@@ -403,8 +402,7 @@ describe("VercelDeployer", () => {
 
   const cfg: DesktopConfig = {
     ...base,
-    syncUrl: "libsql://x.turso.io",
-    syncToken: "tok",
+    databaseUrl: "postgresql://user:pass@host/db",
   }
   const progress: DeployProgress[] = []
   const onProgress = (p: DeployProgress) => progress.push(p)
@@ -423,7 +421,7 @@ describe("VercelDeployer", () => {
       },
       "https://api.vercel.com/v10/projects/prj_1/env?upsert=true": {
         status: 200,
-        body: { key: "TURSO_DATABASE_URL" },
+        body: { key: "DATABASE_URL" },
       },
       "https://api.vercel.com/v13/deployments": {
         status: 200,
@@ -649,7 +647,7 @@ describe("VercelDeployer", () => {
       token: "t",
       projectName: "p",
       version: "1.0.0",
-      config: { ...cfg, syncUrl: "libsql://x", syncToken: "tok" },
+      config: cfg,
       onProgress,
       fetchImpl,
       pollIntervalMs: 5,
@@ -658,11 +656,7 @@ describe("VercelDeployer", () => {
     await new Promise((r) => setTimeout(r, 20))
     // 全部必需 env 同时在途（串行实现此刻只发了 1 条）；条数随清单
     // 派生，新增环境变量不必回来改这个数
-    const expected = buildEnvList({
-      ...cfg,
-      syncUrl: "libsql://x",
-      syncToken: "tok",
-    }).length
+    const expected = buildEnvList(cfg).length
     expect(envFired).toHaveLength(expected)
     release.forEach((r) => r())
     await p

@@ -11,7 +11,6 @@ function actions() {
   return {
     navigate: vi.fn(),
     openSettings: vi.fn(),
-    syncNow: vi.fn(),
     checkUpdates: vi.fn(),
     openInBrowser: vi.fn(),
   } satisfies AppMenuActions

@@ -10,12 +10,12 @@ import {
 } from "../src/analytics"
 
 // 用真实 libsql file: 数据库跑归档模块 —— requireDb 惰性读
-// TURSO_DATABASE_URL，每个测试进程一块独立临时库，不碰真实数据。
+// SQLITE_DATABASE_URL，每个测试进程一块独立临时库，不碰真实数据。
 let dir: string
 
 beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), "zlog-analytics-test-"))
-  process.env.TURSO_DATABASE_URL = `file:${join(dir, "test.db")}`
+  process.env.SQLITE_DATABASE_URL = `file:${join(dir, "test.db")}`
 })
 
 afterAll(() => {

@@ -1,5 +1,10 @@
-import { type Client } from "@libsql/client"
-import { requireDb, createTableGuard } from "./db"
+import {
+  type Db,
+  requireDb,
+  createTableGuard,
+  nowIsoSql,
+  isDuplicateColumnError,
+} from "./db"
 
 // ── Schema ──────────────────────────────────────────────────────────────
 
@@ -37,8 +42,7 @@ const ensureUsersTable = createTableGuard(async () => {
   try {
     await db.execute("ALTER TABLE users ADD COLUMN recovery_hash TEXT")
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    if (!/duplicate column/i.test(msg)) throw err
+    if (!isDuplicateColumnError(err)) throw err
   }
 })
 
@@ -55,7 +59,7 @@ function decodeEnvHash(hash: string | undefined): string | undefined {
 // Seed once: if the users table is empty, create the default admin from env.
 let seedPromise: Promise<void> | null = null
 
-function ensureSeeded(db: Client): Promise<void> {
+function ensureSeeded(db: Db): Promise<void> {
   if (!seedPromise) {
     seedPromise = (async () => {
       await ensureUsersTable()
@@ -141,7 +145,7 @@ export async function setUserPassword(
     await ensureSeeded(db)
 
     const result = await db.execute(
-      "UPDATE users SET password_hash = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE username = ?",
+      `UPDATE users SET password_hash = ?, updated_at = ${nowIsoSql(db)} WHERE username = ?`,
       [passwordHash, username]
     )
     return Number(result.rowsAffected) > 0

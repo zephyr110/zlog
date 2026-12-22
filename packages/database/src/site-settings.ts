@@ -1,6 +1,9 @@
-import { type Client } from "@libsql/client"
-import { requireDb } from "./db"
-import { scheduleSync } from "./sync"
+import {
+  type Db,
+  requireDb,
+  nowIsoSql,
+  isDuplicateColumnError,
+} from "./db"
 
 // ── Schema ──────────────────────────────────────────────────────────────
 // Singleton row (id = 1) for editable site identity + social links.
@@ -75,7 +78,7 @@ export type SiteSettingsUpdate = Partial<SiteSettingsRecord>
 
 let tableReady: Promise<void> | null = null
 
-async function ensureTable(db: Client): Promise<void> {
+async function ensureTable(db: Db): Promise<void> {
   if (!tableReady) {
     tableReady = (async () => {
       await db.executeMultiple(SCHEMA)
@@ -85,8 +88,7 @@ async function ensureTable(db: Client): Promise<void> {
           "ALTER TABLE site_settings ADD COLUMN logo_invert_dark INTEGER NOT NULL DEFAULT 1"
         )
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        if (!/duplicate column/i.test(msg)) throw err
+        if (!isDuplicateColumnError(err)) throw err
       }
       // Migrate existing DBs that predate comment_enabled.
       try {
@@ -94,8 +96,7 @@ async function ensureTable(db: Client): Promise<void> {
           "ALTER TABLE site_settings ADD COLUMN comment_enabled INTEGER NOT NULL DEFAULT 1"
         )
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        if (!/duplicate column/i.test(msg)) throw err
+        if (!isDuplicateColumnError(err)) throw err
       }
       // Migrate existing DBs that predate projects_enabled.
       try {
@@ -103,8 +104,7 @@ async function ensureTable(db: Client): Promise<void> {
           "ALTER TABLE site_settings ADD COLUMN projects_enabled INTEGER NOT NULL DEFAULT 0"
         )
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        if (!/duplicate column/i.test(msg)) throw err
+        if (!isDuplicateColumnError(err)) throw err
       }
       // Migrate existing DBs that predate base_color.
       try {
@@ -112,8 +112,7 @@ async function ensureTable(db: Client): Promise<void> {
           "ALTER TABLE site_settings ADD COLUMN base_color TEXT NOT NULL DEFAULT 'neutral'"
         )
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        if (!/duplicate column/i.test(msg)) throw err
+        if (!isDuplicateColumnError(err)) throw err
       }
       // Migrate existing DBs that predate theme_color.
       try {
@@ -121,8 +120,7 @@ async function ensureTable(db: Client): Promise<void> {
           "ALTER TABLE site_settings ADD COLUMN theme_color TEXT NOT NULL DEFAULT 'default'"
         )
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        if (!/duplicate column/i.test(msg)) throw err
+        if (!isDuplicateColumnError(err)) throw err
       }
       // Migrate existing DBs that predate the GitHub Wrapped username.
       try {
@@ -130,8 +128,7 @@ async function ensureTable(db: Client): Promise<void> {
           "ALTER TABLE site_settings ADD COLUMN git_wrapped_username TEXT NOT NULL DEFAULT 'zephyr110'"
         )
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        if (!/duplicate column/i.test(msg)) throw err
+        if (!isDuplicateColumnError(err)) throw err
       }
       // Migrate existing DBs that predate the editable About content.
       for (const column of ["about_content", "about_content_en"]) {
@@ -140,8 +137,7 @@ async function ensureTable(db: Client): Promise<void> {
             `ALTER TABLE site_settings ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`
           )
         } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err)
-          if (!/duplicate column/i.test(msg)) throw err
+          if (!isDuplicateColumnError(err)) throw err
         }
       }
       // Migrate existing DBs that predate editable nav categories.
@@ -150,8 +146,7 @@ async function ensureTable(db: Client): Promise<void> {
           "ALTER TABLE site_settings ADD COLUMN nav_categories TEXT NOT NULL DEFAULT ''"
         )
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        if (!/duplicate column/i.test(msg)) throw err
+        if (!isDuplicateColumnError(err)) throw err
       }
     })().catch((err) => {
       tableReady = null
@@ -287,7 +282,7 @@ export async function upsertSiteSettings(
   const placeholders = [
     "1",
     ...columns.map(() => "?"),
-    "strftime('%Y-%m-%dT%H:%M:%fZ','now')",
+    nowIsoSql(db),
   ].join(", ")
   const conflictUpdates = [
     ...columns.map((column) => `${column} = excluded.${column}`),
@@ -302,7 +297,6 @@ export async function upsertSiteSettings(
     args: values,
   })
 
-  scheduleSync()
   // 回读落库结果：并发的另一面板可能刚写了别的列，返回内存补丁会回显过期值。
   const saved = await getSiteSettings()
   if (!saved) throw new Error("site_settings row missing after upsert")

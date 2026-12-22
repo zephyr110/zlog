@@ -31,6 +31,10 @@ describe("envWithoutInheritedProxy", () => {
       ALL_PROXY: "socks5://127.0.0.1:1",
       ANALYTICS_HTTPS_PROXY: "http://127.0.0.1:1",
       ELECTRON_RUN_AS_NODE: "1",
+      ZLOG_DATABASE_URL: "postgresql://user:pw@host/other",
+      DATABASE_URL: "postgresql://user:pw@host/other",
+      POSTGRES_URL: "postgresql://user:pw@host/other",
+      SQLITE_DATABASE_URL: "file:other.db",
     })
     expect(cleaned.PATH).toBe("/bin")
     expect(cleaned.HTTPS_PROXY).toBeUndefined()
@@ -40,6 +44,11 @@ describe("envWithoutInheritedProxy", () => {
     // 该变量只对 electron 二进制有意义；utilityProcess 子进程不得继承
     // （也保证 env 断言的测试在任何环境下都不漂移）。
     expect(cleaned.ELECTRON_RUN_AS_NODE).toBeUndefined()
+    // 数据库目标只认 buildServerEnv 注入的那一个
+    expect(cleaned.ZLOG_DATABASE_URL).toBeUndefined()
+    expect(cleaned.DATABASE_URL).toBeUndefined()
+    expect(cleaned.POSTGRES_URL).toBeUndefined()
+    expect(cleaned.SQLITE_DATABASE_URL).toBeUndefined()
   })
 })
 
@@ -78,7 +87,7 @@ describe("ServerManager", () => {
       async () => {},
       forkMock
     )
-    await mgr.start({ TURSO_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
+    await mgr.start({ SQLITE_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
     expect(forkMock).toHaveBeenCalledTimes(1)
     const [modulePath, env] = forkMock.mock.calls[0]
     expect(modulePath).toBe("/fake/server.js")
@@ -102,7 +111,7 @@ describe("ServerManager", () => {
       async () => {},
       forkMock
     )
-    await mgr.start({ TURSO_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
+    await mgr.start({ SQLITE_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
     child.emit("exit", 1)
     expect(onExit).toHaveBeenCalledWith(1)
   })
@@ -121,7 +130,7 @@ describe("ServerManager", () => {
       forkMock
     )
     await expect(
-      mgr.start({ TURSO_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
+      mgr.start({ SQLITE_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
     ).rejects.toThrow("health check timeout")
     expect(child.kill).toHaveBeenCalled()
     expect(onExit).not.toHaveBeenCalled()
@@ -137,7 +146,7 @@ describe("ServerManager", () => {
       async () => {},
       forkMock
     )
-    await mgr.start({ TURSO_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
+    await mgr.start({ SQLITE_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
     mgr.stop()
     expect(child.kill).toHaveBeenCalled()
   })
@@ -154,9 +163,9 @@ describe("ServerManager", () => {
       async () => {},
       forkMock
     )
-    await mgr.start({ TURSO_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
+    await mgr.start({ SQLITE_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
     mgr.stop()
-    await mgr.start({ TURSO_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
+    await mgr.start({ SQLITE_DATABASE_URL: "file:test.db", SESSION_SECRET: "s" })
     // 第一次 stop 的旧子进程的 exit 事件延迟到达（在新子进程启动之后）
     child1.emit("exit", 143)
     expect(onExit).toHaveBeenCalledWith(143)

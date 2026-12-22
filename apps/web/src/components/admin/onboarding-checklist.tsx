@@ -34,13 +34,14 @@ function readDismissed(): boolean {
   }
 }
 
-interface SyncStatus {
+interface DbStatus {
   configured: boolean
-  lastSyncError?: string | null
+  connected: boolean
+  dialect: string | null
 }
 
 /**
- * 首次登录清单：账号（恒为完成）、恢复密钥（可操作）、云同步（仅提示）。
+ * 首次登录清单：账号（恒为完成）、恢复密钥（可操作）、云端数据库（仅提示）。
  * 关闭状态按 origin 记录，不影响本地写作。
  */
 export function OnboardingChecklist() {
@@ -50,7 +51,7 @@ export function OnboardingChecklist() {
   const [recoveryConfigured, setRecoveryConfigured] = useState<boolean | null>(
     null
   )
-  const [sync, setSync] = useState<SyncStatus | null>(null)
+  const [db, setDb] = useState<DbStatus | null>(null)
   const [recoveryOpen, setRecoveryOpen] = useState(false)
   const [hasUnsavedKey, setHasUnsavedKey] = useState(false)
 
@@ -59,9 +60,9 @@ export function OnboardingChecklist() {
     let cancelled = false
 
     void (async () => {
-      const [recoveryRes, syncRes] = await Promise.all([
+      const [recoveryRes, dbRes] = await Promise.all([
         apiFetch("/api/auth/recovery").catch(() => null),
-        fetch("/api/sync/status").catch(() => null),
+        apiFetch("/api/desktop/db-status").catch(() => null),
       ])
       if (cancelled) return
 
@@ -73,10 +74,10 @@ export function OnboardingChecklist() {
           )
         }
       }
-      if (syncRes?.ok) {
-        const data = await syncRes.json().catch(() => null)
+      if (dbRes?.ok) {
+        const data = await dbRes.json().catch(() => null)
         if (!cancelled && typeof data?.configured === "boolean") {
-          setSync(data as SyncStatus)
+          setDb(data as DbStatus)
         }
       }
       if (!cancelled) setReady(true)
@@ -103,8 +104,8 @@ export function OnboardingChecklist() {
   if (!ready || dismissed) return null
 
   const allDone = recoveryConfigured === true
-  const syncConfigured = sync?.configured === true
-  const syncError = syncConfigured && !!sync?.lastSyncError
+  const dbConfigured = db?.configured === true
+  const dbError = dbConfigured && db?.connected === false
 
   return (
     <Card>
@@ -211,17 +212,17 @@ export function OnboardingChecklist() {
           </li>
 
           <li className="flex items-start gap-3 px-4 py-3">
-            {syncError ? (
+            {dbError ? (
               <CircleAlert
                 className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
                 aria-hidden="true"
               />
-            ) : syncConfigured ? (
+            ) : dbConfigured ? (
               <CheckCircle2
                 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
                 aria-hidden="true"
               />
-            ) : sync === null ? (
+            ) : db === null ? (
               <Circle
                 className="mt-0.5 size-4 shrink-0 text-muted-foreground"
                 aria-hidden="true"
@@ -237,21 +238,21 @@ export function OnboardingChecklist() {
                 <p className="text-sm font-medium">
                   {t("admin.onboardingSync")}
                 </p>
-                {!syncConfigured && (
+                {!dbConfigured && (
                   <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
                     {t("admin.onboardingSyncOptional")}
                   </span>
                 )}
               </div>
-              {sync === null ? (
+              {db === null ? (
                 <p className="text-xs text-muted-foreground">
                   {t("admin.onboardingSyncUnknown")}
                 </p>
-              ) : syncError ? (
+              ) : dbError ? (
                 <p className="text-xs text-muted-foreground">
                   {t("admin.onboardingSyncError")}
                 </p>
-              ) : syncConfigured ? (
+              ) : dbConfigured ? (
                 <p className="text-xs text-muted-foreground">
                   {t("admin.onboardingSyncDone")}
                 </p>

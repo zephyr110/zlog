@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process"
 import { existsSync } from "node:fs"
 import { createRequire } from "node:module"
+import net from "node:net"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { isDatabaseUnavailable } from "./db-availability.mjs"
@@ -24,6 +25,24 @@ const nextBin = existsSync(localNext) ? localNext : "next"
 
 const PROBE_TIMEOUT_MS = 10_000
 const PROBE_ATTEMPTS = 3
+// pg / @libsql/client 是 @zlog/database 的依赖，pnpm 严格布局下只能从那里解析
+const databaseRequire = createRequire(
+  join(repoRoot, "packages", "database", "package.json")
+)
+
+function withProbeTimeout(promise) {
+  let timer
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(
+        Object.assign(new Error(`probe timed out after ${PROBE_TIMEOUT_MS}ms`), {
+          code: "PROBE_TIMEOUT",
+        })
+      )
+    }, PROBE_TIMEOUT_MS)
+  })
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
+}
 
 /** 按 Next 的优先级补全 .env；loadEnvFile 不覆盖已有值，故从高到低加载。 */
 function loadEnvFiles() {
@@ -36,22 +55,41 @@ function loadEnvFiles() {
 }
 
 async function probeDatabase() {
-  const url = process.env.TURSO_DATABASE_URL
-  if (!url) return { status: "missing" }
+  const pgUrl = ["ZLOG_DATABASE_URL", "DATABASE_URL", "POSTGRES_URL"]
+    .map((name) => process.env[name]?.trim())
+    .find((value) => value && /^postgres(ql)?:\/\//i.test(value))
+  if (pgUrl) return probePostgres(pgUrl)
 
-  let createClient
+  const sqliteUrl = process.env.SQLITE_DATABASE_URL?.trim()
+  if (!sqliteUrl) return { status: "missing" }
+  return probeSqlite(sqliteUrl)
+}
+
+async function probePostgres(url) {
+  let Pool
   try {
-    // @libsql/client 是 @zlog/database 的依赖，pnpm 严格布局下只能从那里解析
-    createClient = createRequire(join(repoRoot, "packages", "database", "package.json"))(
-      "@libsql/client"
-    ).createClient
+    ;({ Pool } = databaseRequire("pg"))
   } catch {
     return { status: "missing" }
   }
+  // Node 默认 autoSelectFamily 每地址只等 250ms，跨洋 TLS 握手容易超时
+  if (typeof net.setDefaultAutoSelectFamilyAttemptTimeout === "function") {
+    net.setDefaultAutoSelectFamilyAttemptTimeout(2_000)
+  }
 
-  let client
+  let pool
   try {
-    client = createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN })
+    pool = new Pool({
+      connectionString: url,
+      max: 1,
+      connectionTimeoutMillis: PROBE_TIMEOUT_MS,
+      // 卡住的查询到点自行失败并释放 client，否则 max:1 池里唯一的
+      // client 永不归还，finally 的 pool.end() 会把构建永久挂住
+      query_timeout: PROBE_TIMEOUT_MS,
+      idleTimeoutMillis: 1_000,
+      allowExitOnIdle: true,
+    })
+    pool.on("error", () => {})
   } catch (error) {
     return { status: "config-error", error }
   }
@@ -59,20 +97,8 @@ async function probeDatabase() {
   let lastError
   try {
     for (let attempt = 1; attempt <= PROBE_ATTEMPTS; attempt++) {
-      let timer
       try {
-        await Promise.race([
-          client.execute("SELECT 1"),
-          new Promise((_, reject) => {
-            timer = setTimeout(() => {
-              reject(
-                Object.assign(new Error(`probe timed out after ${PROBE_TIMEOUT_MS}ms`), {
-                  code: "PROBE_TIMEOUT",
-                })
-              )
-            }, PROBE_TIMEOUT_MS)
-          }),
-        ])
+        await withProbeTimeout(pool.query("SELECT 1"))
         return { status: "ok" }
       } catch (error) {
         lastError = error
@@ -80,8 +106,47 @@ async function probeDatabase() {
         if (attempt < PROBE_ATTEMPTS) {
           await new Promise((resolve) => setTimeout(resolve, 1_000))
         }
-      } finally {
-        clearTimeout(timer)
+      }
+    }
+    return { status: "unavailable", error: lastError }
+  } finally {
+    // 给 end() 兜底上限：任何情况下都不能让构建卡在等待归还 client 上
+    await Promise.race([
+      pool.end().catch(() => {}),
+      new Promise((resolve) => {
+        setTimeout(resolve, 2_000).unref?.()
+      }),
+    ])
+  }
+}
+
+async function probeSqlite(url) {
+  let createClient
+  try {
+    ;({ createClient } = databaseRequire("@libsql/client"))
+  } catch {
+    return { status: "missing" }
+  }
+
+  let client
+  try {
+    client = createClient({ url })
+  } catch (error) {
+    return { status: "config-error", error }
+  }
+
+  let lastError
+  try {
+    for (let attempt = 1; attempt <= PROBE_ATTEMPTS; attempt++) {
+      try {
+        await withProbeTimeout(client.execute("SELECT 1"))
+        return { status: "ok" }
+      } catch (error) {
+        lastError = error
+        if (!isDatabaseUnavailable(error)) return { status: "config-error", error }
+        if (attempt < PROBE_ATTEMPTS) {
+          await new Promise((resolve) => setTimeout(resolve, 1_000))
+        }
       }
     }
     return { status: "unavailable", error: lastError }

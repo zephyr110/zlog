@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getMediaData } from "@zlog/database"
 
-/** Serves the Turso copy of a media file — disaster-recovery fallback for
+/** Serves the database copy of a media file — disaster-recovery fallback for
  *  jsdelivr. Public, like jsdelivr itself.
  *
  *  静态导出站不提供此路由：toggle-force-static.mjs 在 export 构建时

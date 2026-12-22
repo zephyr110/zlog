@@ -1,10 +1,10 @@
 /**
  * Next.js 启动钩子。
  *
- * 流量归档后台回填：仅桌面端（embedded replica，TURSO_SYNC_URL 存在）
- * 在启动时做 —— 桌面端是长驻进程，能一口气跑完最多 ~5 批 GA 归档。
- * 托管端 serverless 冷启动频繁且函数会被终止，不做 boot 回填，
- * 由 API 请求内的内联回填（每次 ≤3 个月）渐进补齐。
+ * 流量归档后台回填：仅桌面端（ZLOG_DESKTOP_KEY 存在，长驻进程）在启动
+ * 时做 —— 能一口气跑完最多 ~5 批 GA 归档。托管端 serverless 冷启动频繁
+ * 且函数会被终止，不做 boot 回填，由 API 请求内的内联回填（每次 ≤3 个月）
+ * 渐进补齐。
  */
 export async function register() {
   // NEXT_RUNTIME 守卫是剪枝的关键：instrumentation 会被 Next 同时编译进
@@ -14,13 +14,10 @@ export async function register() {
   // node:fs/net/crypto、process.cwd 的 Edge Runtime warnings）。
   if (
     process.env.NEXT_RUNTIME === "nodejs" &&
-    process.env.TURSO_SYNC_URL &&
-    process.env.TURSO_DATABASE_URL
+    process.env.ZLOG_DESKTOP_KEY &&
+    (process.env.GA_PROPERTY_ID || process.env.VERCEL_API_TOKEN)
   ) {
     const { backgroundArchiveAllSoon } = await import("@/lib/analytics-archiver")
     backgroundArchiveAllSoon()
-    // offline 模式不自动拉帧，云端恢复后靠定时同步追平
-    const { startSyncRetry } = await import("@zlog/database")
-    startSyncRetry()
   }
 }

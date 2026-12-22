@@ -324,33 +324,33 @@
       color: var(--muted-foreground);
     }
     .block-title .opt.req { color: var(--destructive); }
-    /* 首启把同步折叠成摘要行；设置模式由侧栏承担标题，摘要隐藏 */
-    .sync-summary {
+    /* 首启把数据库连接折叠成摘要行；设置模式由侧栏承担标题，摘要隐藏 */
+    .db-summary {
       align-items: center;
       cursor: pointer;
       list-style: none;
       user-select: none;
     }
-    .sync-summary::-webkit-details-marker { display: none; }
-    .sync-summary-hint {
+    .db-summary::-webkit-details-marker { display: none; }
+    .db-summary-hint {
       margin-left: 6px;
       font-size: 12px;
       font-weight: 400;
       color: var(--muted-foreground);
     }
-    .sync-chevron {
+    .db-chevron {
       margin-left: auto;
       transition: transform 0.15s ease;
     }
-    .sync-group[open] .sync-chevron { transform: rotate(180deg); }
-    .sync-summary:focus-visible {
+    .db-group[open] .db-chevron { transform: rotate(180deg); }
+    .db-summary:focus-visible {
       border-radius: var(--radius-sm);
       outline: 2px solid var(--ring);
       outline-offset: 2px;
     }
-    body.mode-settings .sync-summary { display: none; }
+    body.mode-settings .db-summary { display: none; }
     @media (prefers-reduced-motion: reduce) {
-      .sync-chevron { transition: none; }
+      .db-chevron { transition: none; }
     }
     .block {
       display: flex;
@@ -821,9 +821,9 @@
       <span>Zlog</span>
     </div>
     <nav class="sidebar-nav">
-      <button class="nav-item active" data-panel="sync">
+      <button class="nav-item active" data-panel="database">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>
-        <span data-i18n="nav.sync">同步设置</span>
+        <span data-i18n="nav.database">数据库连接</span>
       </button>
       <button class="nav-item" data-panel="publish">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
@@ -862,21 +862,21 @@
       <img class="brand-logo" src="../assets/tray.png" alt="" />
       <h1 id="title" data-i18n="firstrun.title">Zlog 首次设置</h1>
       <p class="subtitle" id="subtitle" data-i18n="firstrun.subtitle">
-        创建管理员账号；同步可稍后在设置中补充
+        创建管理员账号；数据库连接可稍后在设置中补充
       </p>
     </header>
 
     <!-- 设置模式标题（内容区顶部） -->
     <header class="content-header" id="contentHeader">
-      <h1 id="title2" data-i18n="sync.title">同步设置</h1>
-      <p class="subtitle" id="subtitle2" data-i18n="sync.subtitle">配置 Turso 双向同步，未配置则纯本地运行</p>
+      <h1 id="title2" data-i18n="database.title">数据库连接</h1>
+      <p class="subtitle" id="subtitle2" data-i18n="database.subtitle">连接 Neon 云端数据库，未配置则纯本地运行</p>
     </header>
 
     <hr class="divider" />
 
     <div class="content-scroll">
-    <!-- 面板：同步设置 -->
-    <section class="panel active" id="panel-sync">
+    <!-- 面板：数据库连接 -->
+    <section class="panel active" id="panel-database">
       <div class="group" id="passwordFields">
         <h2 class="block-title"><span data-i18n="account.title">管理员账号</span><span class="opt req" data-i18n="tag.required">（必填）</span></h2>
         <div class="block">
@@ -907,38 +907,33 @@
         </div>
       </div>
 
-      <details class="group sync-group" id="syncDetails" open>
-        <!-- 摘要行仅首启需要（设置模式页头已是「同步设置」）。 -->
-        <summary class="block-title panel-title sync-summary">
-          <span data-i18n="sync.title">同步设置</span><span class="opt" data-i18n="tag.optional">（可选）</span>
-          <span class="sync-summary-hint" data-i18n="firstrun.syncHint">稍后可在设置中补充</span>
-          <svg class="icon sync-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      <details class="group db-group" id="databaseDetails" open>
+        <!-- 摘要行仅首启需要（设置模式页头已是「数据库连接」）。 -->
+        <summary class="block-title panel-title db-summary">
+          <span data-i18n="database.title">数据库连接</span><span class="opt" data-i18n="tag.optional">（可选）</span>
+          <span class="db-summary-hint" data-i18n="firstrun.dbHint">稍后可在设置中补充</span>
+          <svg class="icon db-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
         </summary>
         <div class="block">
         <div class="field">
-          <label for="syncUrl" data-i18n="sync.url">数据库 URL</label>
-          <input id="syncUrl" placeholder="libsql://your-db.turso.io" />
-          <p class="hint" data-i18n="sync.urlHint">留空则纯本地运行，之后可在设置中补充</p>
-        </div>
-        <div class="field">
-          <label for="syncToken" data-i18n="sync.token">数据库 Token</label>
+          <label for="databaseUrl" data-i18n="database.url">数据库连接串</label>
           <div class="secret">
-            <input id="syncToken" type="password" placeholder="eyJ..." />
-            <button type="button" class="secret-toggle" aria-controls="syncToken" aria-pressed="false" aria-label="显示">
+            <input id="databaseUrl" type="password" placeholder="postgresql://user:password@host/db?sslmode=require" />
+            <button type="button" class="secret-toggle" aria-controls="databaseUrl" aria-pressed="false" aria-label="显示">
               <svg class="icon secret-eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
               <svg class="icon secret-eye-off" viewBox="0 0 24 24" hidden aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>
             </button>
           </div>
-          <p class="hint" data-i18n="sync.tokenHint">在 Turso 控制台创建</p>
+          <p class="hint" data-i18n="database.urlHint">留空则纯本地运行，之后可在设置中补充</p>
         </div>
-        <p class="hint" data-i18n="sync.help">首次使用 Turso？按下面步骤获取数据库 URL 和 Token</p>
+        <p class="hint" data-i18n="database.help">首次使用 Neon？按下面步骤获取数据库连接串</p>
         <ol class="guide-steps">
           <li class="guide-step">
             <span class="guide-step-num" data-i18n="publish.step1Label">Step 1</span>
             <div class="guide-step-row">
-              <p class="guide-step-title" data-i18n="sync.helpSignup">注册 / 登录</p>
-              <a class="about-link about-link-ext" href="https://app.turso.tech" target="_blank" rel="noopener">
-                <span data-i18n="sync.helpSignupLink">打开控制台</span>
+              <p class="guide-step-title" data-i18n="database.helpSignup">注册 / 登录</p>
+              <a class="about-link about-link-ext" href="https://console.neon.tech" target="_blank" rel="noopener">
+                <span data-i18n="database.helpSignupLink">打开控制台</span>
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
               </a>
             </div>
@@ -946,9 +941,9 @@
           <li class="guide-step">
             <span class="guide-step-num" data-i18n="publish.step2Label">Step 2</span>
             <div class="guide-step-row">
-              <p class="guide-step-title" data-i18n="sync.helpStep2Title">创建数据库</p>
-              <a class="about-link about-link-ext" href="https://docs.turso.tech/tursodb/quickstart" target="_blank" rel="noopener">
-                <span data-i18n="sync.helpGuide">创建数据库指南</span>
+              <p class="guide-step-title" data-i18n="database.helpStep2Title">创建数据库并复制连接串</p>
+              <a class="about-link about-link-ext" href="https://neon.com/docs/connect/connect-from-any-app" target="_blank" rel="noopener">
+                <span data-i18n="database.helpGuide">连接指南</span>
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
               </a>
             </div>
@@ -956,9 +951,9 @@
           <li class="guide-step">
             <span class="guide-step-num" data-i18n="publish.step3Label">Step 3</span>
             <div class="guide-step-row">
-              <p class="guide-step-title" data-i18n="sync.helpStep3Title">创建 Token</p>
-              <a class="about-link about-link-ext" href="https://docs.turso.tech/cli/db/tokens/create" target="_blank" rel="noopener">
-                <span data-i18n="sync.helpTokenDoc">Token 文档</span>
+              <p class="guide-step-title" data-i18n="database.helpStep3Title">部署到 Vercel</p>
+              <a class="about-link about-link-ext" href="https://zephyr110.vercel.app/posts/zlog-deployment-guide-vercel" target="_blank" rel="noopener">
+                <span data-i18n="database.helpGuideLink">部署指南</span>
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
               </a>
             </div>
@@ -973,7 +968,7 @@
       <div class="group">
         <h2 class="block-title"><span data-i18n="deploy.title">一键部署</span><span class="opt" data-i18n="tag.optional">（可选）</span></h2>
         <div class="block">
-          <p class="hint" data-i18n="deploy.intro">粘贴 Vercel Token 后点「部署」：自动创建项目、配置环境变量并上传代码（无需 GitHub、无需命令行）。前提：先在「同步设置」填好 Turso 数据库 URL 和 Token</p>
+          <p class="hint" data-i18n="deploy.intro">粘贴 Vercel Token 后点「部署」：自动创建项目、配置环境变量并上传代码（无需 GitHub、无需命令行）。前提：先在「数据库连接」填好 Neon 数据库连接串</p>
           <div class="field">
             <label for="deployToken" data-i18n="deploy.tokenLabel">Vercel API Token</label>
             <div class="secret">
@@ -1013,13 +1008,13 @@
             <li class="guide-step">
               <span class="guide-step-num" data-i18n="publish.step1Label">Step 1</span>
               <div class="guide-step-row">
-                <p class="guide-step-title" data-i18n="publish.step1Title">创建 Turso 数据库</p>
-                <a class="about-link about-link-ext" href="https://docs.turso.tech/tursodb/quickstart" target="_blank" rel="noopener">
-                  <span data-i18n="publish.step1Link">创建数据库指南</span>
+                <p class="guide-step-title" data-i18n="publish.step1Title">创建 Neon 数据库</p>
+                <a class="about-link about-link-ext" href="https://neon.com/docs/connect/connect-from-any-app" target="_blank" rel="noopener">
+                  <span data-i18n="publish.step1Link">连接指南</span>
                   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
                 </a>
               </div>
-              <p class="hint" data-i18n="publish.step1">用来存储文章、媒体资源数据，Turso 免费额度满足个人博客使用</p>
+              <p class="hint" data-i18n="publish.step1">用来存储文章、媒体资源数据，Neon 免费额度满足个人博客使用</p>
             </li>
             <li class="guide-step">
               <span class="guide-step-num" data-i18n="publish.step2Label">Step 2</span>
@@ -1035,9 +1030,9 @@
             <li class="guide-step">
               <span class="guide-step-num" data-i18n="publish.step3Label">Step 3</span>
               <div class="guide-step-row">
-                <p class="guide-step-title" data-i18n="publish.step3Title">填入同步信息</p>
+                <p class="guide-step-title" data-i18n="publish.step3Title">填入数据库连接串</p>
               </div>
-              <p class="hint" data-i18n="publish.step3">打开「同步设置」，粘贴数据库 URL 和 Token，点击保存即可</p>
+              <p class="hint" data-i18n="publish.step3">打开「数据库连接」，粘贴 Neon 连接串，点击保存即可</p>
             </li>
             <li class="guide-step">
               <span class="guide-step-num" data-i18n="publish.step4Label">Step 4</span>
@@ -1223,7 +1218,6 @@
     <div class="content-footer">
       <div class="status" id="status" aria-live="polite"></div>
       <div class="actions-bar">
-        <button class="secondary" id="syncBtn" data-i18n="sync.now">立即同步</button>
         <button class="primary" id="saveBtn">
           <span id="saveBtnLabel" data-i18n="save.firstRun">保存并启动</span>
         </button>

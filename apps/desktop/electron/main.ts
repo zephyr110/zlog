@@ -24,18 +24,18 @@ import {
   updatesDir,
   type UpdateCheckResult,
 } from "./updater"
-import { VercelDeployer, VercelDeployError, missingSyncConfig } from "./vercel-deploy"
+import { VercelDeployer, VercelDeployError, missingDatabaseConfig } from "./vercel-deploy"
 import { ServerManager } from "./server-manager"
 import { buildServerEnv } from "./server-env"
 import { redactProxyUrl } from "./proxy-agent"
 import { parseManualHttpProxy, resolveDesktopHttpProxy } from "./system-proxy"
-import { isValidSyncUrl } from "./validate"
+import { isValidDatabaseUrl } from "./validate"
 import { isDesktopLocalUrl } from "./local-url"
 import {
   shouldHideMainWindowOnClose,
   shouldReloadMainWindow,
 } from "./window-lifecycle"
-import { createTray, updateTrayLanguage, updateTraySyncStatus, type TrayActions } from "./tray"
+import { createTray, updateTrayLanguage, updateTrayDbStatus, type TrayActions } from "./tray"
 import {
   clampWindowBounds,
   WindowStateStore,
@@ -58,21 +58,15 @@ const WINDOW_TITLES: Record<ResolvedLang, { settings: string; firstRun: string }
   en: { settings: "Zlog Settings", firstRun: "Zlog First-Time Setup" },
 }
 
-/** 同步异常的主动告警文案（系统通知；点击打开设置 → 同步面板）。
- *  本地数据始终安全：正文给"怎么做"，原始错误截断附在末尾。 */
-const SYNC_ALERT_COPY: Record<
-  ResolvedLang,
-  { title: string; body: (err: string) => string }
-> = {
+/** 数据库连接异常的主动告警文案（系统通知；点击打开设置 → 数据库连接面板）。 */
+const DB_ALERT_COPY: Record<ResolvedLang, { title: string; body: string }> = {
   zh: {
-    title: "Zlog 同步异常",
-    body: (err) =>
-      `本地数据安全。点「立即同步」重试；若持续出现，重启应用即可恢复。\n${err.slice(0, 160)}`,
+    title: "Zlog 数据库连接异常",
+    body: "无法连接 Neon 云端数据库。请检查设置中的数据库连接串或网络连接。",
   },
   en: {
-    title: "Zlog sync error",
-    body: (err) =>
-      `Your local data is safe. Click "Sync Now" to retry; if it persists, restart the app.\n${err.slice(0, 160)}`,
+    title: "Zlog database connection error",
+    body: "Cannot reach the Neon cloud database. Check the connection string in Settings or your network.",
   },
 }
 
@@ -119,10 +113,25 @@ async function main() {
   const systemLocale = process.env.ZLOG_LANG || app.getLocale()
   const langFile = new LangFile(app.getPath("userData"))
   let currentLang: ResolvedLang = langFile.loadOrInit(systemLocale).resolved
-  // 旧版本可能写入过非法 syncUrl（校验是后加的）——启动时兜底清除，
-  // 否则 libsql 原生客户端解析 panic、服务器每次启动即崩溃
-  if (config?.syncUrl && !isValidSyncUrl(config.syncUrl)) {
-    config = { ...config, syncUrl: undefined, syncToken: undefined }
+  // 旧版本可能写入过非法 databaseUrl（校验是后加的）——启动时兜底清除；
+  // Turso 时代的 syncUrl/syncToken 字段也一并移除
+  const legacyCfg = config as
+    | (DesktopConfig & { syncUrl?: unknown; syncToken?: unknown })
+    | null
+  if (
+    legacyCfg &&
+    ("syncUrl" in legacyCfg ||
+      "syncToken" in legacyCfg ||
+      (legacyCfg.databaseUrl && !isValidDatabaseUrl(legacyCfg.databaseUrl)))
+  ) {
+    const { syncUrl: _syncUrl, syncToken: _syncToken, ...rest } = legacyCfg
+    config = {
+      ...rest,
+      databaseUrl:
+        rest.databaseUrl && isValidDatabaseUrl(rest.databaseUrl)
+          ? rest.databaseUrl
+          : undefined,
+    }
     configStore.save(config)
   }
   const logDir = join(app.getPath("userData"), "logs")
@@ -132,7 +141,6 @@ async function main() {
   const trayActions: TrayActions = {
     onOpen: () => showMainWindow(),
     onSettings: () => openSettingsWindow(),
-    onSyncNow: () => void requestSyncNow(),
     onCheckUpdate: () => void checkUpdatesFromTray(),
     onQuit: () => app.quit(),
   }
@@ -140,30 +148,27 @@ async function main() {
   // 语言切换或 web 端改语言后据此重建菜单（每 30s 轮询会同步 currentLang）
   let menuLang: ResolvedLang | null = null
 
-  // 同步异常主动告警：lastSyncError 会在下次成功同步前持续存在，
-  // 因此只在"新错误出现"时通知一次（同一错误被成功清除后再次出现
-  // 会重新通知），避免 30s 轮询退化成通知轰炸。系统通知不可用时
-  // 静默——托盘 tooltip 的 ⚠ 仍会持续显示。
-  let lastNotifiedSyncError: string | null = null
-  function maybeNotifySyncError(status: unknown): void {
-    const raw =
-      status && typeof status === "object" && "lastSyncError" in status
-        ? (status as { lastSyncError?: unknown }).lastSyncError
-        : null
-    const message = typeof raw === "string" && raw ? raw : null
-    if (!message) {
-      lastNotifiedSyncError = null
+  // 数据库连接异常主动告警：连接失败会在恢复前持续存在，因此只在
+  // "新失败出现"时通知一次（恢复后再次失败会重新通知），避免 30s
+  // 轮询退化成通知轰炸。系统通知不可用时静默——托盘 tooltip 的 ⚠
+  // 仍会持续显示。
+  let dbErrorNotified = false
+  function maybeNotifyDbError(status: unknown): void {
+    const s = (status ?? {}) as { configured?: unknown; connected?: unknown }
+    const failing = s.configured === true && s.connected !== true
+    if (!failing) {
+      dbErrorNotified = false
       return
     }
-    if (message === lastNotifiedSyncError) return
-    lastNotifiedSyncError = message
-    const copy = SYNC_ALERT_COPY[currentLang]
+    if (dbErrorNotified) return
+    dbErrorNotified = true
+    const copy = DB_ALERT_COPY[currentLang]
     try {
       const notification = new Notification({
         title: copy.title,
-        body: copy.body(message),
+        body: copy.body,
       })
-      notification.on("click", () => openSettingsWindow("sync"))
+      notification.on("click", () => openSettingsWindow("database"))
       notification.show()
     } catch {
       // 通知权限被拒 / 平台不支持：不打断任何流程
@@ -180,7 +185,7 @@ async function main() {
       stopping = false
       return
     }
-    updateTraySyncStatus(tray, "server-exited", undefined, currentLang)
+    updateTrayDbStatus(tray, null, currentLang)
     if ((app as unknown as { isQuitting?: boolean }).isQuitting) return
     if (config && crashRestarts < 1) {
       crashRestarts++
@@ -233,7 +238,7 @@ async function main() {
         title: "Zlog",
         autoHideMenuBar: true,
         // 博客窗口渲染用户可发布的内容，不给 preload：window.zlog 会暴露
-        // sessionSecret / adminPasswordHash / desktopKey / syncToken，
+        // sessionSecret / adminPasswordHash / desktopKey / databaseUrl，
         // 博客侧任何 XSS 都可能把这些密钥送出（settings / 首启向导窗口才需要）。
       })
       const win = mainWindow
@@ -363,7 +368,7 @@ async function main() {
     })
   }
 
-  /** 设置类窗口中的外链（Turso 控制台/文档）一律交给系统浏览器，
+  /** 设置类窗口中的外链（Neon 控制台/文档）一律交给系统浏览器，
    *  不在应用内新开窗口。 */
   function openExternalLinksInBrowser(win: BrowserWindow) {
     win.webContents.setWindowOpenHandler(({ url }) => {
@@ -374,31 +379,46 @@ async function main() {
     })
   }
 
-  async function requestSyncNow(): Promise<void> {
+  type DbStatus = {
+    configured: boolean
+    connected: boolean
+    dialect: string | null
+  }
+  const LOCAL_DB_STATUS: DbStatus = { configured: false, connected: false, dialect: null }
+  // 最近一次成功读到的状态：server 短暂不可达（重启中/请求失败）时沿用，
+  // 不能把「未知」折叠成「未配置云端库」——否则托盘闪现本地模式，
+  // maybeNotifyDbError 还会把告警闩锁当恢复重置、下次重复通知。
+  let lastDbStatus: DbStatus | null = null
+
+  async function getDbStatus(): Promise<DbStatus> {
     // url 恒为真（端口 0 时返回 http://127.0.0.1:0），必须用 port 判断
-    if (serverManager.port <= 0) return
+    if (serverManager.port <= 0) return lastDbStatus ?? LOCAL_DB_STATUS
     try {
-      const res = await fetch(`${serverManager.url}/api/sync`, {
-        method: "POST",
+      const res = await fetch(`${serverManager.url}/api/desktop/db-status`, {
         headers: { "X-Zlog-Desktop-Key": config?.desktopKey ?? "" },
       })
-      const body = (await res.json()) as { status?: unknown }
-      updateTraySyncStatus(tray, res.ok ? "synced" : "error", body.status, currentLang)
-      maybeNotifySyncError(body.status)
-      return body.status as Promise<unknown> as unknown as void
+      if (!res.ok) return lastDbStatus ?? LOCAL_DB_STATUS
+      const body = (await res.json()) as {
+        configured?: unknown
+        connected?: unknown
+        dialect?: unknown
+      }
+      const status: DbStatus = {
+        configured: body.configured === true,
+        connected: body.connected === true,
+        dialect: typeof body.dialect === "string" ? body.dialect : null,
+      }
+      lastDbStatus = status
+      return status
     } catch {
-      updateTraySyncStatus(tray, "error", undefined, currentLang)
+      return lastDbStatus ?? LOCAL_DB_STATUS
     }
   }
 
-  async function getSyncStatus(): Promise<unknown> {
-    if (!serverManager.url) return { configured: false }
-    try {
-      const res = await fetch(`${serverManager.url}/api/sync/status`)
-      return await res.json()
-    } catch {
-      return { configured: false, error: "server-down" }
-    }
+  async function refreshDbStatus(): Promise<void> {
+    const status = await getDbStatus()
+    updateTrayDbStatus(tray, status, currentLang)
+    maybeNotifyDbError(status)
   }
 
   // ── 原生应用菜单 ──
@@ -413,7 +433,6 @@ async function main() {
           actions: {
             navigate: (command) => runAppNav(command),
             openSettings: () => openSettingsWindow(),
-            syncNow: () => void requestSyncNow(),
             checkUpdates: () => void checkUpdatesFromTray(),
             openInBrowser: () => openCurrentPageInBrowser(),
           },
@@ -465,8 +484,8 @@ async function main() {
   }
 
   // ── 评论未读轮询 → 系统通知 / Dock 角标 ──
-  // 未读数走桌面密钥接口（主进程没有 admin 会话）；数值随本地副本同步
-  // 变化（线上评论最长 ~5 分钟滞后），60s 轮询足够及时。
+  // 未读数走桌面密钥接口（主进程没有 admin 会话）；云数据库直连时
+  // 新评论立即可见，60s 轮询足够及时。
   // lastUnread === null 表示尚未建立基线：启动时的历史积压不弹通知。
   let lastUnread: number | null = null
   async function pollCommentUnread(): Promise<void> {
@@ -523,8 +542,7 @@ async function main() {
   ipcMain.handle("config:save", async (_e, cfg: {
     username?: string
     password?: string
-    syncUrl?: string
-    syncToken?: string
+    databaseUrl?: string
     vercelApiToken?: string
     vercelProjectId?: string
     vercelTeamId?: string
@@ -536,10 +554,12 @@ async function main() {
     httpsProxy?: string
   }) => {
     // 与渲染层同源的防御性校验（唯一权威实现见 validate.ts）：非法
-    // syncUrl 会让 libsql 原生客户端解析时 panic、拖垮整个服务器进程
-    // （真实事故：URL 字段误填用户名）。校验先于 config 合并执行。
-    if (cfg.syncUrl?.trim() && !isValidSyncUrl(cfg.syncUrl.trim())) {
-      return { ok: false, error: "数据库 URL 需以 libsql:// 开头，如 libsql://your-db.turso.io" }
+    // 连接串会得到晦涩的连接失败。校验先于 config 合并执行。
+    if (cfg.databaseUrl?.trim() && !isValidDatabaseUrl(cfg.databaseUrl.trim())) {
+      return {
+        ok: false,
+        error: "数据库连接串需以 postgresql:// 开头，如 postgresql://user:password@host/db",
+      }
     }
     if (cfg.httpsProxy?.trim() && !parseManualHttpProxy(cfg.httpsProxy)) {
       return { ok: false, error: "代理格式应为 http://主机:端口 或 socks5://主机:端口" }
@@ -556,14 +576,12 @@ async function main() {
         adminPasswordHash: passwordHash,
         sessionSecret: randomBytes(32).toString("hex"),
         desktopKey: randomBytes(32).toString("hex"),
-        syncUrl: cfg.syncUrl?.trim() || undefined,
-        syncToken: cfg.syncToken?.trim() || undefined,
+        databaseUrl: cfg.databaseUrl?.trim() || undefined,
       }
     } else {
       config = {
         ...config,
-        syncUrl: cfg.syncUrl?.trim() || undefined,
-        syncToken: cfg.syncToken?.trim() || undefined,
+        databaseUrl: cfg.databaseUrl?.trim() || undefined,
         // 流量分析（可选，仅设置模式填写）
         vercelApiToken: cfg.vercelApiToken?.trim() || undefined,
         vercelProjectId: cfg.vercelProjectId?.trim() || undefined,
@@ -577,7 +595,7 @@ async function main() {
       }
     }
     configStore.save(config)
-    // 配置变更（同步信息）后重启服务器使 env 生效
+    // 配置变更（数据库连接）后重启服务器使 env 生效
     if (server) {
       stopping = true
       server.stop()
@@ -595,17 +613,13 @@ async function main() {
     } finally {
       stopping = false
     }
-    // 首启/配置变更后立即触发一次初始同步（设计文档 §4 承诺"首次同步
-    // 全量拉取"）；同步在服务端后台 worker 线程里跑，不阻塞本地服务响应。
-    if (config.syncUrl) {
-      void requestSyncNow()
-    }
+    // 配置变更后刷新一次数据库连接状态（托盘 tooltip + 失败通知）
+    void refreshDbStatus()
     firstRunWindow?.close()
     firstRunWindow = null
     return { ok: true }
   })
-  ipcMain.handle("sync:now", () => requestSyncNow())
-  ipcMain.handle("sync:status", () => getSyncStatus())
+  ipcMain.handle("db:status", () => getDbStatus())
   ipcMain.handle("app:openDataDir", () => {
     void shell.openPath(app.getPath("userData"))
   })
@@ -614,7 +628,7 @@ async function main() {
 
   // ── 一键部署到 Vercel（Go Live 面板） ────────────────────────────
   // 流程见 docs/superpowers/specs/2026-08-15-one-click-deploy-design.md：
-  // token → 项目 → env（复用本地同步与 admin 凭据）→ 源码（官方 tag）→
+  // token → 项目 → env（数据库连接串与 admin 凭据）→ 源码（官方 tag）→
   // 上传部署 → 轮询构建 → 线上地址。全程无需 GitHub/命令行/手动 env。
   let currentDeployer: VercelDeployer | null = null
 
@@ -652,15 +666,15 @@ async function main() {
         ? p.projectId.trim()
         : config?.vercelDeployProjectId
     if (!config) return { ok: false, error: "本地配置缺失", kind: "api" }
-    const syncIssue = missingSyncConfig(config)
-    if (syncIssue) {
+    const dbIssue = missingDatabaseConfig(config)
+    if (dbIssue) {
       return {
         ok: false,
         error:
-          syncIssue === "syncUrl"
-            ? "同步设置中的数据库 URL 不是 libsql:// 开头，请修正"
-            : "请先在「同步设置」中配置 Turso 数据库 URL 和 Token",
-        kind: "sync",
+          dbIssue === "invalid"
+            ? "数据库连接串不是 postgresql:// 开头，请修正"
+            : "请先在「数据库连接」中配置 Neon 数据库连接串",
+        kind: "database",
       }
     }
     const httpsProxy = await resolveDesktopHttpProxy({
@@ -993,11 +1007,8 @@ async function main() {
     })
   } else {
     await startServerAndShow(config)
-    // 启动路径同样立即触发首次同步（与 config:save 后一致）；
-    // 同步在后台 worker 线程执行，慢网全量拉取时界面/服务照常可用
-    if (config.syncUrl) {
-      void requestSyncNow()
-    }
+    // 启动后立即刷新一次数据库连接状态（托盘 tooltip + 失败通知）
+    void refreshDbStatus()
   }
 
   app.on("second-instance", () => showMainWindow())
@@ -1027,17 +1038,14 @@ async function main() {
     if (pending) launchInstaller(pending.dest, pending.relaunch)
   })
 
-  // 同步状态轮询（30s，仅供托盘 tooltip）。同时从 lang.json 重读生效
+  // 数据库连接状态轮询（30s，供托盘 tooltip）。同时从 lang.json 重读生效
   // 语言：web 端（/api/lang）切换语言不会走 lang:set IPC，主进程内存值
   // 会陈旧——轮询时顺带同步托盘菜单与 tooltip 语言（最长滞后一个周期）。
   setInterval(() => {
     currentLang = langFile.loadOrInit(systemLocale).resolved
     updateTrayLanguage(tray, currentLang, trayActions)
     if (menuLang !== currentLang) installApplicationMenu()
-    void getSyncStatus().then((s) => {
-      updateTraySyncStatus(tray, "idle", s, currentLang)
-      maybeNotifySyncError(s)
-    })
+    void refreshDbStatus()
   }, 30_000)
 
   // 评论未读：5s 后首轮（此时服务器已起来，先建基线不通知历史积压），

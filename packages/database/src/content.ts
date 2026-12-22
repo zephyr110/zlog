@@ -1,6 +1,9 @@
-import { type Client } from "@libsql/client"
-import { requireDb } from "./db"
-import { scheduleSync } from "./sync"
+import {
+  type Db,
+  requireDb,
+  nowSecondsSql,
+  isDuplicateColumnError,
+} from "./db"
 import { type Post, type PostSummary } from "@zlog/core"
 import { toPostSummary } from "@zlog/core"
 import { safeSlug } from "@zlog/core"
@@ -43,7 +46,7 @@ CREATE INDEX IF NOT EXISTS idx_posts_draft ON posts(draft);
 
 let tableReady: Promise<void> | null = null
 
-async function ensureTable(db: Client): Promise<void> {
+async function ensureTable(db: Db): Promise<void> {
   if (!tableReady) {
     tableReady = (async () => {
       await db.executeMultiple(SCHEMA)
@@ -56,8 +59,7 @@ async function ensureTable(db: Client): Promise<void> {
         try {
           await db.execute(`ALTER TABLE posts ADD COLUMN ${column}`)
         } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err)
-          if (!/duplicate column/i.test(msg)) throw err
+          if (!isDuplicateColumnError(err)) throw err
         }
       }
     })().catch((err) => {
@@ -77,10 +79,11 @@ function escapeLike(value: string): string {
 
 /** Public visibility, in one place: on the frontend, not a draft, and
  *  either unscheduled or past its publish time. publish_at shares the
- *  "YYYY-MM-DD HH:MM:SS" UTC format of datetime('now'), so the
+ *  "YYYY-MM-DD HH:MM:SS" UTC format of the DB clock expression, so the
  *  comparison is exact. */
-const PUBLISHED_SQL =
-  "visible = 1 AND draft = 0 AND (publish_at IS NULL OR publish_at <= datetime('now'))"
+function publishedSql(db: Db): string {
+  return `visible = 1 AND draft = 0 AND (publish_at IS NULL OR publish_at <= ${nowSecondsSql(db)})`
+}
 
 // ── Public API ──────────────────────────────────────────────────────────
 
@@ -92,7 +95,7 @@ export async function getAllPosts(
   await ensureTable(db)
 
   let sql = "SELECT * FROM posts"
-  if (!includeDrafts) sql += ` WHERE ${PUBLISHED_SQL}`
+  if (!includeDrafts) sql += ` WHERE ${publishedSql(db)}`
   // ISO "YYYY-MM-DD" dates sort correctly as text in SQLite — no JS
   // re-sort needed. The TEXT NOT NULL column guarantees a value.
   sql += " ORDER BY date DESC"
@@ -115,7 +118,7 @@ export async function getPublishedCount(): Promise<number> {
   const db = requireDb()
   await ensureTable(db)
   const result = await db.execute(
-    `SELECT COUNT(*) AS count FROM posts WHERE ${PUBLISHED_SQL}`
+    `SELECT COUNT(*) AS count FROM posts WHERE ${publishedSql(db)}`
   )
   return Number(result.rows[0]?.count ?? 0)
 }
@@ -138,11 +141,9 @@ export async function listPostTitles(): Promise<
 /** Full-text-ish search over published posts: every term must hit at
  *  least one of title / description / content (AND semantics).
  *
- *  LIKE, not FTS5 — deliberately: the desktop app runs against an
- *  embedded replica, and FTS5 shadow tables rebuilt locally would churn
- *  against cloud-replicated state (this project has already been bitten
- *  by WalConflict on concurrent frame writes). At blog scale a full-table
- *  LIKE is milliseconds. Ranking + snippets live in the web layer's pure
+ *  LIKE, not FTS5 — deliberately: 同一套 SQL 要同时跑在本地 SQLite 与
+ *  Neon Postgres 上，FTS5 是 SQLite 专有。At blog scale a full-table LIKE
+ *  is milliseconds. Ranking + snippets live in the web layer's pure
  *  functions; the candidate set is date-capped so a huge result set can't
  *  drag whole articles back over the wire. */
 export async function searchPublishedPosts(
@@ -155,19 +156,21 @@ export async function searchPublishedPosts(
   const clean = terms.map((term) => term.trim()).filter(Boolean).slice(0, 6)
   if (clean.length === 0) return []
 
+  // SQLite 的 LIKE 对 ASCII 不区分大小写；PG 要用 ILIKE 才等价。
+  const like = db.dialect === "pg" ? "ILIKE" : "LIKE"
   const clauses: string[] = []
   const args: Array<string | number> = []
   for (const term of clean) {
     const pattern = `%${escapeLike(term)}%`
     clauses.push(
-      "(title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\' OR content LIKE ? ESCAPE '\\')"
+      `(title ${like} ? ESCAPE '\\' OR description ${like} ? ESCAPE '\\' OR content ${like} ? ESCAPE '\\')`
     )
     args.push(pattern, pattern, pattern)
   }
   args.push(candidateLimit)
 
   const result = await db.execute({
-    sql: `SELECT * FROM posts WHERE ${PUBLISHED_SQL} AND ${clauses.join(" AND ")} ORDER BY date DESC LIMIT ?`,
+    sql: `SELECT * FROM posts WHERE ${publishedSql(db)} AND ${clauses.join(" AND ")} ORDER BY date DESC LIMIT ?`,
     args,
   })
   return result.rows.map(rowToPost)
@@ -190,7 +193,7 @@ export async function getPostBySlug(
     })
   } else {
     result = await db.execute({
-      sql: `SELECT * FROM posts WHERE slug = ? AND ${PUBLISHED_SQL}`,
+      sql: `SELECT * FROM posts WHERE slug = ? AND ${publishedSql(db)}`,
       args: [clean],
     })
   }
@@ -240,7 +243,7 @@ export async function savePost(
             tags=excluded.tags, description=excluded.description, cover=excluded.cover,
             draft=excluded.draft, publish_at=excluded.publish_at, content=excluded.content,
             word_count=excluded.word_count, reading_time=excluded.reading_time,
-            updated_at=datetime('now')`,
+            updated_at=${nowSecondsSql(db)}`,
     args: [
       p.slug,
       p.title,
@@ -262,8 +265,8 @@ export async function savePost(
   if (oldSlug !== clean) {
     // Rename: drop the old row and write the new one in ONE transaction —
     // as two autocommit statements a failure in between (drop after the
-    // DELETE, network-backed libsql) would leave the post nowhere.
-    // batch() runs as BEGIN/COMMIT on both the file and hrana transports.
+    // DELETE, network-backed DB) would leave the post nowhere.
+    // batch() runs as a transaction on both local SQLite and Postgres.
     await db.batch([
       { sql: "DELETE FROM posts WHERE slug = ?", args: [oldSlug] },
       upsert,
@@ -272,7 +275,6 @@ export async function savePost(
     await db.execute(upsert)
   }
 
-  scheduleSync()
 }
 
 export async function deletePost(slug: string): Promise<boolean> {
@@ -290,7 +292,6 @@ export async function deletePost(slug: string): Promise<boolean> {
     // 历史快照一并删除：删除是永久性的，孤立的旧版本既无处可看，
     // 又会被同 slug 的新文章"继承"。
     await deletePostRevisions(clean)
-    scheduleSync()
   }
   return deleted
 }
@@ -308,7 +309,6 @@ export async function movePost(
   if (!toDraft) post.publishAt = null
   await savePost(post)
 
-  scheduleSync()
   return post
 }
 
@@ -334,11 +334,10 @@ export async function setPostPinned(
     : null
 
   const result = await db.execute({
-    sql: `UPDATE posts SET pinned_at = ?, updated_at = datetime('now') WHERE slug = ? RETURNING *`,
+    sql: `UPDATE posts SET pinned_at = ?, updated_at = ${nowSecondsSql(db)} WHERE slug = ? RETURNING *`,
     args: [pinnedAt, clean],
   })
   const row = result.rows[0]
-  if (row) scheduleSync()
   return row ? rowToPost(row) : null
 }
 
@@ -357,13 +356,12 @@ export async function setPostVisible(
   // pay for the read that distinguishes them (and keeps the no-op from
   // bumping updated_at).
   const result = await db.execute({
-    sql: `UPDATE posts SET visible = ?, updated_at = datetime('now')
+    sql: `UPDATE posts SET visible = ?, updated_at = ${nowSecondsSql(db)}
           WHERE slug = ? AND visible <> ? RETURNING *`,
     args: [value, clean, value],
   })
   const row = result.rows[0]
   if (row) {
-    scheduleSync()
     return rowToPost(row)
   }
   return getPostBySlug(clean, true)
@@ -387,14 +385,14 @@ export async function getHomepageLatestPosts(
   const [pinned, unpinned] = await Promise.all([
     db.execute({
       sql: `SELECT * FROM posts
-            WHERE ${PUBLISHED_SQL} AND pinned_at IS NOT NULL ${excludeSql}
+            WHERE ${publishedSql(db)} AND pinned_at IS NOT NULL ${excludeSql}
             ORDER BY pinned_at DESC, date DESC
             LIMIT ?`,
       args: exclude ? [exclude, pinnedLimit] : [pinnedLimit],
     }),
     db.execute({
       sql: `SELECT * FROM posts
-            WHERE ${PUBLISHED_SQL} AND pinned_at IS NULL ${excludeSql}
+            WHERE ${publishedSql(db)} AND pinned_at IS NULL ${excludeSql}
             ORDER BY date DESC
             LIMIT ?`,
       args: exclude ? [exclude, limit] : [limit],
@@ -414,7 +412,7 @@ export async function getAllTags(): Promise<string[]> {
   // Public tag surfaces (nav, /tags, /topics): a tag whose only posts are
   // drafts or scheduled must not appear before its posts do.
   const result = await db.execute(
-    `SELECT tags FROM posts WHERE ${PUBLISHED_SQL}`
+    `SELECT tags FROM posts WHERE ${publishedSql(db)}`
   )
   const tagSet = new Set<string>()
 

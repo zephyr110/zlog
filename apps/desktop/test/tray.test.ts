@@ -1,8 +1,9 @@
-import { describe, it, expect } from "vitest"
+import { describe, it, expect, vi } from "vitest"
 import { readFileSync } from "node:fs"
 import { inflateSync } from "node:zlib"
 import { fileURLToPath } from "node:url"
-import { trayMenuLabels } from "../electron/tray"
+import { trayMenuLabels, updateTrayDbStatus } from "../electron/tray"
+import type { Tray } from "electron"
 import {
   TRAY_CANVAS_PT,
   TRAY_INK_PT,
@@ -11,11 +12,10 @@ import {
 } from "../scripts/tray-template.mjs"
 
 describe("trayMenuLabels", () => {
-  it("中文菜单：立即同步之后是检查更新，退出在最后", () => {
+  it("中文菜单：打开 → 设置 → 检查更新 → 退出", () => {
     expect(trayMenuLabels("zh")).toEqual([
       "打开",
       "设置",
-      "立即同步",
       "检查更新",
       "退出",
     ])
@@ -26,13 +26,39 @@ describe("trayMenuLabels", () => {
     expect(labels).toEqual([
       "Open",
       "Settings",
-      "Sync Now",
       "Check for Updates",
       "Quit",
     ])
     for (const label of labels) {
       expect(label).not.toMatch(/[\u4e00-\u9fff]/)
     }
+  })
+})
+
+describe("updateTrayDbStatus", () => {
+  function fakeTray() {
+    const setToolTip = vi.fn()
+    return { tray: { setToolTip } as unknown as Tray, setToolTip }
+  }
+
+  it("本地模式与空状态不带后缀", () => {
+    const { tray, setToolTip } = fakeTray()
+    updateTrayDbStatus(tray, { configured: false, connected: false })
+    expect(setToolTip).toHaveBeenLastCalledWith("Zlog")
+    updateTrayDbStatus(tray, null)
+    expect(setToolTip).toHaveBeenLastCalledWith("Zlog")
+  })
+
+  it("云端模式显示连接状态后缀（跟随语言）", () => {
+    const { tray, setToolTip } = fakeTray()
+    updateTrayDbStatus(tray, { configured: true, connected: true }, "zh")
+    expect(setToolTip).toHaveBeenLastCalledWith("Zlog ✓ 已连接 Neon")
+    updateTrayDbStatus(tray, { configured: true, connected: false }, "zh")
+    expect(setToolTip).toHaveBeenLastCalledWith("Zlog ⚠ 数据库连接异常")
+    updateTrayDbStatus(tray, { configured: true, connected: true }, "en")
+    expect(setToolTip).toHaveBeenLastCalledWith("Zlog ✓ Connected to Neon")
+    updateTrayDbStatus(tray, { configured: true, connected: false }, "en")
+    expect(setToolTip).toHaveBeenLastCalledWith("Zlog ⚠ Database connection error")
   })
 })
 

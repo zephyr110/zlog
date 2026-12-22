@@ -1,6 +1,8 @@
-import { type Client } from "@libsql/client"
-import { requireDb, createTableGuard } from "./db"
-import { scheduleSync } from "./sync"
+import {
+  requireDb,
+  createTableGuard,
+  isDuplicateColumnError,
+} from "./db"
 
 // ── Schema ──────────────────────────────────────────────────────────────
 // Self-hosted comments (replaces giscus). Guest comments are public on
@@ -37,7 +39,8 @@ CREATE INDEX IF NOT EXISTS idx_comments_created ON comments(created_at DESC);
 const RATE_LIMIT_SCHEMA = `
 CREATE TABLE IF NOT EXISTS comment_rate_limit (
   scope TEXT NOT NULL,
-  window_start INTEGER NOT NULL,
+  -- 毫秒时间戳超过 PG 的 int4 上限，用 BIGINT（SQLite 里同为 INTEGER 亲和）。
+  window_start BIGINT NOT NULL,
   count INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (scope, window_start)
 );
@@ -86,18 +89,23 @@ export interface AdminCommentPage {
 const ensureTables = createTableGuard(async () => {
   const db = requireDb()
   await db.executeMultiple(COMMENTS_SCHEMA)
-  // Migrate tables created before replies existed. PRAGMA-gated so a
-  // fresh DB (column already in the CREATE TABLE above) never runs a
-  // guaranteed-failing ALTER on every cold start; the try/catch still
-  // covers concurrent cold-starts racing the ALTER on an old table.
-  const { rows } = await db.execute("PRAGMA table_info(comments)")
-  const hasParent = rows.some((r) => (r as { name?: unknown }).name === "parent_id")
-  if (!hasParent) {
-    try {
-      await db.execute("ALTER TABLE comments ADD COLUMN parent_id INTEGER")
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
-      if (!/duplicate column/i.test(msg)) throw err
+  // Migrate tables created before replies existed.
+  if (db.dialect === "pg") {
+    await db.execute(
+      "ALTER TABLE comments ADD COLUMN IF NOT EXISTS parent_id INTEGER"
+    )
+  } else {
+    // PRAGMA-gated so a fresh DB (column already in the CREATE TABLE
+    // above) never runs a guaranteed-failing ALTER on every cold start;
+    // the try/catch still covers concurrent cold-starts racing the ALTER.
+    const { rows } = await db.execute("PRAGMA table_info(comments)")
+    const hasParent = rows.some((r) => (r as { name?: unknown }).name === "parent_id")
+    if (!hasParent) {
+      try {
+        await db.execute("ALTER TABLE comments ADD COLUMN parent_id INTEGER")
+      } catch (err) {
+        if (!isDuplicateColumnError(err)) throw err
+      }
     }
   }
   // Must run AFTER the migration: on a pre-reply table, CREATE INDEX on
@@ -210,7 +218,6 @@ export async function createComment(input: {
       input.parentId,
     ]
   )
-  scheduleSync()
   return rowToComment(result.rows[0] as unknown as Record<string, unknown>)
 }
 
@@ -246,7 +253,6 @@ export async function createReply(input: {
   )
   const row = result.rows[0]
   if (!row) return null
-  scheduleSync()
   return rowToComment(row as unknown as Record<string, unknown>)
 }
 
@@ -311,7 +317,6 @@ export async function markCommentRead(id: number): Promise<boolean> {
     [id]
   )
   const marked = Number(result.rowsAffected) > 0
-  if (marked) scheduleSync()
   return marked
 }
 
@@ -334,7 +339,6 @@ export async function deleteComment(
     [id, id]
   )
   const removed = Number(result.rowsAffected)
-  if (removed > 0) scheduleSync()
   return {
     removed,
     removedUnread: Number(unread.rows[0]?.n ?? 0),
@@ -360,11 +364,12 @@ export async function consumeRateLimit(
   const windowStart = Math.floor(Date.now() / windowMs) * windowMs
 
   // Single statement: upsert the counter and read the new value in one
-  // round trip via RETURNING.
+  // round trip via RETURNING. PG 的 DO UPDATE 里裸列名有歧义（现有行 vs
+  // excluded），要写成表名限定；SQLite 同样接受。
   const result = await db.execute(
     `INSERT INTO comment_rate_limit (scope, window_start, count)
      VALUES (?, ?, 1)
-     ON CONFLICT(scope, window_start) DO UPDATE SET count = count + 1
+     ON CONFLICT(scope, window_start) DO UPDATE SET count = comment_rate_limit.count + 1
      RETURNING count`,
     [scope, windowStart]
   )

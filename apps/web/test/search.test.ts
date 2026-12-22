@@ -89,10 +89,10 @@ describe("scorePost", () => {
 
   it("adds score for multiple terms (AND semantics)", () => {
     const both = scorePost(
-      mkPost({ title: "Milvus and Turso" }),
-      ["milvus", "turso"]
+      mkPost({ title: "Milvus and Neon" }),
+      ["milvus", "neon"]
     )
-    const one = scorePost(mkPost({ title: "Milvus notes" }), ["milvus", "turso"])
+    const one = scorePost(mkPost({ title: "Milvus notes" }), ["milvus", "neon"])
     expect(both).toBeGreaterThan(one)
   })
 

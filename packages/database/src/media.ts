@@ -1,6 +1,4 @@
-import { type Client } from "@libsql/client"
-import { requireDb } from "./db"
-import { scheduleSync } from "./sync"
+import { type Db, requireDb, isDuplicateColumnError } from "./db"
 import { normalizeTags, parseTags } from "./projects"
 
 // ── Schema ──────────────────────────────────────────────────────────────
@@ -24,7 +22,7 @@ CREATE INDEX IF NOT EXISTS idx_media_created ON media(created_at DESC);
 
 let tableReady: Promise<void> | null = null
 
-async function ensureTable(db: Client): Promise<void> {
+async function ensureTable(db: Db): Promise<void> {
   if (!tableReady) {
     tableReady = (async () => {
       await db.executeMultiple(SCHEMA)
@@ -35,8 +33,7 @@ async function ensureTable(db: Client): Promise<void> {
           "ALTER TABLE media ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'"
         )
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        if (!/duplicate column/i.test(msg)) throw err
+        if (!isDuplicateColumnError(err)) throw err
       }
     })().catch((err) => {
       tableReady = null // reset on failure so next call retries
@@ -71,7 +68,7 @@ export interface MediaRecord {
 
 /** List row — explicitly excludes `data` (BLOB) to keep listings cheap.
  *  githubSha 区分投递层：非 null = 已推送 GitHub（jsdelivr CDN 主路径），
- *  null = 仅存 Turso（/api/media/[name] 兜底出图）。 */
+ *  null = 仅存数据库（/api/media/[name] 兜底出图）。 */
 export interface MediaMeta {
   name: string
   contentType: string
@@ -105,7 +102,6 @@ export async function insertMedia(record: {
     ],
   })
 
-  scheduleSync()
 }
 
 /** Backfill the GitHub sha after the Contents API push succeeds. */
@@ -143,7 +139,10 @@ function escapeLike(input: string): string {
 }
 
 /** WHERE clause + args shared by listMedia and countMedia. */
-function filterSql(filter?: MediaFilter): { sql: string; args: string[] } {
+function filterSql(db: Db, filter?: MediaFilter): { sql: string; args: string[] } {
+  // SQLite 的 LIKE 对 ASCII 不区分大小写；PG 的 LIKE 区分，要用 ILIKE 才等价。
+  const ciLike = db.dialect === "pg" ? "ILIKE" : "LIKE"
+  const nocase = db.dialect === "pg" ? "" : " COLLATE NOCASE"
   const clauses: string[] = []
   const args: string[] = []
   if (filter?.from) {
@@ -157,13 +156,13 @@ function filterSql(filter?: MediaFilter): { sql: string; args: string[] } {
   if (filter?.q) {
     const pattern = `%${escapeLike(filter.q)}%`
     clauses.push(
-      "(filename LIKE ? ESCAPE '\\' COLLATE NOCASE OR tags LIKE ? ESCAPE '\\' COLLATE NOCASE)"
+      `(filename ${ciLike} ? ESCAPE '\\'${nocase} OR tags ${ciLike} ? ESCAPE '\\'${nocase})`
     )
     args.push(pattern, pattern)
   }
   if (filter?.tag) {
     // Quoted match keeps "cat" from hitting "catalog".
-    clauses.push("tags LIKE ? ESCAPE '\\' COLLATE NOCASE")
+    clauses.push(`tags ${ciLike} ? ESCAPE '\\'${nocase}`)
     args.push(`%"${escapeLike(filter.tag)}"%`)
   }
   return { sql: clauses.length ? `WHERE ${clauses.join(" AND ")}` : "", args }
@@ -179,7 +178,7 @@ export async function listMedia(
 ): Promise<MediaMeta[]> {
   const db = requireDb()
   await ensureTable(db)
-  const { sql: where, args } = filterSql(filter)
+  const { sql: where, args } = filterSql(db, filter)
   const result = limit
     ? await db.execute({
         sql: `SELECT filename, content_type, size, created_at, github_sha, tags FROM media ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
@@ -202,7 +201,7 @@ export async function listMedia(
 export async function countMedia(filter?: MediaFilter): Promise<number> {
   const db = requireDb()
   await ensureTable(db)
-  const { sql: where, args } = filterSql(filter)
+  const { sql: where, args } = filterSql(db, filter)
   const result = await db.execute(
     `SELECT COUNT(*) AS n FROM media ${where}`,
     args
@@ -225,8 +224,7 @@ export async function getMediaData(
     filename: row.filename as string,
     contentType: row.content_type as string,
     size: row.size as number,
-    // libsql returns BLOBs as Uint8Array at runtime; the client's Value
-    // union types it more loosely, so cast through unknown.
+    // SQLite 的 BLOB 是 Uint8Array，PG 的 BYTEA 是 Buffer（同样是 Uint8Array）。
     data: row.data as unknown as Uint8Array,
     githubSha: (row.github_sha as string | null) ?? null,
     tags: parseTags(row.tags),
@@ -245,12 +243,11 @@ export async function deleteMedia(
     sql: "DELETE FROM media WHERE filename = ?",
     args: [filename],
   })
-  scheduleSync()
   return existing
 }
 
 /** Replace an image's tags. Returns the normalized tags, or null when the
- *  filename is unknown. scheduleSync fires only on a real write. */
+ *  filename is unknown. */
 export async function setMediaTags(
   filename: string,
   tags: string[]
@@ -263,7 +260,6 @@ export async function setMediaTags(
     args: [JSON.stringify(normalized), filename],
   })
   if (result.rowsAffected === 0) return null
-  scheduleSync()
   return normalized
 }
 

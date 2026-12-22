@@ -102,7 +102,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       images: records.map((record) => ({
         name: record.name,
-        // githubSha null = Turso-only（GitHub 投递不可用时的降级上传）——
+        // githubSha null = 仅入库（GitHub 投递不可用时的降级上传）——
         // 用 /api/media/[name] 兜底出图，而不是指向 jsdelivr 的 404。
         // name 虽经 sanitizeFilename，仍防御性编码（历史行无保证）
         url: record.githubSha
@@ -221,7 +221,7 @@ export async function POST(request: NextRequest) {
     const stem = safeName.slice(0, safeName.lastIndexOf("."))
     const filename = `${timestamp}-${stem}${ext}`
 
-    // ① Turso is the authoritative store — write it first.
+    // ① The database is the authoritative store — write it first.
     try {
       await insertMedia({
         filename,
@@ -239,7 +239,7 @@ export async function POST(request: NextRequest) {
 
     // ② GitHub is the delivery layer (jsdelivr CDN). When it's unavailable —
     //    e.g. Vercel deploys without BLOG_IMG_GITHUB_TOKEN — degrade
-    //    gracefully instead of failing the upload: Turso is the
+    //    gracefully instead of failing the upload: the database is the
     //    authoritative store and /api/media/[name] serves the bytes
     //    directly. A failed push does NOT roll back the DB row; the image
     //    remains fully functional, just without the CDN front.
@@ -267,7 +267,7 @@ export async function POST(request: NextRequest) {
         })
       } else {
         console.warn(
-          "GitHub upload unavailable — serving from Turso (/api/media):",
+          "GitHub upload unavailable — serving from the database (/api/media):",
           error
         )
       }
@@ -324,14 +324,14 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "Invalid filename" }, { status: 400 })
     }
 
-    // Remove from Turso first (returns the row so we can roll back).
+    // Remove from the database first (returns the row so we can roll back).
     const record = await deleteMedia(filename)
     if (!record) {
       return NextResponse.json({ error: "File not found" }, { status: 404 })
     }
 
     // Then remove from GitHub; a 404 there is already-gone (idempotent).
-    // githubSha null = Turso-only 降级上传（从未推送）——直接跳过 GitHub。
+    // githubSha null = 仅入库的降级上传（从未推送）——直接跳过 GitHub。
     // 该不变量由 POST 保证：delivery 只在「推送成功且 sha 回填成功」时
     // 成立，回填失败会回滚推送（见 POST 的 pushed 分支）。
     if (record.githubSha === null) {

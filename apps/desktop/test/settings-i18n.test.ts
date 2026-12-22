@@ -48,7 +48,7 @@ describe("settings i18n coverage", () => {
 
   it("侧栏导航都挂了 data-i18n，避免语言切换后残留中文", () => {
     for (const key of [
-      "nav.sync",
+      "nav.database",
       "nav.analytics",
       "nav.comments",
       "nav.publish",
@@ -62,15 +62,15 @@ describe("settings i18n coverage", () => {
     }
   })
 
-  it("侧栏顺序：线上部署在同步设置之后", () => {
+  it("侧栏顺序：线上部署在数据库连接之后", () => {
     const nav = html.match(/<nav class="sidebar-nav">([\s\S]*?)<\/nav>/)![1]
     const panels = [...nav.matchAll(/data-panel="([^"]+)"/g)].map((m) => m[1])
-    expect(panels).toEqual(["sync", "publish", "analytics", "comments", "data", "lang", "about"])
+    expect(panels).toEqual(["database", "publish", "analytics", "comments", "data", "lang", "about"])
   })
 
   it("各面板内容区用浅底 .block 分组，流量拆成 Vercel / GA", () => {
     for (const id of [
-      "panel-sync",
+      "panel-database",
       "panel-analytics",
       "panel-comments",
       "panel-publish",
@@ -111,42 +111,46 @@ describe("settings i18n coverage", () => {
     expect(html).toContain('data-i18n="analytics.vercelTeamIdNote"')
     expect(html).toMatch(/about-link-ext[\s\S]*?data-i18n="publish.step1Link"/)
     expect(html).toMatch(/about-link-ext[\s\S]*?data-i18n="publish.step2Link"/)
-    expect(html).toMatch(/about-link-ext[\s\S]*?data-i18n="sync.helpSignupLink"/)
-    expect(html).toMatch(/about-link-ext[\s\S]*?data-i18n="sync.helpGuide"/)
-    expect(html).toMatch(/about-link-ext[\s\S]*?data-i18n="sync.helpTokenDoc"/)
+    expect(html).toMatch(/about-link-ext[\s\S]*?data-i18n="publish.step1Link"/)
+    expect(html).toMatch(/about-link-ext[\s\S]*?data-i18n="publish.step2Link"/)
+    expect(html).toMatch(/about-link-ext[\s\S]*?data-i18n="database.helpSignupLink"/)
+    expect(html).toMatch(/about-link-ext[\s\S]*?data-i18n="database.helpGuide"/)
+    expect(html).toMatch(/about-link-ext[\s\S]*?data-i18n="database.helpGuideLink"/)
     expect(html).not.toMatch(/<a[^>]*data-i18n="publish.step1Link"/)
     expect(html).not.toMatch(/<a[^>]*data-i18n="publish.step2Link"/)
-    expect(html).not.toMatch(/<a[^>]*data-i18n="sync.helpSignupLink"/)
-    expect(html).not.toMatch(/<a[^>]*data-i18n="sync.helpGuide"/)
-    expect(html).not.toMatch(/<a[^>]*data-i18n="sync.helpTokenDoc"/)
+    expect(html).not.toMatch(/<a[^>]*data-i18n="database.helpSignupLink"/)
+    expect(html).not.toMatch(/<a[^>]*data-i18n="database.helpGuide"/)
+    expect(html).not.toMatch(/<a[^>]*data-i18n="database.helpGuideLink"/)
     expect(html).not.toMatch(/<div class="select-item"[^>]*data-i18n=/)
     expect(html).toContain('class="guide-step-row"')
     expect(html).not.toContain("guide-step-head")
   })
 
-  it("首启语言切换与可选同步折叠", () => {
-    expect(zh).toContain("firstrun.syncHint")
-    expect(en).toContain("firstrun.syncHint")
-    expect(zh).toContain("status.syncPairRequired")
-    expect(en).toContain("status.syncPairRequired")
+  it("首启语言切换与可选数据库连接折叠", () => {
+    expect(zh).toContain("firstrun.dbHint")
+    expect(en).toContain("firstrun.dbHint")
+    expect(zh).toContain("status.databaseUrlInvalid")
+    expect(en).toContain("status.databaseUrlInvalid")
     expect(html).toContain('id="firstRunLang"')
     expect(html).toContain('data-lang-choice="zh"')
     expect(html).toContain('data-lang-choice="en"')
-    expect(html).toMatch(/<details[^>]*id="syncDetails"[^>]*open/)
-    expect(js).toContain('getElementById("syncDetails").open = false')
-    expect(js).toContain('t("status.syncPairRequired")')
+    expect(html).toMatch(/<details[^>]*id="databaseDetails"[^>]*open/)
+    expect(js).toContain('getElementById("databaseDetails").open = false')
+    expect(js).toContain('t("status.databaseUrlInvalid")')
   })
 
-  it("同步错误不透出原始协议串，只显示归类说明", () => {
+  it("数据库状态文案中英齐全，且渲染逻辑使用这些 key", () => {
+    for (const key of [
+      "status.database",
+      "status.dbLocal",
+      "status.dbCloudConnected",
+      "status.dbCloudError",
+    ]) {
+      expect(zh).toContain(key)
+      expect(en).toContain(key)
+      expect(js).toContain(`t("${key}")`)
+    }
     expect(js).not.toContain("status.rawError")
-    expect(zh).not.toContain("status.rawError")
-    expect(en).not.toContain("status.rawError")
-    expect(js).toMatch(/Generation ID mismatch/)
-    expect(zh).toContain("error.generationMismatch")
-    expect(en).toContain("error.generationMismatch")
-    expect(zh).toContain("error.syncFailed")
-    expect(en).toContain("error.syncFailed")
-    expect(js).not.toMatch(/error = `\$\{hint\(\)\}/)
   })
 
   it("英文侧栏文案不含汉字，且短到单行放得下", () => {
@@ -168,10 +172,9 @@ function inputTag(id: string): string {
 }
 
 describe("settings secret fields", () => {
-  const secrets = ["password", "password2", "syncToken", "vercelApiToken", "gaPrivateKey"]
+  const secrets = ["password", "password2", "databaseUrl", "vercelApiToken", "gaPrivateKey"]
   const identifiers = [
     "username",
-    "syncUrl",
     "vercelProjectId",
     "vercelTeamId",
     "gaPropertyId",

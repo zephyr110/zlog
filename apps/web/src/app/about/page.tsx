@@ -46,7 +46,7 @@ const techStack: {
     icon: FileCode,
   },
   {
-    name: "Turso",
+    name: "Neon",
     descKey: "about.database",
     icon: Database,
   },

@@ -32,16 +32,16 @@ export function buildServerEnv(
   httpsProxy?: string
 ): Record<string, string> {
   const env: Record<string, string> = {
-    TURSO_DATABASE_URL: `file:${dbPath}`,
     SESSION_SECRET: cfg.sessionSecret,
     ADMIN_USERNAME: cfg.adminUsername,
     ADMIN_PASSWORD_HASH: encodeEnvHash(cfg.adminPasswordHash),
     ZLOG_DESKTOP_KEY: cfg.desktopKey,
   }
+  // 配了 Neon 连接串则直连云端（所有实例读写同一个库）；否则本地 SQLite。
+  if (cfg.databaseUrl) env.DATABASE_URL = cfg.databaseUrl
+  else env.SQLITE_DATABASE_URL = `file:${dbPath}`
   // 语言单一事实源（lang.json）路径：web 端 /api/lang 读它接入统一语言源
   if (langFilePath) env.DESKTOP_LANG_FILE = langFilePath
-  if (cfg.syncUrl) env.TURSO_SYNC_URL = cfg.syncUrl
-  if (cfg.syncToken) env.TURSO_AUTH_TOKEN = cfg.syncToken
   // 流量分析（线上站点只读报表）：有值才传，未配置则仪表盘显示空状态
   if (cfg.vercelApiToken) env.VERCEL_API_TOKEN = cfg.vercelApiToken
   if (cfg.vercelProjectId) env.VERCEL_ANALYTICS_PROJECT_ID = cfg.vercelProjectId
@@ -63,7 +63,7 @@ export function buildServerEnv(
       env.HTTPS_PROXY = proxy
       env.HTTP_PROXY = proxy
     }
-    // Node 18+ undici 会把 127.0.0.1 也丢进代理；本机 Next / libsql
+    // Node 18+ undici 会把 127.0.0.1 也丢进代理；本机 Next
     // 走 VPN 代理会失败。分析请求仍走 HTTPS_PROXY / ALL_PROXY。
     const noProxy = mergeNoProxy(process.env.NO_PROXY || process.env.no_proxy)
     env.NO_PROXY = noProxy

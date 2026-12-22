@@ -78,27 +78,27 @@ describe("何时改吃快照", () => {
 })
 
 describe("snapshotBuildEnv", () => {
-  it("改指本地快照并断开远端鉴权/同步", () => {
+  it("改指本地快照并断开远端 Postgres", () => {
     const base = {
-      TURSO_DATABASE_URL: "libsql://remote",
-      TURSO_AUTH_TOKEN: "token",
-      TURSO_SYNC_URL: "libsql://sync",
-      TURSO_SYNC_INTERVAL: "300",
+      ZLOG_DATABASE_URL: "postgresql://u:p@remote/db",
+      DATABASE_URL: "postgresql://u:p@remote/db",
+      POSTGRES_URL: "postgres://u:p@remote/db",
+      SQLITE_DATABASE_URL: "file:./bitlog.db",
       ZLOG_BUILD_NO_DB: "1",
       KEEP: "1",
     }
     const env = snapshotBuildEnv(base, "/tmp/snap.sqlite")
-    expect(env.TURSO_DATABASE_URL).toBe("file:/tmp/snap.sqlite")
+    expect(env.SQLITE_DATABASE_URL).toBe("file:/tmp/snap.sqlite")
     for (const key of [
-      "TURSO_AUTH_TOKEN",
-      "TURSO_SYNC_URL",
-      "TURSO_SYNC_INTERVAL",
+      "ZLOG_DATABASE_URL",
+      "DATABASE_URL",
+      "POSTGRES_URL",
       "ZLOG_BUILD_NO_DB",
     ]) {
       expect(env[key]).toBeUndefined()
     }
     expect(env.KEEP).toBe("1")
-    expect(base.TURSO_DATABASE_URL).toBe("libsql://remote")
+    expect(base.ZLOG_DATABASE_URL).toBe("postgresql://u:p@remote/db")
   })
 })
 

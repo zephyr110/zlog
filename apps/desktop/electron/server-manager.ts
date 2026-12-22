@@ -15,6 +15,13 @@ const INHERITED_PROXY_KEYS = [
   "all_proxy",
   "ANALYTICS_HTTPS_PROXY",
   "ELECTRON_RUN_AS_NODE",
+  // 数据库目标变量同样不得继承：buildServerEnv 只给出正确的那一个，
+  // 父 shell 导出的 DATABASE_URL（或 ZLOG_DATABASE_URL）会被 getDb 优先
+  // 选中，本地模式静默连到别的库。
+  "ZLOG_DATABASE_URL",
+  "DATABASE_URL",
+  "POSTGRES_URL",
+  "SQLITE_DATABASE_URL",
 ] as const
 
 export function envWithoutInheritedProxy(

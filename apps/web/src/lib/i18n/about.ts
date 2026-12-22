@@ -22,7 +22,7 @@ rendered: "App Router + Turbopack 驱动的全栈 React 框架",
 components: "构建在 Base UI 之上的可访问组件",
 styling: "实用优先的响应式样式",
 content: "通过 Markdown + JSX 编写丰富内容",
-database: "边缘分布式 SQLite 数据库",
+database: "Serverless Postgres 数据库",
 hosting: "全球边缘网络部署",
     
 } as const
@@ -49,7 +49,7 @@ rendered: "Full-stack React framework with App Router + Turbopack",
 components: "Accessible components built on Base UI",
 styling: "Utility-first responsive styling",
 content: "Rich content with Markdown + JSX",
-database: "Edge-distributed SQLite database",
+database: "Serverless Postgres database",
 hosting: "Global edge network deployment",
     
 } as const satisfies LocaleMessages<typeof zh>

@@ -6,23 +6,27 @@ function failure(message: string, extra: Record<string, unknown> = {}) {
 }
 
 describe("isDatabaseUnavailable", () => {
-  it("Turso 配额封禁（BLOCKED）视为不可用", () => {
-    const error = failure(
-      "BLOCKED: SQL read operations are forbidden (reads are blocked)",
-      { code: "BLOCKED" }
-    )
-    expect(isDatabaseUnavailable(error)).toBe(true)
+  it("网络类错误码视为不可用", () => {
+    for (const code of ["ECONNREFUSED", "ETIMEDOUT", "ENOTFOUND", "EAI_AGAIN", "ECONNRESET"]) {
+      expect(isDatabaseUnavailable(failure("connect failed", { code }))).toBe(true)
+    }
   })
 
-  it("识别嵌套在 cause 里的封禁错误", () => {
-    const cause = failure("Operation was blocked", { code: "BLOCKED" })
-    expect(isDatabaseUnavailable(failure("Sync(PullFrame(...))", { cause }))).toBe(true)
+  it("识别嵌套在 cause 里的连接错误", () => {
+    const cause = failure("connect ECONNREFUSED 10.0.0.1:5432", { code: "ECONNREFUSED" })
+    expect(isDatabaseUnavailable(failure("failed to connect", { cause }))).toBe(true)
   })
 
-  it("网络错误视为不可用", () => {
-    expect(isDatabaseUnavailable(failure("fetch failed"))).toBe(true)
-    expect(isDatabaseUnavailable(failure("connect ECONNREFUSED 127.0.0.1:9"))).toBe(true)
-    expect(isDatabaseUnavailable(failure("getaddrinfo ENOTFOUND example.turso.io"))).toBe(true)
+  it("识别 AggregateError.errors 里的子错误（autoSelectFamily）", () => {
+    const child = failure("connect ETIMEDOUT 10.0.0.1:5432", { code: "ETIMEDOUT" })
+    const agg = Object.assign(new Error(""), { name: "AggregateError", errors: [child] })
+    expect(isDatabaseUnavailable(agg)).toBe(true)
+  })
+
+  it("连接超时/被断开的消息视为不可用", () => {
+    expect(isDatabaseUnavailable(failure("timeout exceeded when trying to connect"))).toBe(true)
+    expect(isDatabaseUnavailable(failure("Connection terminated unexpectedly"))).toBe(true)
+    expect(isDatabaseUnavailable(failure("getaddrinfo ENOTFOUND db.example.com"))).toBe(true)
   })
 
   it("探测超时视为不可用", () => {
@@ -31,10 +35,15 @@ describe("isDatabaseUnavailable", () => {
     ).toBe(true)
   })
 
-  it("鉴权/配置错误不算不可用——必须让构建失败", () => {
-    expect(isDatabaseUnavailable(failure("AUTH: token expired", { code: "AUTH" }))).toBe(false)
-    expect(
-      isDatabaseUnavailable(failure("URL_INVALID: unsupported URL", { code: "URL_INVALID" }))
-    ).toBe(false)
+  it("PG 瞬态 SQLSTATE 视为不可用——可重试/降级", () => {
+    expect(isDatabaseUnavailable(failure("the database system is starting up", { code: "57P03" }))).toBe(true)
+    expect(isDatabaseUnavailable(failure("too many clients already", { code: "53300" }))).toBe(true)
+    expect(isDatabaseUnavailable(failure("connection failure", { code: "08006" }))).toBe(true)
+  })
+
+  it("PG 鉴权/配置类 SQLSTATE 不算不可用——必须让构建失败", () => {
+    expect(isDatabaseUnavailable(failure('password authentication failed', { code: "28P01" }))).toBe(false)
+    expect(isDatabaseUnavailable(failure('database "x" does not exist', { code: "3D000" }))).toBe(false)
+    expect(isDatabaseUnavailable(failure("permission denied", { code: "42501" }))).toBe(false)
   })
 })

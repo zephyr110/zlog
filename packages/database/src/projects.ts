@@ -1,6 +1,4 @@
-import { type Client } from "@libsql/client"
-import { requireDb } from "./db"
-import { scheduleSync } from "./sync"
+import { type Db, requireDb, nowSecondsSql } from "./db"
 
 // ── Schema ──────────────────────────────────────────────────────────────
 
@@ -24,7 +22,7 @@ CREATE INDEX IF NOT EXISTS idx_projects_sort ON projects(sort_order);
 
 let tableReady: Promise<void> | null = null
 
-async function ensureTable(db: Client): Promise<void> {
+async function ensureTable(db: Db): Promise<void> {
   if (!tableReady) {
     tableReady = (async () => {
       await db.executeMultiple(SCHEMA)
@@ -159,7 +157,6 @@ export async function createProject(input: ProjectInput): Promise<Project> {
       sortOrder,
     ],
   })
-  scheduleSync()
   return rowToProject(result.rows[0] as unknown as Record<string, unknown>)
 }
 
@@ -210,14 +207,13 @@ export async function updateProject(
       ? rowToProject(row as unknown as Record<string, unknown>)
       : null
   }
-  sets.push("updated_at = datetime('now')")
+  sets.push(`updated_at = ${nowSecondsSql(db)}`)
   const result = await db.execute({
     sql: `UPDATE projects SET ${sets.join(", ")} WHERE id = ? RETURNING ${SELECT_COLS}`,
     args: [...args, id],
   })
   const row = result.rows[0]
   if (!row) return null
-  scheduleSync()
   return rowToProject(row as unknown as Record<string, unknown>)
 }
 
@@ -228,7 +224,6 @@ export async function deleteProject(id: number): Promise<boolean> {
     sql: "DELETE FROM projects WHERE id = ?",
     args: [id],
   })
-  if (result.rowsAffected > 0) scheduleSync()
   return result.rowsAffected > 0
 }
 
@@ -255,6 +250,5 @@ export async function moveProject(
       args: [i, p.id],
     }))
   )
-  scheduleSync()
   return true
 }

@@ -10,8 +10,8 @@ import { join } from "node:path"
  * 3. 保存成功后按钮复位（I1）
  * 4. 重启（新端口）后站内导航依然在应用内（C2）
  *
- * 注意：种子不配置 syncUrl——本测试不涉及同步（假 syncUrl 会触发
- * 同步引擎抖动，污染测试目标）。同步行为由 first-run 测试与手动验证覆盖。
+ * 注意：种子不配置 databaseUrl——本测试只用本地 SQLite（假连接串会
+ * 让服务器去连不存在的 Neon 库，拖慢启动并污染测试目标）。
  */
 const SEED = {
   adminUsername: "admin",
@@ -67,9 +67,9 @@ test("settings mode: prefill, preserve analytics on save, button resets, nav sur
     }
     expect(settings, "settings window should open").toBeTruthy()
 
-    // 1) 预填：已保存的流量分析值应回显（C1）；未配置的同步字段应为空
+    // 1) 预填：已保存的流量分析值应回显（C1）；未配置的数据库连接串应为空
     await settings!.waitForTimeout(800)
-    expect(await settings!.inputValue("#syncUrl")).toBe("")
+    expect(await settings!.inputValue("#databaseUrl")).toBe("")
     expect(await settings!.inputValue("#vercelApiToken")).toBe(SEED.vercelApiToken)
     expect(await settings!.inputValue("#gaPrivateKey")).toBe(SEED.gaPrivateKey)
 
