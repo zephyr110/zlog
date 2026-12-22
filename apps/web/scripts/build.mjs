@@ -83,6 +83,9 @@ async function probePostgres(url) {
       connectionString: url,
       max: 1,
       connectionTimeoutMillis: PROBE_TIMEOUT_MS,
+      // 卡住的查询到点自行失败并释放 client，否则 max:1 池里唯一的
+      // client 永不归还，finally 的 pool.end() 会把构建永久挂住
+      query_timeout: PROBE_TIMEOUT_MS,
       idleTimeoutMillis: 1_000,
       allowExitOnIdle: true,
     })
@@ -107,7 +110,13 @@ async function probePostgres(url) {
     }
     return { status: "unavailable", error: lastError }
   } finally {
-    await pool.end().catch(() => {})
+    // 给 end() 兜底上限：任何情况下都不能让构建卡在等待归还 client 上
+    await Promise.race([
+      pool.end().catch(() => {}),
+      new Promise((resolve) => {
+        setTimeout(resolve, 2_000).unref?.()
+      }),
+    ])
   }
 }
 

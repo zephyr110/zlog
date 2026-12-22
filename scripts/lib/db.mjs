@@ -19,9 +19,15 @@ export function loadEnvLocal() {
   if (!envPath) return
   for (const line of readFileSync(envPath, "utf-8").split("\n")) {
     const match = line.match(/^([A-Z0-9_]+)=(.*)$/)
-    if (match && !(match[1] in process.env)) {
-      process.env[match[1]] = match[2].trim().replace(/^['"]|['"]$/g, "")
+    if (!match || match[1] in process.env) continue
+    let value = match[2].trim().replace(/^['"]|['"]$/g, "")
+    // 相对 file: 路径按 .env.local 所在目录解析：根脚本 cwd 是仓库根，
+    // 原样使用会打开 <repo>/bitlog.db，而 next dev 打开 apps/web/bitlog.db
+    const rest = value.startsWith("file:") ? value.slice("file:".length) : null
+    if (match[1] === "SQLITE_DATABASE_URL" && rest && !rest.startsWith("/") && !/^[A-Za-z]:[\\/]/.test(rest)) {
+      value = `file:${resolve(dirname(envPath), rest)}`
     }
+    process.env[match[1]] = value
   }
 }
 

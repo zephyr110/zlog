@@ -1,5 +1,5 @@
-import { ensureGaArchives } from "@/lib/ga-analytics"
-import { ensureVercelArchives } from "@/lib/vercel-analytics"
+import { ensureGaArchives, isGaConfigured } from "@/lib/ga-analytics"
+import { ensureVercelArchives, isVercelAnalyticsConfigured } from "@/lib/vercel-analytics"
 
 /**
  * 后台归档回填（fire-and-forget，所有错误吞掉并记录）。
@@ -12,20 +12,25 @@ import { ensureVercelArchives } from "@/lib/vercel-analytics"
  * 终止；那里依赖 API 请求内的内联回填（每次 ≤3 个月，渐进补齐）。
  */
 export async function backgroundArchiveAll(): Promise<void> {
-  for (let i = 0; i < 10; i++) {
-    let done = 0
-    try {
-      done = await ensureGaArchives()
-    } catch (err) {
-      console.error("[analytics] GA archive backfill failed:", err)
-      break
+  // 未配置的数据源直接跳过：否则会先查库再在取数时报缺凭证
+  if (isGaConfigured()) {
+    for (let i = 0; i < 10; i++) {
+      let done = 0
+      try {
+        done = await ensureGaArchives()
+      } catch (err) {
+        console.error("[analytics] GA archive backfill failed:", err)
+        break
+      }
+      if (done === 0) break
     }
-    if (done === 0) break
   }
-  try {
-    await ensureVercelArchives()
-  } catch (err) {
-    console.error("[analytics] Vercel archive failed:", err)
+  if (isVercelAnalyticsConfigured()) {
+    try {
+      await ensureVercelArchives()
+    } catch (err) {
+      console.error("[analytics] Vercel archive failed:", err)
+    }
   }
 }
 

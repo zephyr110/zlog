@@ -2,9 +2,10 @@ import { describe, it, expect } from "vitest"
 import { isValidDatabaseUrl } from "../electron/validate"
 
 describe("isValidDatabaseUrl", () => {
-  it("接受 postgresql:// 与 postgres:// 连接串", () => {
+  it("接受 postgresql:// 与 postgres:// 连接串（scheme 大小写不敏感）", () => {
     expect(isValidDatabaseUrl("postgresql://user:pass@ep-x.us-east-1.aws.neon.tech/neondb?sslmode=require")).toBe(true)
     expect(isValidDatabaseUrl("postgres://user:pass@host:5432/db")).toBe(true)
+    expect(isValidDatabaseUrl("POSTGRESQL://user:pass@host:5432/db")).toBe(true)
   })
 
   it("拒绝 libsql:// 与 file: URL（旧 Turso/本地写法）", () => {

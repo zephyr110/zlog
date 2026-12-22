@@ -31,6 +31,10 @@ describe("envWithoutInheritedProxy", () => {
       ALL_PROXY: "socks5://127.0.0.1:1",
       ANALYTICS_HTTPS_PROXY: "http://127.0.0.1:1",
       ELECTRON_RUN_AS_NODE: "1",
+      ZLOG_DATABASE_URL: "postgresql://user:pw@host/other",
+      DATABASE_URL: "postgresql://user:pw@host/other",
+      POSTGRES_URL: "postgresql://user:pw@host/other",
+      SQLITE_DATABASE_URL: "file:other.db",
     })
     expect(cleaned.PATH).toBe("/bin")
     expect(cleaned.HTTPS_PROXY).toBeUndefined()
@@ -40,6 +44,11 @@ describe("envWithoutInheritedProxy", () => {
     // 该变量只对 electron 二进制有意义；utilityProcess 子进程不得继承
     // （也保证 env 断言的测试在任何环境下都不漂移）。
     expect(cleaned.ELECTRON_RUN_AS_NODE).toBeUndefined()
+    // 数据库目标只认 buildServerEnv 注入的那一个
+    expect(cleaned.ZLOG_DATABASE_URL).toBeUndefined()
+    expect(cleaned.DATABASE_URL).toBeUndefined()
+    expect(cleaned.POSTGRES_URL).toBeUndefined()
+    expect(cleaned.SQLITE_DATABASE_URL).toBeUndefined()
   })
 })
 

@@ -379,30 +379,39 @@ async function main() {
     })
   }
 
-  async function getDbStatus(): Promise<{
+  type DbStatus = {
     configured: boolean
     connected: boolean
     dialect: string | null
-  }> {
+  }
+  const LOCAL_DB_STATUS: DbStatus = { configured: false, connected: false, dialect: null }
+  // 最近一次成功读到的状态：server 短暂不可达（重启中/请求失败）时沿用，
+  // 不能把「未知」折叠成「未配置云端库」——否则托盘闪现本地模式，
+  // maybeNotifyDbError 还会把告警闩锁当恢复重置、下次重复通知。
+  let lastDbStatus: DbStatus | null = null
+
+  async function getDbStatus(): Promise<DbStatus> {
     // url 恒为真（端口 0 时返回 http://127.0.0.1:0），必须用 port 判断
-    if (serverManager.port <= 0) return { configured: false, connected: false, dialect: null }
+    if (serverManager.port <= 0) return lastDbStatus ?? LOCAL_DB_STATUS
     try {
       const res = await fetch(`${serverManager.url}/api/desktop/db-status`, {
         headers: { "X-Zlog-Desktop-Key": config?.desktopKey ?? "" },
       })
-      if (!res.ok) return { configured: false, connected: false, dialect: null }
+      if (!res.ok) return lastDbStatus ?? LOCAL_DB_STATUS
       const body = (await res.json()) as {
         configured?: unknown
         connected?: unknown
         dialect?: unknown
       }
-      return {
+      const status: DbStatus = {
         configured: body.configured === true,
         connected: body.connected === true,
         dialect: typeof body.dialect === "string" ? body.dialect : null,
       }
+      lastDbStatus = status
+      return status
     } catch {
-      return { configured: false, connected: false, dialect: null }
+      return lastDbStatus ?? LOCAL_DB_STATUS
     }
   }
 

@@ -35,6 +35,12 @@ describe("isDatabaseUnavailable", () => {
     ).toBe(true)
   })
 
+  it("PG 瞬态 SQLSTATE 视为不可用——可重试/降级", () => {
+    expect(isDatabaseUnavailable(failure("the database system is starting up", { code: "57P03" }))).toBe(true)
+    expect(isDatabaseUnavailable(failure("too many clients already", { code: "53300" }))).toBe(true)
+    expect(isDatabaseUnavailable(failure("connection failure", { code: "08006" }))).toBe(true)
+  })
+
   it("PG 鉴权/配置类 SQLSTATE 不算不可用——必须让构建失败", () => {
     expect(isDatabaseUnavailable(failure('password authentication failed', { code: "28P01" }))).toBe(false)
     expect(isDatabaseUnavailable(failure('database "x" does not exist', { code: "3D000" }))).toBe(false)

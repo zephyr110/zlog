@@ -27,6 +27,10 @@ const CONFIG_CODES = new Set([
   "42P01", // undefined_table
 ])
 
+// 瞬态 SQLSTATE 前缀：08 连接异常、53 资源不足（53300 连接已满）、
+// 57 运维中断（57P03 数据库启动中）——重试/降级构建可以恢复
+const TRANSIENT_CODE_PREFIXES = ["08", "53", "57"]
+
 export function isDatabaseUnavailable(error) {
   // pg 的连接错误常挂在 cause（或 AggregateError.errors）上
   const chain = []
@@ -50,7 +54,9 @@ export function isDatabaseUnavailable(error) {
   if (chain.some((err) => CONFIG_CODES.has(codeOf(err)))) return false
 
   return chain.some((err) => {
-    if (UNAVAILABLE_CODES.has(codeOf(err))) return true
+    const code = codeOf(err)
+    if (UNAVAILABLE_CODES.has(code)) return true
+    if (TRANSIENT_CODE_PREFIXES.some((prefix) => code.startsWith(prefix))) return true
 
     const message = String(err?.message ?? "")
     return (

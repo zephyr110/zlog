@@ -12,7 +12,11 @@ export async function register() {
   // 时会把 `NEXT_RUNTIME === "nodejs"` 整支替换为 false 并消除——动态
   // import 本身不剪枝（字面量路径仍被静态追踪进 Edge 依赖图，触发
   // node:fs/net/crypto、process.cwd 的 Edge Runtime warnings）。
-  if (process.env.NEXT_RUNTIME === "nodejs" && process.env.ZLOG_DESKTOP_KEY) {
+  if (
+    process.env.NEXT_RUNTIME === "nodejs" &&
+    process.env.ZLOG_DESKTOP_KEY &&
+    (process.env.GA_PROPERTY_ID || process.env.VERCEL_API_TOKEN)
+  ) {
     const { backgroundArchiveAllSoon } = await import("@/lib/analytics-archiver")
     backgroundArchiveAllSoon()
   }

@@ -709,7 +709,7 @@ async function doSave() {
   }
   // 数据库连接串格式校验：与主进程 validate.ts 保持一致
   // （渲染层无法 import，需同步维护）
-  if (cfg.databaseUrl && !/^postgres(ql)?:\/\//.test(cfg.databaseUrl)) {
+  if (cfg.databaseUrl && !/^postgres(ql)?:\/\//i.test(cfg.databaseUrl)) {
     databaseDetails.open = true
     databaseUrl.setAttribute("aria-invalid", "true")
     databaseUrl.focus()

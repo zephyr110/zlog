@@ -7,5 +7,5 @@
  * 连接错误。本地模式不经过这里（databaseUrl 留空即本地 SQLite）。
  */
 export function isValidDatabaseUrl(url: string | undefined): boolean {
-  return !!url && /^postgres(ql)?:\/\//.test(url)
+  return !!url && /^postgres(ql)?:\/\//i.test(url)
 }
