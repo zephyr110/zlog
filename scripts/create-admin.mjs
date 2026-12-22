@@ -1,23 +1,23 @@
 #!/usr/bin/env node
 /**
- * Create or update an admin user in the Turso database.
+ * Create or update an admin user in the configured database.
  *
  * Usage:
- *   node scripts/create-admin.mjs --username admin --password "your-password"
- *   node scripts/create-admin.mjs --password "new-password"   # updates the existing ADMIN_USERNAME user
+ *   pnpm create-admin --username admin --password "your-password"
+ *   pnpm create-admin --password "new-password"   # updates the existing ADMIN_USERNAME user
  *
  * Every run also generates a fresh one-time recovery key (bcrypt hash
  * stored in the DB, plaintext printed exactly once) for the forgot-
  * password flow on the login page.
  *
- * Environment: TURSO_DATABASE_URL (and TURSO_AUTH_TOKEN for remote DBs)
- * are loaded from .env.local automatically.
+ * Environment: DATABASE_URL (Neon Postgres) or SQLITE_DATABASE_URL (local
+ * SQLite file), loaded from apps/web/.env.local automatically.
  */
 import { randomInt } from "node:crypto"
-import { createRequire } from "module"
-import { readFileSync, existsSync } from "fs"
-import { resolve, dirname } from "path"
-import { fileURLToPath } from "url"
+import { createRequire } from "node:module"
+import { dirname, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+import { loadEnvLocal, openScriptDb, resolveDbTarget } from "./lib/db.mjs"
 
 // No 0/O/1/I/L — unambiguous when transcribed by hand.
 // NOTE: keep in sync with packages/auth/src/auth.ts (generateRecoveryKey /
@@ -35,25 +35,26 @@ function generateRecoveryKey() {
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const root = resolve(__dirname, "..")
-
-// pnpm workspaces: resolve deps from the packages that declare them.
-const requireDb = createRequire(resolve(root, "packages/database/package.json"))
 const requireAuth = createRequire(resolve(root, "packages/auth/package.json"))
-const { createClient } = requireDb("@libsql/client")
 const bcrypt = requireAuth("bcryptjs")
 
-// Load .env.local from the web app (moved into apps/web by the monorepo
-// migration), falling back to a repo-root copy. Simple parser — no dotenv.
-const envPath = [resolve(root, "apps/web/.env.local"), resolve(root, ".env.local")].find(
-  (p) => existsSync(p)
-)
-if (envPath) {
-  for (const line of readFileSync(envPath, "utf-8").split("\n")) {
-    const match = line.match(/^([A-Z0-9_]+)=(.*)$/)
-    if (match && !(match[1] in process.env)) {
-      process.env[match[1]] = match[2].trim().replace(/^['"]|['"]$/g, "")
-    }
-  }
+loadEnvLocal()
+
+// 同 packages/database/src/users.ts（SQLite DDL，PG 由 openScriptDb 改写）
+const USERS_SCHEMA = `
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  recovery_hash TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+`
+
+function isDuplicateColumnError(err) {
+  if (err?.code === "42701") return true
+  return /duplicate column/i.test(err instanceof Error ? err.message : String(err))
 }
 
 function parseArgs() {
@@ -91,9 +92,11 @@ async function main() {
     process.exit(1)
   }
 
-  const url = process.env.TURSO_DATABASE_URL
-  if (!url) {
-    console.error("TURSO_DATABASE_URL is not set (check .env.local).")
+  const target = resolveDbTarget()
+  if (!target) {
+    console.error(
+      "No database configured: set DATABASE_URL (Postgres) or SQLITE_DATABASE_URL (file: path for local SQLite)."
+    )
     process.exit(1)
   }
 
@@ -103,45 +106,37 @@ async function main() {
     process.exit(1)
   }
 
-  const db = createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN })
-
+  const db = await openScriptDb(target)
   try {
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS users (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        username TEXT UNIQUE NOT NULL,
-        password_hash TEXT NOT NULL,
-        recovery_hash TEXT,
-        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-        updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-      );
-    `)
+    await db.ddl(USERS_SCHEMA)
     // Migrate pre-recovery tables (CREATE IF NOT EXISTS won't touch an
     // existing table). Duplicate-column errors are fine.
     try {
-      await db.execute("ALTER TABLE users ADD COLUMN recovery_hash TEXT")
-    } catch {
-      // column already exists
+      await db.query("ALTER TABLE users ADD COLUMN recovery_hash TEXT")
+    } catch (err) {
+      if (!isDuplicateColumnError(err)) throw err
     }
+
+    const nowIso =
+      db.dialect === "pg"
+        ? `to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`
+        : `strftime('%Y-%m-%dT%H:%M:%fZ','now')`
 
     // Cost 12 — keep in sync with hashPassword in packages/auth/src/auth.ts.
     const hash = await bcrypt.hash(password, 12)
-    const existing = await db.execute(
-      "SELECT id FROM users WHERE username = ?",
-      [username]
-    )
+    const existing = await db.query("SELECT id FROM users WHERE username = ?", [username])
 
     if (existing.rows.length > 0) {
-      await db.execute(
-        "UPDATE users SET password_hash = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE username = ?",
+      await db.query(
+        `UPDATE users SET password_hash = ?, updated_at = ${nowIso} WHERE username = ?`,
         [hash, username]
       )
       console.log(`✓ Updated password for "${username}" (existing JWTs invalidated).`)
     } else {
-      await db.execute(
-        "INSERT INTO users (username, password_hash) VALUES (?, ?)",
-        [username, hash]
-      )
+      await db.query("INSERT INTO users (username, password_hash) VALUES (?, ?)", [
+        username,
+        hash,
+      ])
       console.log(`✓ Created admin user "${username}".`)
     }
 
@@ -151,7 +146,7 @@ async function main() {
       recoveryKey.replace(/[^a-zA-Z0-9]/g, "").toUpperCase(),
       12
     )
-    await db.execute("UPDATE users SET recovery_hash = ? WHERE username = ?", [
+    await db.query("UPDATE users SET recovery_hash = ? WHERE username = ?", [
       recoveryHash,
       username,
     ])
@@ -166,7 +161,7 @@ async function main() {
     // (process.exit() would skip it, leaking the db connection).
     process.exitCode = 1
   } finally {
-    db.close()
+    await db.close()
   }
 }
 
