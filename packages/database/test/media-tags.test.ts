@@ -5,8 +5,7 @@ import { afterAll, describe, expect, it } from "vitest"
 
 // Real libsql file DB: exercises the schema + additive migration path.
 const dir = mkdtempSync(join(tmpdir(), "zlog-media-tags-"))
-process.env.TURSO_DATABASE_URL = `file:${join(dir, "test.db")}`
-delete process.env.TURSO_SYNC_URL
+process.env.SQLITE_DATABASE_URL = `file:${join(dir, "test.db")}`
 
 const { requireDb } = await import("../src/db")
 

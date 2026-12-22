@@ -10,9 +10,11 @@
   },
   "dependencies": {
     "@libsql/client": "^0.17.4",
-    "@zlog/core": "workspace:*"
+    "@zlog/core": "workspace:*",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@types/pg": "^8.23.1",
     "vitest": "^3.2.4"
   }
 }

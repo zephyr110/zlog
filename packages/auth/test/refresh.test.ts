@@ -5,8 +5,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import { SignJWT } from "jose"
 
 const dir = mkdtempSync(join(tmpdir(), "zlog-auth-refresh-"))
-process.env.TURSO_DATABASE_URL = `file:${join(dir, "test.db")}`
-delete process.env.TURSO_SYNC_URL
+process.env.SQLITE_DATABASE_URL = `file:${join(dir, "test.db")}`
 process.env.SESSION_SECRET = "test-secret"
 process.env.ADMIN_USERNAME = "admin"
 // 假的种子哈希（与 .env 一样 base64 编码）——refresh 测试不校验密码。

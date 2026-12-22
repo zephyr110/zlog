@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto"
-import type { Row } from "@libsql/client"
-import { requireDb, createTableGuard } from "./db"
+import { type Row, requireDb, createTableGuard } from "./db"
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS admin_refresh_tokens (

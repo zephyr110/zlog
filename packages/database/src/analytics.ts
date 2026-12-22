@@ -1,14 +1,12 @@
-import { type Client } from "@libsql/client"
-import { requireDb } from "./db"
-import { scheduleSync } from "./sync"
+import { type Db, requireDb } from "./db"
 
 // ── Schema ──────────────────────────────────────────────────────────────
 
 /** 流量分析月度归档：每条 = 某来源某自然月某维度下的一个条目。
  *  month 用 'YYYY-MM'（UTC 自然月，字符串字典序即时间序）。
  *  主键四元组让 upsert 幂等（重跑归档覆盖而非翻倍），且天然覆盖
- *  「按来源+区间聚合」查询。放在博客主库 → libsql 整库同步自动复制
- *  到桌面端与托管端，两侧 admin 看到同一份 All time。 */
+ *  「按来源+区间聚合」查询。放在博客主库 → 桌面端与托管端共享同一份
+ *  All time。 */
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS analytics_monthly (
   source TEXT NOT NULL,
@@ -25,7 +23,7 @@ CREATE INDEX IF NOT EXISTS idx_analytics_monthly_month ON analytics_monthly(mont
 
 let tableReady: Promise<void> | null = null
 
-async function ensureTable(db: Client): Promise<void> {
+async function ensureTable(db: Db): Promise<void> {
   if (!tableReady) {
     tableReady = (async () => {
       await db.executeMultiple(SCHEMA)
@@ -67,7 +65,6 @@ export async function upsertMonthlyAnalytics(
           DO UPDATE SET users = excluded.users, views = excluded.views`,
     args: values.flat(),
   })
-  scheduleSync()
 }
 
 // ── Reads ───────────────────────────────────────────────────────────────

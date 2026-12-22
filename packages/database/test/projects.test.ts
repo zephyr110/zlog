@@ -5,8 +5,7 @@ import { join } from "node:path"
 import { afterAll, describe, expect, it } from "vitest"
 
 const dir = mkdtempSync(join(tmpdir(), "zlog-projects-"))
-process.env.TURSO_DATABASE_URL = `file:${join(dir, "test.db")}`
-delete process.env.TURSO_SYNC_URL
+process.env.SQLITE_DATABASE_URL = `file:${join(dir, "test.db")}`
 
 // env 设好后再 import（getDb 首次使用时缓存 client）
 const projects = await import("../src/projects")

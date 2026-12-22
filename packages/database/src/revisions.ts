@@ -1,6 +1,4 @@
-import { type Client } from "@libsql/client"
-import { requireDb } from "./db"
-import { scheduleSync } from "./sync"
+import { type Db, requireDb, isDuplicateColumnError } from "./db"
 import { type Post } from "@zlog/core"
 import { safeSlug } from "@zlog/core"
 import { rowToPost, toParams } from "./post-row"
@@ -37,7 +35,7 @@ export const REVISION_LIMIT = 20
 
 let tableReady: Promise<void> | null = null
 
-async function ensureTable(db: Client): Promise<void> {
+async function ensureTable(db: Db): Promise<void> {
   if (!tableReady) {
     tableReady = (async () => {
       await db.executeMultiple(SCHEMA)
@@ -46,8 +44,7 @@ async function ensureTable(db: Client): Promise<void> {
           "ALTER TABLE post_revisions ADD COLUMN visible INTEGER NOT NULL DEFAULT 1"
         )
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err)
-        if (!/duplicate column/i.test(msg)) throw err
+        if (!isDuplicateColumnError(err)) throw err
       }
     })().catch((err) => {
       tableReady = null // 失败重置，下次调用重试
@@ -136,7 +133,6 @@ export async function insertPostRevision(
           )`,
     args: [slug, slug, REVISION_LIMIT],
   })
-  scheduleSync()
 }
 
 /** 删除某篇的全部历史。文章删除时一并调用——否则删文后新建同
@@ -148,7 +144,6 @@ export async function deletePostRevisions(slug: string): Promise<void> {
     sql: "DELETE FROM post_revisions WHERE slug = ?",
     args: [safeSlug(slug)],
   })
-  if (result.rowsAffected > 0) scheduleSync()
 }
 
 /** 改名后把旧 slug 的历史迁到新 slug 下。 */
@@ -165,7 +160,6 @@ export async function migratePostRevisions(
     sql: "UPDATE post_revisions SET slug = ? WHERE slug = ?",
     args: [to, from],
   })
-  if (result.rowsAffected > 0) scheduleSync()
 }
 
 // ── Reads ───────────────────────────────────────────────────────────────

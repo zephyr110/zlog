@@ -1,4 +1,3 @@
-import { type Client } from "@libsql/client"
 import { requireDb, createTableGuard } from "./db"
 
 // ── Schema ──────────────────────────────────────────────────────────────
@@ -37,7 +36,7 @@ const ensureLockoutTable = createTableGuard(async () => {
   const db = requireDb()
   await db.executeMultiple(LOCKOUT_SCHEMA)
   // Materialize the singleton row so the UPDATEs below can rely on it.
-  await db.execute("INSERT OR IGNORE INTO auth_lockout (id) VALUES (1)")
+  await db.execute("INSERT INTO auth_lockout (id) VALUES (1) ON CONFLICT (id) DO NOTHING")
 })
 
 /** Milliseconds since the epoch for a stored ISO-8601 UTC timestamp. */
@@ -65,7 +64,7 @@ export async function getLockoutState(): Promise<LockoutState | null> {
     if (!row) {
       // The singleton row is missing (deleted or copied from a table-less
       // DB) — recreate it instead of silently no-op'ing every UPDATE.
-      await db.execute("INSERT OR IGNORE INTO auth_lockout (id) VALUES (1)")
+      await db.execute("INSERT INTO auth_lockout (id) VALUES (1) ON CONFLICT (id) DO NOTHING")
       return { failCount: 0, firstFailedAt: null, lockedUntil: null }
     }
     return {
@@ -99,36 +98,34 @@ export async function recordLoginFailure(now: number = Date.now()): Promise<void
   try {
     const db = requireDb()
     await ensureLockoutTable()
-    // (julianday(ts) - 2440587.5) * 86400000 converts a stored ISO
-    // timestamp to a 1970-epoch millisecond value, comparable with `now`.
-    // julianday() counts days from 4713 BC — 2440587.5 days before the
-    // 1970 epoch — and forgetting the offset silently breaks every
-    // comparison against `now`.
+    // 所有时间戳都是 toISOString() 的定长 UTC 串（YYYY-MM-DDTHH:MM:SS.sssZ），
+    // 字典序即时间序——SQLite 与 PG 都能直接比较，不必做 epoch 换算。
+    // 窗口条件 first_failed_at >= now - window 等价于原来的
+    // now - first_failed_at <= window。
     await db.execute(
       `UPDATE auth_lockout SET
         fail_count = CASE
-          WHEN $now - (julianday(first_failed_at) - 2440587.5) * 86400000 <= $window
-               AND (locked_until IS NULL OR (julianday(locked_until) - 2440587.5) * 86400000 < $now)
+          WHEN first_failed_at >= $windowStart
+               AND (locked_until IS NULL OR locked_until < $nowIso)
           THEN fail_count + 1
           ELSE 1
         END,
         first_failed_at = CASE
-          WHEN $now - (julianday(first_failed_at) - 2440587.5) * 86400000 <= $window
-               AND (locked_until IS NULL OR (julianday(locked_until) - 2440587.5) * 86400000 < $now)
+          WHEN first_failed_at >= $windowStart
+               AND (locked_until IS NULL OR locked_until < $nowIso)
           THEN first_failed_at
           ELSE $nowIso
         END,
         locked_until = CASE
-          WHEN $now - (julianday(first_failed_at) - 2440587.5) * 86400000 <= $window
-               AND (locked_until IS NULL OR (julianday(locked_until) - 2440587.5) * 86400000 < $now)
+          WHEN first_failed_at >= $windowStart
+               AND (locked_until IS NULL OR locked_until < $nowIso)
           THEN CASE WHEN fail_count + 1 >= $maxFailures THEN $lockUntil ELSE locked_until END
           ELSE NULL
         END
       WHERE id = 1
-        AND (locked_until IS NULL OR (julianday(locked_until) - 2440587.5) * 86400000 < $now)`,
+        AND (locked_until IS NULL OR locked_until < $nowIso)`,
       {
-        now,
-        window: FAILURE_WINDOW_MS,
+        windowStart: nowIso(now - FAILURE_WINDOW_MS),
         nowIso: nowIso(now),
         maxFailures: MAX_FAILURES,
         lockUntil: nowIso(now + LOCKOUT_MS),

@@ -8,8 +8,7 @@ import { afterAll, describe, expect, it } from "vitest"
 import { type Post } from "@zlog/core"
 
 const dir = mkdtempSync(join(tmpdir(), "zlog-revisions-"))
-process.env.TURSO_DATABASE_URL = `file:${join(dir, "test.db")}`
-delete process.env.TURSO_SYNC_URL
+process.env.SQLITE_DATABASE_URL = `file:${join(dir, "test.db")}`
 
 function mkPost(slug: string, overrides: Partial<Post> = {}): Post {
   return {

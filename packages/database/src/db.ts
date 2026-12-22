@@ -1,85 +1,362 @@
-import { createClient, type Client } from "@libsql/client"
-import { existsSync } from "node:fs"
-import { fileURLToPath } from "node:url"
-import { ensureSyncWorker } from "./sync"
+import { createClient, type Client as LibsqlClient } from "@libsql/client"
+import net from "node:net"
+import { Pool, types } from "pg"
 
-let client: Client | null = null
+export type Dialect = "sqlite" | "pg"
+export type Row = Record<string, unknown>
+export type DbArg = string | number | null | Uint8Array
+export type DbArgs = DbArg[] | Record<string, DbArg>
 
-function replicaReady(url: string): boolean {
-  let dbPath: string
-  if (url.startsWith("file://")) dbPath = fileURLToPath(url)
-  else if (url.startsWith("file:")) dbPath = url.slice("file:".length)
-  else return true
-  // 与 libsql 的 sync_db_if_needed 一致：db 与 -info 必须成对存在，缺一个
-  // 说明还没 bootstrap（或已损坏），都交给 worker 去处理。
-  return existsSync(dbPath) && existsSync(`${dbPath}-info`)
+export interface DbStatement {
+  sql: string
+  args?: DbArgs
 }
 
-function createLocalClient(url: string): Client {
-  // 主线程只开纯本地连接：带 syncUrl 的客户端唯一持有者是 sync.ts 里后台
-  // worker 线程（sync() 是同步 napi 调用，放主线程会卡死整个 HTTP 服务）。
-  // Web/Vercel 不设 TURSO_SYNC_URL → 与改动前完全一致。
-  return createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN })
-}
-
-// 首次启动/重建副本时本地文件还不存在：真客户端必须等 worker bootstrap
-// 把 export 快照落盘后再建，此前的查询先经代理排队等到 ready。
-function createDeferredClient(url: string): Client {
-  let real: Promise<Client> | null = null
-  const resolveReal = (): Promise<Client> => {
-    if (!real) {
-      real = ensureSyncWorker()
-        .then(() => createLocalClient(url))
-        .catch((err) => {
-          real = null
-          throw err
-        })
-    }
-    return real
-  }
-  return new Proxy({} as Client, {
-    get(_target, prop) {
-      if (typeof prop === "symbol" || prop === "then") return undefined
-      return (...args: unknown[]) =>
-        resolveReal().then((c) => {
-          const fn = (c as unknown as Record<PropertyKey, (...a: unknown[]) => unknown>)[prop]
-          return fn.apply(c, args)
-        })
-    },
-  })
-}
-
-export function getDb(): Client | null {
-  if (client) return client
-  const url = process.env.TURSO_DATABASE_URL
-  if (!url) return null
-  // Desktop (embedded replica): TURSO_SYNC_URL 存在时同步交给后台 worker，
-  // 主线程用纯本地连接读本地副本；副本尚未 bootstrap 时延迟建连。
-  client = process.env.TURSO_SYNC_URL && !replicaReady(url) ? createDeferredClient(url) : createLocalClient(url)
-  return client
+export interface DbResult {
+  rows: Row[]
+  rowsAffected: number
 }
 
 /**
- * Shared "database must exist" gate for all modules. Throws with the same
- * env-var hint so a missing TURSO_DATABASE_URL surfaces identically
- * everywhere.
+ * 数据库抽象：SQLite（@libsql/client，本地 file:）与 Postgres（pg，Neon）。
+ * 模块只写一套 `?` 占位符 SQL，方言差异在适配器里消化。
  */
-export function requireDb(): Client {
+export interface Db {
+  readonly dialect: Dialect
+  execute(sqlOrStatement: string | DbStatement, args?: DbArgs): Promise<DbResult>
+  batch(statements: DbStatement[]): Promise<DbResult[]>
+  executeMultiple(sql: string): Promise<void>
+  close(): Promise<void>
+}
+
+// ── SQLite adapter ──────────────────────────────────────────────────────
+
+function createSqliteDb(url: string): Db {
+  const client: LibsqlClient = createClient({ url })
+
+  const runOne = async (statement: DbStatement): Promise<DbResult> => {
+    const res =
+      statement.args === undefined
+        ? await client.execute(statement.sql)
+        : await client.execute({
+            sql: statement.sql,
+            args: statement.args as never,
+          })
+    return {
+      rows: res.rows as unknown as Row[],
+      rowsAffected: Number(res.rowsAffected ?? 0),
+    }
+  }
+
+  return {
+    dialect: "sqlite",
+    async execute(sqlOrStatement, args) {
+      const statement =
+        typeof sqlOrStatement === "string"
+          ? { sql: sqlOrStatement, args }
+          : sqlOrStatement
+      return runOne(statement)
+    },
+    async batch(statements) {
+      const results = await client.batch(
+        statements.map((s) => ({
+          sql: s.sql,
+          args: s.args as never,
+        }))
+      )
+      return results.map((res) => ({
+        rows: res.rows as unknown as Row[],
+        rowsAffected: Number(res.rowsAffected ?? 0),
+      }))
+    },
+    async executeMultiple(sql) {
+      await client.executeMultiple(sql)
+    },
+    async close() {
+      client.close()
+    },
+  }
+}
+
+// ── Postgres adapter ────────────────────────────────────────────────────
+
+let pgPatched = false
+
+function patchPg(): void {
+  if (pgPatched) return
+  pgPatched = true
+  // COUNT/SUM 在 PG 里是 bigint，默认被解析成字符串；项目里都按 number 用。
+  types.setTypeParser(20, (value: string) => Number(value))
+  // Node 的地址回退阈值默认 250ms，到 us-east-1 的 TCP 握手本身约 240ms，
+  // 多点解析时每个地址都会被试到超时（AggregateError: ETIMEDOUT）。
+  if (typeof net.setDefaultAutoSelectFamilyAttemptTimeout === "function") {
+    net.setDefaultAutoSelectFamilyAttemptTimeout(2000)
+  }
+}
+
+/** `?` → `$n`（跳过单引号字符串里的问号）。 */
+export function pgPositional(sql: string): { sql: string; count: number } {
+  let out = ""
+  let count = 0
+  let inQuote = false
+  for (let i = 0; i < sql.length; i++) {
+    const ch = sql[i]
+    if (inQuote) {
+      out += ch
+      if (ch === "'") {
+        if (sql[i + 1] === "'") {
+          out += "'"
+          i++
+        } else {
+          inQuote = false
+        }
+      }
+      continue
+    }
+    if (ch === "'") {
+      inQuote = true
+      out += ch
+    } else if (ch === "?") {
+      count++
+      out += `$${count}`
+    } else {
+      out += ch
+    }
+  }
+  return { sql: out, count }
+}
+
+/** `$name` 命名参数 → 位置参数（同名的复用同一个 `$n`）。 */
+export function pgNamed(
+  sql: string,
+  args: Record<string, DbArg>
+): { sql: string; values: DbArg[] } {
+  let out = ""
+  const values: DbArg[] = []
+  const seen = new Map<string, number>()
+  let inQuote = false
+  for (let i = 0; i < sql.length; i++) {
+    const ch = sql[i]
+    if (inQuote) {
+      out += ch
+      if (ch === "'") {
+        if (sql[i + 1] === "'") {
+          out += "'"
+          i++
+        } else {
+          inQuote = false
+        }
+      }
+      continue
+    }
+    if (ch === "'") {
+      inQuote = true
+      out += ch
+      continue
+    }
+    if (ch === "$" && /[A-Za-z_]/.test(sql[i + 1] ?? "")) {
+      let end = i + 1
+      while (end < sql.length && /[A-Za-z0-9_]/.test(sql[end])) end++
+      const name = sql.slice(i + 1, end)
+      let index = seen.get(name)
+      if (index === undefined) {
+        if (!(name in args)) {
+          throw new Error(`SQL 缺少命名参数 $${name}`)
+        }
+        values.push(args[name])
+        index = values.length
+        seen.set(name, index)
+      }
+      out += `$${index}`
+      i = end - 1
+      continue
+    }
+    out += ch
+  }
+  return { sql: out, values }
+}
+
+/** 各模块的 SCHEMA 是 SQLite DDL，在 PG 上执行前做最小改写。 */
+export function pgDdl(sql: string): string {
+  return sql
+    .replace(
+      /INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT/gi,
+      "INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY"
+    )
+    .replace(
+      /DEFAULT\s*\(\s*datetime\('now'\)\s*\)/gi,
+      "DEFAULT (to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS'))"
+    )
+    .replace(
+      /strftime\('%Y-%m-%dT%H:%M:%fZ','now'\)/gi,
+      `to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`
+    )
+    .replace(/\bBLOB\b/g, "BYTEA")
+}
+
+function createPgDb(connectionString: string): Db {
+  patchPg()
+  const pool = new Pool({
+    connectionString,
+    max: 3,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 15_000,
+    // 脚本/测试跑完不被空闲连接拖住退出；服务器进程有监听句柄保活。
+    allowExitOnIdle: true,
+  })
+  // 空闲连接被服务端断开时 pg 会在 pool 上发 error；不监听会崩掉整个进程。
+  pool.on("error", (err) => {
+    console.error("[db] postgres pool error:", err.message)
+  })
+
+  const prepare = (statement: DbStatement): { text: string; values: DbArg[] } => {
+    if (statement.args === undefined) {
+      const { sql, count } = pgPositional(statement.sql)
+      if (count > 0) {
+        throw new Error(`SQL 有 ${count} 个占位符但没有传参数`)
+      }
+      return { text: sql, values: [] }
+    }
+    if (Array.isArray(statement.args)) {
+      const { sql, count } = pgPositional(statement.sql)
+      if (count !== statement.args.length) {
+        throw new Error(
+          `SQL 占位符数量不匹配：${count} 个 ? 对应 ${statement.args.length} 个参数`
+        )
+      }
+      return { text: sql, values: statement.args }
+    }
+    const converted = pgNamed(statement.sql, statement.args)
+    return { text: converted.sql, values: converted.values }
+  }
+
+  const runWith = async (
+    exec: Pick<Pool, "query">,
+    statement: DbStatement
+  ): Promise<DbResult> => {
+    const { text, values } = prepare(statement)
+    const res = await exec.query(text, values as unknown[])
+    return {
+      rows: (res.rows ?? []) as Row[],
+      rowsAffected: res.rowCount ?? 0,
+    }
+  }
+
+  return {
+    dialect: "pg",
+    async execute(sqlOrStatement, args) {
+      const statement =
+        typeof sqlOrStatement === "string"
+          ? { sql: sqlOrStatement, args }
+          : sqlOrStatement
+      return runWith(pool, statement)
+    },
+    async batch(statements) {
+      const client = await pool.connect()
+      try {
+        await client.query("BEGIN")
+        const results: DbResult[] = []
+        for (const statement of statements) {
+          results.push(await runWith(client, statement))
+        }
+        await client.query("COMMIT")
+        return results
+      } catch (err) {
+        await client.query("ROLLBACK").catch(() => {})
+        throw err
+      } finally {
+        client.release()
+      }
+    },
+    async executeMultiple(sql) {
+      await pool.query(pgDdl(sql))
+    },
+    async close() {
+      await pool.end()
+    },
+  }
+}
+
+// ── Dialect helpers ─────────────────────────────────────────────────────
+
+/** 当前时间为 "YYYY-MM-DD HH:MM:SS"（UTC），与历史 datetime('now') 同格式。 */
+export function nowSecondsSql(db: Db): string {
+  return db.dialect === "pg"
+    ? "to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')"
+    : "datetime('now')"
+}
+
+/** 当前时间为 ISO-8601 毫秒精度（"YYYY-MM-DDTHH:MM:SS.SSSZ"）。 */
+export function nowIsoSql(db: Db): string {
+  return db.dialect === "pg"
+    ? `to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`
+    : "strftime('%Y-%m-%dT%H:%M:%fZ','now')"
+}
+
+/** ALTER TABLE ADD COLUMN 的重复列错误：SQLite 是消息，PG 是 SQLSTATE 42701。 */
+export function isDuplicateColumnError(err: unknown): boolean {
+  const code = (err as { code?: unknown } | null)?.code
+  if (code === "42701") return true
+  const msg = err instanceof Error ? err.message : String(err)
+  return /duplicate column/i.test(msg)
+}
+
+// ── Env resolution ──────────────────────────────────────────────────────
+
+let dbInstance: Db | null = null
+
+const PG_URL_VARS = ["ZLOG_DATABASE_URL", "DATABASE_URL", "POSTGRES_URL"] as const
+
+function resolvePgUrl(): string | null {
+  for (const name of PG_URL_VARS) {
+    const value = process.env[name]?.trim()
+    if (value && /^postgres(ql)?:\/\//i.test(value)) return value
+  }
+  return null
+}
+
+/**
+ * 优先 Postgres（ZLOG_DATABASE_URL / DATABASE_URL / POSTGRES_URL），
+ * 否则本地 SQLite（SQLITE_DATABASE_URL，file: 路径）。都没有返回 null。
+ */
+export function getDb(): Db | null {
+  if (dbInstance) return dbInstance
+  const pgUrl = resolvePgUrl()
+  if (pgUrl) {
+    dbInstance = createPgDb(pgUrl)
+    return dbInstance
+  }
+  const sqliteUrl = process.env.SQLITE_DATABASE_URL?.trim()
+  if (sqliteUrl) {
+    dbInstance = createSqliteDb(sqliteUrl)
+    return dbInstance
+  }
+  return null
+}
+
+/** 关闭并丢弃单例（迁移脚本、测试用）。 */
+export async function closeDb(): Promise<void> {
+  const db = dbInstance
+  dbInstance = null
+  if (db) await db.close()
+}
+
+/**
+ * 所有模块共用的 "数据库必须已配置" 闸门；缺环境变量时统一报同一个提示。
+ */
+export function requireDb(): Db {
   const db = getDb()
   if (!db) {
     throw new Error(
-      "TURSO_DATABASE_URL environment variable is required. " +
-        "Set it to a libsql:// or file: URL (and TURSO_AUTH_TOKEN for remote databases)."
+      "No database configured: set DATABASE_URL (Postgres) or " +
+        "SQLITE_DATABASE_URL (file: path for local SQLite)."
     )
   }
   return db
 }
 
 /**
- * Module-level init-once guard with retry-on-failure, shared by every
- * table module (users, lockout, ...). Returns an async function that
- * runs `init` once and caches the promise; a failed init resets so the
- * next call retries.
+ * 模块级 init-once 守卫（失败后下次调用重试），users/lockout/comments 等共用。
  */
 export function createTableGuard(init: () => Promise<void>): () => Promise<void> {
   let ready: Promise<void> | null = null
