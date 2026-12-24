@@ -1,6 +1,6 @@
 import { type Metadata } from "next"
 import { notFound } from "next/navigation"
-import { Radar } from "lucide-react"
+import { ArrowUpRight, Radar } from "lucide-react"
 import { listAiRadarDigests, type AiRadarTrack } from "@zlog/database"
 import { getSiteConfig } from "@/lib/get-site-config"
 import { parseDigestContent } from "@/lib/ai-radar/digest"
@@ -74,7 +74,7 @@ export default async function AiRadarPage() {
                 key={digest.digestDate}
                 aria-labelledby={`ai-digest-${digest.digestDate}`}
               >
-                <div className="mb-8 flex items-center gap-4">
+                <div className="mb-6 flex items-center gap-4">
                   <h2
                     id={`ai-digest-${digest.digestDate}`}
                     className="font-mono text-sm font-medium tracking-wider text-foreground tabular-nums"
@@ -83,64 +83,65 @@ export default async function AiRadarPage() {
                   </h2>
                   <span className="h-px flex-1 bg-border" />
                 </div>
-                <div
-                  className={
-                    digest.parsed.tracks.length >= 3
-                      ? "grid gap-6 lg:grid-cols-3"
-                      : digest.parsed.tracks.length === 2
-                        ? "grid gap-6 md:grid-cols-2"
-                        : "grid gap-6"
-                  }
-                >
-                  {digest.parsed.tracks.map((track) => (
-                    <article
+                <article className="overflow-hidden rounded-xl border bg-card">
+                  {digest.parsed.tracks.map((track, index) => (
+                    <div
                       key={track.track}
-                      className="flex flex-col rounded-xl border bg-card p-6"
+                      className={index > 0 ? "border-t border-border" : undefined}
                     >
-                      <h3 className="flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-widest text-primary">
-                        <span className="size-1.5 rounded-full bg-primary/70" />
-                        <Trans k={TRACK_KEYS[track.track]} />
-                      </h3>
-                      {track.summary && (
-                        <p
-                          lang="zh"
-                          className="mt-3 text-sm leading-relaxed text-muted-foreground"
-                        >
-                          {track.summary}
-                        </p>
-                      )}
-                      <ul className="mt-5 space-y-4 border-t pt-5">
+                      <div className="px-5 pb-4 pt-5 sm:px-6 sm:pb-5 sm:pt-6">
+                        <h3 className="flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-widest text-primary">
+                          <span className="size-1.5 rounded-full bg-primary/70" />
+                          <Trans k={TRACK_KEYS[track.track]} />
+                        </h3>
+                        {track.summary && (
+                          <p
+                            lang="zh"
+                            className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground"
+                          >
+                            {track.summary}
+                          </p>
+                        )}
+                      </div>
+                      <ul className="divide-y divide-border/50 border-t border-border/60">
                         {track.items.map((item) => (
                           <li key={item.itemId || item.url}>
                             <a
                               href={item.url}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="group block"
+                              aria-label={item.title}
+                              className="group flex flex-col gap-1.5 px-5 py-4 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:px-6"
                             >
-                              <span className="text-sm font-medium leading-snug text-foreground transition-colors group-hover:text-primary">
-                                {item.title}
-                              </span>
+                              <div className="min-w-0">
+                                <span className="block text-sm font-medium leading-relaxed text-foreground transition-colors group-hover:text-primary">
+                                  {item.title}
+                                </span>
+                                {item.comment && (
+                                  <p
+                                    lang="zh"
+                                    className="mt-1 max-w-prose text-sm leading-relaxed text-muted-foreground"
+                                  >
+                                    {item.comment}
+                                  </p>
+                                )}
+                              </div>
+                              {item.sourceName && (
+                                <span className="flex shrink-0 items-center gap-1 self-start font-mono text-xs text-muted-foreground sm:self-baseline">
+                                  {item.sourceName}
+                                  <ArrowUpRight
+                                    className="size-3.5 -translate-x-1 translate-y-1 opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:transition-none"
+                                    aria-hidden
+                                  />
+                                </span>
+                              )}
                             </a>
-                            {item.comment && (
-                              <p
-                                lang="zh"
-                                className="mt-1.5 text-sm leading-relaxed text-muted-foreground"
-                              >
-                                {item.comment}
-                              </p>
-                            )}
-                            {item.sourceName && (
-                              <p className="mt-2 font-mono text-xs text-muted-foreground">
-                                {item.sourceName}
-                              </p>
-                            )}
                           </li>
                         ))}
                       </ul>
-                    </article>
+                    </div>
                   ))}
-                </div>
+                </article>
               </section>
             ))}
           </div>
