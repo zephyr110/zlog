@@ -72,6 +72,29 @@ export {
 } from "./projects"
 export type { Project, ProjectInput, ProjectUpdate } from "./projects"
 export {
+  insertAiRadarItems,
+  listAiRadarCandidateItems,
+  markAiRadarItemsDigested,
+  deleteAiRadarItemsOlderThan,
+  upsertAiRadarDigest,
+  replaceAiRadarDigest,
+  getAiRadarDigestByDate,
+  listAiRadarDigests,
+  getAiRadarConfig,
+  updateAiRadarConfig,
+  recordAiRadarRun,
+} from "./ai-radar"
+export type {
+  AiRadarTrack,
+  AiLlmProvider,
+  AiRadarRunStatus,
+  NewAiRadarItem,
+  AiRadarItem,
+  AiRadarDigest,
+  AiRadarConfig,
+  AiRadarConfigUpdate,
+} from "./ai-radar"
+export {
   getCommentsByPost,
   getReplyTarget,
   getRepliesToComments,

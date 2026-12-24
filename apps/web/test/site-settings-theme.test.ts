@@ -21,6 +21,7 @@ const baseRow: SiteSettingsRecord = {
   gitWrappedUsername: "zephyr110",
   commentEnabled: true,
   projectsEnabled: false,
+  aiEnabled: false,
   baseColor: "neutral",
   themeColor: "default",
   aboutContent: "",

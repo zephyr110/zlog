@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   MessageSquare,
   Plus,
+  Radar,
   Search,
   Settings,
   SunMoon,
@@ -157,6 +158,14 @@ export function CommandPalette({
       icon: FolderGit2,
       keywords: ["projects", "项目"],
       run: () => router.push("/admin/modules?tab=projects"),
+    },
+    {
+      id: "nav-ai",
+      group: "nav",
+      label: t("admin.aiRadarPage") as string,
+      icon: Radar,
+      keywords: ["ai", "radar", "咨讯", "news", "digest"],
+      run: () => router.push("/admin/modules?tab=ai"),
     },
     {
       id: "nav-settings",

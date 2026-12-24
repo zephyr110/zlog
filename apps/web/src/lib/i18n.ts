@@ -8,6 +8,7 @@ import { archive } from "./i18n/archive"
 import { category } from "./i18n/category"
 import { admin } from "./i18n/admin"
 import { projects } from "./i18n/projects"
+import { ai } from "./i18n/ai"
 
 export type { LocaleMessages } from "./i18n/locale-messages"
 
@@ -34,6 +35,7 @@ const translations = {
     category: category.zh,
     admin: admin.zh,
     projects: projects.zh,
+    ai: ai.zh,
   },
   en: {
     site: site.en,
@@ -46,6 +48,7 @@ const translations = {
     category: category.en,
     admin: admin.en,
     projects: projects.en,
+    ai: ai.en,
   },
 } as const
 

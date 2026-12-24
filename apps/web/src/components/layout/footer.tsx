@@ -98,6 +98,14 @@ export function Footer() {
                   {t("site.projects")}
                 </Link>
               )}
+              {site.aiEnabled && (
+                <Link
+                  href="/ai"
+                  className="w-fit text-sm text-muted-foreground transition-colors hover:text-primary"
+                >
+                  {t("site.ai")}
+                </Link>
+              )}
               <Link
                 href="/about"
                 className="w-fit text-sm text-muted-foreground transition-colors hover:text-primary"

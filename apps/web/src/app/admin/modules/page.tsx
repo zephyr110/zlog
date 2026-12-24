@@ -2,15 +2,16 @@
 
 import { Suspense, useEffect, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { FolderGit2, FolderTree, Sparkles, UserRound } from "lucide-react"
+import { FolderGit2, FolderTree, Radar, Sparkles, UserRound } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { NavigationSettings } from "@/components/admin/navigation-settings"
 import { ProjectsSettings } from "@/components/admin/projects-settings"
 import { AboutSettings } from "@/components/admin/about-settings"
 import { GitWrappedSettings } from "@/components/admin/git-wrapped-settings"
+import { AiRadarSettings } from "@/components/admin/ai-radar-settings"
 import { useT } from "@/components/layout/trans"
 
-const MODULE_TABS = ["navigation", "projects", "about", "wrapped"] as const
+const MODULE_TABS = ["navigation", "projects", "about", "wrapped", "ai"] as const
 type ModuleTab = (typeof MODULE_TABS)[number]
 
 function isModuleTab(value: string | null): value is ModuleTab {
@@ -61,12 +62,17 @@ function AdminModulesContent() {
       label: t("admin.gitWrappedTitle"),
       icon: Sparkles,
     },
+    {
+      value: "ai" as const,
+      label: t("admin.aiRadarPage"),
+      icon: Radar,
+    },
   ]
 
   return (
     <div className="flex flex-1 flex-col gap-6">
       <Tabs value={tab} onValueChange={handleTabChange} className="gap-6">
-        {/* 窄屏放不下四个页签：条内横向滚动，避免把页面撑出横向滚动条。 */}
+        {/* 窄屏放不下全部页签：条内横向滚动，避免把页面撑出横向滚动条。 */}
         <TabsList
           aria-label={t("admin.moduleSettings") as string}
           className="max-w-full justify-start overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -89,6 +95,9 @@ function AdminModulesContent() {
         </TabsContent>
         <TabsContent value="wrapped" keepMounted>
           <GitWrappedSettings active={tab === "wrapped"} />
+        </TabsContent>
+        <TabsContent value="ai" keepMounted>
+          <AiRadarSettings active={tab === "ai"} />
         </TabsContent>
       </Tabs>
     </div>

@@ -32,6 +32,8 @@ export type SiteConfig = {
   commentEnabled: boolean
   /** Projects showcase master switch (settings, DB-backed). */
   projectsEnabled: boolean
+  /** 咨讯栏目总开关（后台设置，DB-backed）。 */
+  aiEnabled: boolean
   /** 主题配色 — shadcn 基准色（外观面板设置）。 */
   baseColor: BaseColorName
   /** 主题配色 — accent 主题（外观面板设置）。 */
@@ -99,6 +101,7 @@ export const defaultSiteConfig: SiteConfig = {
   gitWrappedUsername: "zephyr110",
   commentEnabled: true,
   projectsEnabled: false,
+  aiEnabled: false,
   baseColor: DEFAULT_BASE_COLOR,
   themeColor: DEFAULT_THEME_COLOR,
   aboutContent: "",

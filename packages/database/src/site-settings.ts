@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS site_settings (
   git_wrapped_username TEXT NOT NULL DEFAULT 'zephyr110',
   comment_enabled INTEGER NOT NULL DEFAULT 1,
   projects_enabled INTEGER NOT NULL DEFAULT 0,
+  ai_enabled INTEGER NOT NULL DEFAULT 0,
   base_color TEXT NOT NULL DEFAULT 'neutral',
   theme_color TEXT NOT NULL DEFAULT 'default',
   about_content TEXT NOT NULL DEFAULT '',
@@ -60,6 +61,8 @@ export interface SiteSettingsRecord {
   /** Projects showcase master switch — off = the public /projects page
    *  is not generated and has no nav entry. */
   projectsEnabled: boolean
+  /** AI Radar master switch — off = /ai not generated, no nav entry, cron skips. */
+  aiEnabled: boolean
   /** 主题配色 — shadcn 基准色 id（如 "neutral"/"slate"）。值域由 web 层
    *  zod 与 siteConfigFromRow 成员校验兜底；DB 层只存 string。 */
   baseColor: string
@@ -102,6 +105,14 @@ async function ensureTable(db: Db): Promise<void> {
       try {
         await db.execute(
           "ALTER TABLE site_settings ADD COLUMN projects_enabled INTEGER NOT NULL DEFAULT 0"
+        )
+      } catch (err) {
+        if (!isDuplicateColumnError(err)) throw err
+      }
+      // Migrate existing DBs that predate ai_enabled.
+      try {
+        await db.execute(
+          "ALTER TABLE site_settings ADD COLUMN ai_enabled INTEGER NOT NULL DEFAULT 0"
         )
       } catch (err) {
         if (!isDuplicateColumnError(err)) throw err
@@ -212,6 +223,11 @@ function rowToRecord(row: Record<string, unknown>): SiteSettingsRecord {
       row.projects_enabled === undefined || row.projects_enabled === null
         ? false
         : Number(row.projects_enabled) !== 0,
+    // Missing column (pre-migration read) or NULL → AI Radar off.
+    aiEnabled:
+      row.ai_enabled === undefined || row.ai_enabled === null
+        ? false
+        : Number(row.ai_enabled) !== 0,
     // Missing column (pre-migration read) or NULL → neutral.
     baseColor: String(row.base_color ?? "neutral"),
     // Missing column (pre-migration read) or NULL → default (no accent).
@@ -266,6 +282,7 @@ export async function upsertSiteSettings(
     add("comment_enabled", patch.commentEnabled ? 1 : 0)
   if (patch.projectsEnabled !== undefined)
     add("projects_enabled", patch.projectsEnabled ? 1 : 0)
+  if (patch.aiEnabled !== undefined) add("ai_enabled", patch.aiEnabled ? 1 : 0)
   if (patch.baseColor !== undefined) add("base_color", patch.baseColor)
   if (patch.themeColor !== undefined) add("theme_color", patch.themeColor)
   if (patch.aboutContent !== undefined)

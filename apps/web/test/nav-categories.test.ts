@@ -55,6 +55,7 @@ function row(overrides: Partial<SiteSettingsRecord> = {}): SiteSettingsRecord {
     gitWrappedUsername: "zephyr110",
     commentEnabled: true,
     projectsEnabled: false,
+    aiEnabled: false,
     baseColor: "neutral",
     themeColor: "default",
     aboutContent: "",

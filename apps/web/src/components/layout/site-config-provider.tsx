@@ -67,6 +67,8 @@ export function SiteConfigProvider({
           typeof s.projectsEnabled === "boolean"
             ? s.projectsEnabled
             : prev.projectsEnabled,
+        aiEnabled:
+          typeof s.aiEnabled === "boolean" ? s.aiEnabled : prev.aiEnabled,
         baseColor: isBaseColorName(s.baseColor) ? s.baseColor : prev.baseColor,
         themeColor: isThemeColorName(s.themeColor)
           ? s.themeColor
