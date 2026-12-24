@@ -71,15 +71,38 @@ function toArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [value]
 }
 
-/** XML 节点 → 纯文本（兼容带属性的 `#text` 结构与 CDATA 合并后的字符串）。 */
+/** XML 节点 → 纯文本：混合内容（`Hello <b>world</b>`）与 Atom xhtml 子节点都要拼全。 */
 export function textOf(value: unknown): string {
   if (typeof value === "string") return value
   if (typeof value === "number") return String(value)
-  if (Array.isArray(value)) return value.length > 0 ? textOf(value[0]) : ""
+  if (Array.isArray(value)) {
+    return value
+      .map((part) => textOf(part).trim())
+      .filter(Boolean)
+      .join(" ")
+  }
   const rec = asRecord(value)
   if (!rec) return ""
-  if ("#text" in rec) return textOf(rec["#text"])
-  return ""
+  const parts: string[] = []
+  if ("#text" in rec) parts.push(textOf(rec["#text"]))
+  for (const [key, val] of Object.entries(rec)) {
+    if (key === "#text" || key.startsWith("@_")) continue
+    const text = textOf(val).trim()
+    if (text) parts.push(text)
+  }
+  return parts.join(" ").trim()
+}
+
+/** 跨源去重用的 URL 归一化：忽略 hash、尾斜杠与主机大小写。 */
+export function normalizeDedupeUrl(rawUrl: string): string {
+  try {
+    const url = new URL(rawUrl.trim())
+    url.hash = ""
+    const href = url.toString()
+    return href.endsWith("/") && url.pathname !== "/" ? href.slice(0, -1) : href
+  } catch {
+    return rawUrl.trim()
+  }
 }
 
 /** 去脚本/标签、解实体、折叠空白。先剥标签再解实体：`&#038;` 这类数字实体

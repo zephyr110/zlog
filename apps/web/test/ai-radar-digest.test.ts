@@ -66,6 +66,18 @@ describe("selectDigestCandidates", () => {
     const picked = selectDigestCandidates(items, 2)
     expect(picked.map((i) => i.id)).toEqual([2, 3, 5, 1])
   })
+
+  it("同一 URL（忽略 hash 与尾斜杠）跨来源只留先到的一条", () => {
+    const items = [
+      makeItem({ id: 1, track: "research", url: "https://arxiv.org/abs/2612.1" }),
+      makeItem({
+        id: 2,
+        track: "engineering",
+        url: "https://arxiv.org/abs/2612.1/#s",
+      }),
+    ]
+    expect(selectDigestCandidates(items, 5).map((i) => i.id)).toEqual([1])
+  })
 })
 
 describe("buildDigestPrompt", () => {
@@ -199,6 +211,23 @@ describe("normalizeDigestResponse", () => {
     expect(() => normalizeDigestResponse(null, [])).toThrow()
     expect(normalizeDigestResponse({}, [])).toEqual({ tracks: [] })
   })
+
+  it("不同线选中同一链接时只保留先出现的一条", () => {
+    const candidates = [
+      makeItem({ id: 1, track: "engineering", url: "https://example.com/same" }),
+      makeItem({ id: 2, track: "investment", url: "https://example.com/same/" }),
+    ]
+    const out = normalizeDigestResponse(
+      {
+        tracks: {
+          engineering: { summary: "e", picks: [{ id: 1, comment: "先" }] },
+          investment: { summary: "i", picks: [{ id: 2, comment: "后" }] },
+        },
+      },
+      candidates
+    )
+    expect(out.tracks.map((t) => t.track)).toEqual(["engineering"])
+  })
 })
 
 describe("parseLlmJson", () => {
@@ -207,6 +236,14 @@ describe("parseLlmJson", () => {
     expect(parseLlmJson('```json\n{"a":2}\n```')).toEqual({ a: 2 })
     expect(parseLlmJson('好的：\n{"a":3}\n以上')).toEqual({ a: 3 })
     expect(() => parseLlmJson("not json")).toThrow("模型返回的不是有效 JSON")
+  })
+
+  it("混杂文本里有多段花括号时能找到真正的 JSON；字符串里的括号不干扰", () => {
+    expect(parseLlmJson('说明 {不是 json} 然后 {"a":4}')).toEqual({ a: 4 })
+    expect(parseLlmJson('前言 {"a":"字符串 } 里的括号"} 结尾')).toEqual({
+      a: "字符串 } 里的括号",
+    })
+    expect(parseLlmJson('{broken {"a":5}')).toEqual({ a: 5 })
   })
 })
 
@@ -342,6 +379,56 @@ describe("callLlmJson - OpenAI 兼容", () => {
       "https://api.openai.com/v1/chat/completions",
     ])
   })
+
+  it("不支持 response_format 的端点（400）去掉该字段自动重试一次", async () => {
+    const bodies: Array<Record<string, unknown>> = []
+    let calls = 0
+    const fetchImpl = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)))
+      calls++
+      if (calls === 1) {
+        return jsonResponse(
+          { error: { message: "response_format is not supported" } },
+          400
+        )
+      }
+      return jsonResponse({
+        choices: [{ message: { content: '{"tracks":{}}' } }],
+      })
+    }) as typeof fetch
+    const res = await callLlmJson({
+      config,
+      system: "s",
+      user: "u",
+      fetchImpl,
+    })
+    expect(res.data).toEqual({ tracks: {} })
+    expect(bodies).toHaveLength(2)
+    expect(bodies[0]).toHaveProperty("response_format")
+    expect(bodies[1]).not.toHaveProperty("response_format")
+  })
+
+  it("400 与 response_format 无关时直接报错并脱敏，不重试", async () => {
+    let calls = 0
+    const fetchImpl = (async () => {
+      calls++
+      return jsonResponse(
+        { error: { message: "bad model sk-openai-secret" } },
+        400
+      )
+    }) as typeof fetch
+    const err = await callLlmJson({
+      config,
+      system: "s",
+      user: "u",
+      fetchImpl,
+    }).catch((e: Error) => e)
+    expect(calls).toBe(1)
+    const message = (err as Error).message
+    expect(message).toContain("LLM 接口返回 400")
+    expect(message).toContain("[redacted]")
+    expect(message).not.toContain("sk-openai-secret")
+  })
 })
 
 describe("callLlmJson - 错误与脱敏", () => {
@@ -421,6 +508,34 @@ describe("callLlmJson - 错误与脱敏", () => {
     await expect(
       callLlmJson({ config, system: "s", user: "u", fetchImpl: badBody.fetchImpl })
     ).rejects.toThrow("LLM 接口返回的不是 JSON")
+  })
+
+  it("3xx 重定向不跟随，提示填写最终地址", async () => {
+    const { fetchImpl } = captureFetch(
+      () =>
+        new Response(null, {
+          status: 302,
+          headers: { location: "https://evil.example/v1/messages" },
+        })
+    )
+    await expect(
+      callLlmJson({ config, system: "s", user: "u", fetchImpl })
+    ).rejects.toThrow("重定向（302）")
+  })
+
+  it("响应体读取阶段超时给出读取超时提示", async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const error = new Error("aborted")
+        error.name = "TimeoutError"
+        controller.error(error)
+      },
+    })
+    const fetchImpl = (async () =>
+      new Response(stream, { status: 200 })) as typeof fetch
+    await expect(
+      callLlmJson({ config, system: "s", user: "u", fetchImpl })
+    ).rejects.toThrow("LLM 响应读取超时")
   })
 })
 

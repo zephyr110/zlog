@@ -128,6 +128,71 @@ describe("ai_radar_items", () => {
   })
 })
 
+describe("ai-radar 候选窗口与原子替换", () => {
+  it("includeDigestDate 只额外纳入指定日期的已选条目", async () => {
+    const plain = await radar.listAiRadarCandidateItems({
+      sinceIso: "2026-12-23T00:00:00.000Z",
+    })
+    expect(plain).toEqual([])
+    const sameDay = await radar.listAiRadarCandidateItems({
+      sinceIso: "2026-12-23T00:00:00.000Z",
+      includeDigestDate: "2026-12-24",
+    })
+    expect(sameDay.map((i) => i.title)).toEqual(["Item B", "Item D"])
+    const otherDay = await radar.listAiRadarCandidateItems({
+      sinceIso: "2026-12-23T00:00:00.000Z",
+      includeDigestDate: "2026-12-25",
+    })
+    expect(otherDay).toEqual([])
+  })
+
+  it("replaceAiRadarDigest 原子替换：写快照 + 解除该日旧标记 + 标记新入选", async () => {
+    const candidates = await radar.listAiRadarCandidateItems({
+      sinceIso: "2026-12-23T00:00:00.000Z",
+      includeDigestDate: "2026-12-24",
+    })
+    const itemD = candidates.find((i) => i.title === "Item D")!
+    const saved = await radar.replaceAiRadarDigest({
+      digestDate: "2026-12-24",
+      content: '{"tracks":[{"track":"engineering"}]}',
+      model: "gpt-z",
+      inputCount: 2,
+      pickIds: [itemD.id],
+    })
+    expect(saved.model).toBe("gpt-z")
+    expect(saved.inputCount).toBe(2)
+
+    const { requireDb } = await import("../src/db")
+    const rows = (
+      await requireDb().execute({
+        sql: "SELECT title, digest_date FROM ai_radar_items ORDER BY title",
+        args: [],
+      })
+    ).rows
+    expect(rows.map((r) => [String(r.title), r.digest_date])).toEqual([
+      ["Item B", null],
+      ["Item D", "2026-12-24"],
+    ])
+    const remaining = await radar.listAiRadarCandidateItems({
+      sinceIso: "2026-12-23T00:00:00.000Z",
+    })
+    expect(remaining.map((i) => i.title)).toEqual(["Item B"])
+
+    // pickIds 为空也能解除该日旧标记
+    await radar.replaceAiRadarDigest({
+      digestDate: "2026-12-24",
+      content: '{"tracks":[]}',
+      model: "gpt-z2",
+      inputCount: 0,
+      pickIds: [],
+    })
+    const after = await radar.listAiRadarCandidateItems({
+      sinceIso: "2026-12-23T00:00:00.000Z",
+    })
+    expect(after.map((i) => i.title)).toEqual(["Item B", "Item D"])
+  })
+})
+
 describe("ai_radar_digests", () => {
   it("按日期写入快照；同日重跑覆盖；列表按日期倒序", async () => {
     await radar.upsertAiRadarDigest({

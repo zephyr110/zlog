@@ -44,6 +44,7 @@ type RadarConfigView = {
 type RunResult = {
   status: Exclude<RunStatus, "">
   message: string
+  lastRunAt?: string
 }
 
 function formatRunTime(iso: string): string {
@@ -52,7 +53,7 @@ function formatRunTime(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString()
 }
 
-/** AI 情报模块：展示开关 + LLM 配置 + 最近一次运行结果。 */
+/** 咨讯模块：展示开关 + LLM 配置 + 最近一次运行结果。 */
 export function AiRadarSettings({ active }: { active: boolean }) {
   const { t } = useT()
   const site = useSiteConfig()
@@ -68,8 +69,11 @@ export function AiRadarSettings({ active }: { active: boolean }) {
   const [running, setRunning] = useState(false)
   const [togglingEnabled, setTogglingEnabled] = useState(false)
   const loadedRef = useRef(false)
+  const loadingRef = useRef(false)
 
   const loadConfig = useCallback(async () => {
+    if (loadingRef.current) return
+    loadingRef.current = true
     try {
       const res = await apiFetch("/api/admin/ai")
       if (!res.ok) throw new Error("load failed")
@@ -84,6 +88,8 @@ export function AiRadarSettings({ active }: { active: boolean }) {
       setLoadError(false)
     } catch {
       setLoadError(true)
+    } finally {
+      loadingRef.current = false
     }
   }, [])
 
@@ -115,7 +121,7 @@ export function AiRadarSettings({ active }: { active: boolean }) {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault()
-    if (saving) return
+    if (saving || clearing) return
     setSaving(true)
     try {
       const payload: Record<string, string> = {
@@ -151,16 +157,22 @@ export function AiRadarSettings({ active }: { active: boolean }) {
   }
 
   async function handleClearKey() {
-    if (clearing) return
+    if (clearing || saving) return
     setClearing(true)
     try {
       const res = await apiFetch("/api/admin/ai", {
         method: "PUT",
         body: JSON.stringify({ clearApiKey: true }),
       })
-      if (!res.ok) throw new Error("clear failed")
-      const data = await res.json()
-      setConfig(data.config as RadarConfigView)
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        toast.error(
+          (data as { error?: string }).error || (t("admin.networkError") as string)
+        )
+        return
+      }
+      setConfig((data as { config: RadarConfigView }).config)
+      setApiKeyInput("")
       toast.success(t("admin.aiLlmKeyCleared") as string)
     } catch {
       toast.error(t("admin.networkError") as string)
@@ -173,10 +185,10 @@ export function AiRadarSettings({ active }: { active: boolean }) {
     if (running) return
     setRunning(true)
     try {
-      // 抓源 + LLM 最坏 60s，默认 15s 超时不够。
+      // 服务端 maxDuration 60s（抓源 20s + LLM 25s + 写库），客户端留 10s 余量取结果。
       const res = await apiFetch("/api/admin/ai/run", {
         method: "POST",
-        timeout: 60_000,
+        timeout: 70_000,
       })
       const data = (await res.json().catch(() => null)) as {
         ok?: boolean
@@ -196,7 +208,7 @@ export function AiRadarSettings({ active }: { active: boolean }) {
         prev
           ? {
               ...prev,
-              lastRunAt: new Date().toISOString(),
+              lastRunAt: result.lastRunAt || new Date().toISOString(),
               lastRunStatus: result.status,
               lastRunMessage: result.message,
             }
@@ -387,7 +399,7 @@ export function AiRadarSettings({ active }: { active: boolean }) {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Button type="submit" disabled={saving || !dirty}>
+                <Button type="submit" disabled={saving || clearing || !dirty}>
                   {saving
                     ? (t("admin.saving") as string)
                     : (t("admin.aiLlmSave") as string)}

@@ -125,7 +125,7 @@ try {
     // 用 DROP TABLE IF EXISTS：旧库可能还没懒建这张表，DELETE 会因 no such
     // table 失败；公开快照不需要该表。
     ["DROP TABLE IF EXISTS admin_refresh_tokens", "admin_refresh_tokens"],
-    // AI 情报三表不进公开快照：配置表含后台 LLM API Key，摘要与条目仅线上生成。
+    // 咨讯三表不进公开快照：配置表含后台 LLM API Key，摘要与条目仅线上生成。
     ["DROP TABLE IF EXISTS ai_radar_config", "ai_radar_config"],
     ["DROP TABLE IF EXISTS ai_radar_items", "ai_radar_items"],
     ["DROP TABLE IF EXISTS ai_radar_digests", "ai_radar_digests"],

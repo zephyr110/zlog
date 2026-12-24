@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest"
 import {
   cleanHtmlText,
   cleanSummary,
+  normalizeDedupeUrl,
   parseFeed,
+  textOf,
   truncateText,
 } from "@/lib/ai-radar/parse-feed"
 import { parseGithubTrending } from "@/lib/ai-radar/github-trending"
@@ -152,6 +154,27 @@ describe("文本清洗", () => {
 
   it("cleanSummary 截到 500 字", () => {
     expect(cleanSummary("x".repeat(700))).toHaveLength(500)
+  })
+
+  it("textOf 拼接混合内容与嵌套子节点文本", () => {
+    expect(textOf({ "#text": "Hello", b: "world" })).toBe("Hello world")
+    expect(textOf({ div: { p: ["a", { b: "b" }] } })).toBe("a b")
+    expect(textOf(["x", " y "])).toBe("x y")
+    expect(textOf(null)).toBe("")
+    expect(textOf({ "@_href": "https://x.example" })).toBe("")
+  })
+
+  it("normalizeDedupeUrl 忽略 hash、尾斜杠与主机大小写，非法输入原样返回", () => {
+    expect(normalizeDedupeUrl("https://Example.COM/a/b/#frag")).toBe(
+      "https://example.com/a/b"
+    )
+    expect(normalizeDedupeUrl("https://example.com/a/")).toBe(
+      "https://example.com/a"
+    )
+    expect(normalizeDedupeUrl("https://example.com/")).toBe(
+      "https://example.com/"
+    )
+    expect(normalizeDedupeUrl("not a url")).toBe("not a url")
   })
 })
 

@@ -5,13 +5,32 @@ import { requireAuth } from "@/lib/api-auth"
 
 export const dynamic = "force-dynamic"
 
+/** 空串走官方地址；否则拒绝内嵌凭据与非 loopback 的 http，并挡住云元数据地址。 */
+function isAllowedBaseUrl(raw: string): boolean {
+  if (raw === "") return true
+  let url: URL
+  try {
+    url = new URL(raw)
+  } catch {
+    return false
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return false
+  if (url.username || url.password) return false
+  const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "")
+  if (host === "0.0.0.0" || host === "::") return false
+  if (host.startsWith("169.254.") || host.startsWith("fe80:")) return false
+  if (url.protocol === "http:") {
+    const loopback = host === "localhost" || host === "127.0.0.1" || host === "::1"
+    if (!loopback) return false
+  }
+  return true
+}
+
 const baseUrlSchema = z
   .string()
   .trim()
   .max(300)
-  .refine((v) => v === "" || /^https?:\/\/[^\s]+$/i.test(v), {
-    message: "Invalid base URL",
-  })
+  .refine(isAllowedBaseUrl, { message: "Invalid base URL" })
 
 const putSchema = z.object({
   llmProvider: z.enum(["anthropic", "openai-compatible"]).optional(),

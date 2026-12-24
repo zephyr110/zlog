@@ -164,7 +164,7 @@ export function CommandPalette({
       group: "nav",
       label: t("admin.aiRadarPage") as string,
       icon: Radar,
-      keywords: ["ai", "radar", "情报"],
+      keywords: ["ai", "radar", "咨讯", "news", "digest"],
       run: () => router.push("/admin/modules?tab=ai"),
     },
     {

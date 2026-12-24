@@ -465,4 +465,217 @@ describe("runAiRadar", () => {
     expect(result.message).toContain("模型未返回有效的精选条目")
     expect(await dbModule.getAiRadarDigestByDate(TODAY)).toBeNull()
   })
+
+  it("force 重生成：覆盖当天摘要、解除旧入选标记、入选新条目（当天旧入选仍在候选里）", async () => {
+    await dbModule.upsertSiteSettings({ aiEnabled: true })
+    await dbModule.updateAiRadarConfig({
+      llmProvider: "anthropic",
+      llmApiKey: "sk-ant-secret-123",
+    })
+    const first = makeFetch({
+      [QBITAI.url]: () => new Response(QBITAI_FEED, { status: 200 }),
+      [LLM_URL]: async () =>
+        anthropicResponse({
+          tracks: {
+            engineering: {
+              summary: "首版",
+              picks: [
+                { id: await itemIdByExternalId("qbitai-1"), comment: "首版点评" },
+              ],
+            },
+          },
+        }),
+    })
+    const r1 = await runAiRadar({
+      now: NOW,
+      fetchImpl: first.fetchImpl,
+      sources: [QBITAI],
+    })
+    expect(r1.status).toBe("ok")
+
+    let promptSeen = ""
+    const second = makeFetch({
+      [QBITAI.url]: () => new Response(QBITAI_FEED, { status: 200 }),
+      [ARXIV.url]: () => new Response(ARXIV_FEED, { status: 200 }),
+      [LLM_URL]: async (init) => {
+        const body = JSON.parse(String(init?.body)) as {
+          messages: Array<{ content: string }>
+        }
+        promptSeen = body.messages[0].content
+        return anthropicResponse({
+          tracks: {
+            research: {
+              summary: "新版",
+              picks: [
+                { id: await itemIdByExternalId("arxiv-1"), comment: "换学术线" },
+              ],
+            },
+          },
+        })
+      },
+    })
+    const r2 = await runAiRadar({
+      force: true,
+      now: NOW,
+      fetchImpl: second.fetchImpl,
+      sources: [QBITAI, ARXIV],
+    })
+    expect(r2.status).toBe("ok")
+    expect(r2.message).toContain("更新 2026-12-24 摘要")
+    expect(promptSeen).toContain("Agent 新框架发布")
+
+    const digest = await dbModule.getAiRadarDigestByDate(TODAY)
+    const content = JSON.parse(digest!.content) as {
+      tracks: Array<{ track: string; items: Array<{ itemId: number }> }>
+    }
+    expect(content.tracks.map((t) => t.track)).toEqual(["research"])
+    expect(content.tracks[0].items[0].itemId).toBe(
+      await itemIdByExternalId("arxiv-1")
+    )
+    const rows = (
+      await testDb().execute(
+        "SELECT external_id, digest_date FROM ai_radar_items ORDER BY external_id"
+      )
+    ).rows
+    expect(
+      rows.map((r) => ({
+        externalId: String(r.external_id),
+        digestDate: r.digest_date,
+      }))
+    ).toEqual([
+      { externalId: "arxiv-1", digestDate: TODAY },
+      { externalId: "qbitai-1", digestDate: null },
+    ])
+  })
+
+  it("定时运行：当天摘要 6 小时内跳过、超过 6 小时重新生成", async () => {
+    await dbModule.upsertSiteSettings({ aiEnabled: true })
+    await dbModule.updateAiRadarConfig({ llmApiKey: "sk-ant-secret-123" })
+    const makeRoutes = () => ({
+      [QBITAI.url]: () => new Response(QBITAI_FEED, { status: 200 }),
+      [LLM_URL]: async () =>
+        anthropicResponse({
+          tracks: {
+            engineering: {
+              summary: "s",
+              picks: [
+                { id: await itemIdByExternalId("qbitai-1"), comment: "点评" },
+              ],
+            },
+          },
+        }),
+    })
+    const r1 = await runAiRadar({
+      now: NOW,
+      fetchImpl: makeFetch(makeRoutes()).fetchImpl,
+      sources: [QBITAI],
+    })
+    expect(r1.status).toBe("ok")
+
+    // 5 小时前生成：跳过，不调 LLM
+    await testDb().execute({
+      sql: "UPDATE ai_radar_digests SET generated_at = ? WHERE digest_date = ?",
+      args: ["2026-12-24T10:45:00.000Z", TODAY],
+    })
+    const early = makeFetch({
+      [QBITAI.url]: () => new Response(QBITAI_FEED, { status: 200 }),
+    })
+    const r2 = await runAiRadar({
+      now: NOW,
+      fetchImpl: early.fetchImpl,
+      sources: [QBITAI],
+    })
+    expect(r2.status).toBe("skipped")
+    expect(r2.message).toContain("摘要已存在")
+    expect(early.calls).toHaveLength(1)
+
+    // 7 小时前生成：当晚 cron 刷新
+    await testDb().execute({
+      sql: "UPDATE ai_radar_digests SET generated_at = ? WHERE digest_date = ?",
+      args: ["2026-12-24T08:45:00.000Z", TODAY],
+    })
+    const late = makeFetch(makeRoutes())
+    const r3 = await runAiRadar({
+      now: NOW,
+      fetchImpl: late.fetchImpl,
+      sources: [QBITAI],
+    })
+    expect(r3.status).toBe("ok")
+    expect(r3.message).toContain("更新 2026-12-24 摘要")
+    expect(late.calls.some((c) => c.url === LLM_URL)).toBe(true)
+  })
+
+  it("跨源同链接只留一条；未来时间条目被丢弃", async () => {
+    await dbModule.upsertSiteSettings({ aiEnabled: true })
+    const SIMON_DUP_FEED = rss([
+      {
+        title: "转载：Agent 新框架发布",
+        link: "https://www.qbitai.com/2026/12/1.html",
+        guid: "simon-dup",
+        date: "Thu, 24 Dec 2026 10:00:00 +0000",
+        desc: "duplicate",
+      },
+    ])
+    const FUTURE_FEED = rss([
+      {
+        title: "来自未来",
+        link: "https://www.qbitai.com/2026/12/future.html",
+        guid: "future-1",
+        date: "Sat, 26 Dec 2026 09:00:00 +0000",
+        desc: "future date",
+      },
+    ])
+    const { fetchImpl } = makeFetch({
+      [QBITAI.url]: () => new Response(QBITAI_FEED, { status: 200 }),
+      [SIMON.url]: () => new Response(SIMON_DUP_FEED, { status: 200 }),
+      [ARXIV.url]: () => new Response(FUTURE_FEED, { status: 200 }),
+    })
+    const result = await runAiRadar({
+      now: NOW,
+      fetchImpl,
+      sources: [QBITAI, SIMON, ARXIV],
+    })
+    expect(result.status).toBe("skipped")
+    expect(result.fetched).toBe(1)
+    expect(result.inserted).toBe(1)
+    const rows = (
+      await testDb().execute("SELECT external_id FROM ai_radar_items")
+    ).rows
+    expect(rows.map((r) => String(r.external_id))).toEqual(["qbitai-1"])
+  })
+
+  it("GitHub Trending 页面解析为 0 条按源失败处理", async () => {
+    await dbModule.upsertSiteSettings({ aiEnabled: true })
+    await dbModule.updateAiRadarConfig({ llmApiKey: "sk-ant-secret-123" })
+    const GH = getAiRadarSource("github-trending")!
+    const { fetchImpl } = makeFetch({
+      [GH.url]: () =>
+        new Response("<html><body>rate limited</body></html>", { status: 200 }),
+    })
+    const result = await runAiRadar({ now: NOW, fetchImpl, sources: [GH] })
+    expect(result.status).toBe("failed")
+    expect(result.sourceErrors).toHaveLength(1)
+    expect(result.sourceErrors[0]).toContain("github-trending")
+    expect(result.sourceErrors[0]).toContain("未解析到 trending")
+  })
+
+  it("并发触发单飞：第二次直接 skipped，不并行抓源", async () => {
+    await dbModule.upsertSiteSettings({ aiEnabled: true })
+    let feedCalls = 0
+    const slowFetch = (async (input: RequestInfo | URL) => {
+      if (String(input) === QBITAI.url) {
+        feedCalls++
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        return new Response(QBITAI_FEED, { status: 200 })
+      }
+      throw new Error(`unexpected fetch: ${String(input)}`)
+    }) as typeof fetch
+    const p1 = runAiRadar({ now: NOW, fetchImpl: slowFetch, sources: [QBITAI] })
+    const p2 = runAiRadar({ now: NOW, fetchImpl: slowFetch, sources: [QBITAI] })
+    const [r1, r2] = await Promise.all([p1, p2])
+    expect(r1.status).toBe("skipped")
+    expect(r2.status).toBe("skipped")
+    expect(r2.message).toContain("正在进行")
+    expect(feedCalls).toBe(1)
+  })
 })

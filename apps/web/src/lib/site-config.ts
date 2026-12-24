@@ -32,7 +32,7 @@ export type SiteConfig = {
   commentEnabled: boolean
   /** Projects showcase master switch (settings, DB-backed). */
   projectsEnabled: boolean
-  /** AI 情报栏目总开关（后台设置，DB-backed）。 */
+  /** 咨讯栏目总开关（后台设置，DB-backed）。 */
   aiEnabled: boolean
   /** 主题配色 — shadcn 基准色（外观面板设置）。 */
   baseColor: BaseColorName

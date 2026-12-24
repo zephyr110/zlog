@@ -34,7 +34,7 @@ export async function GET() {
     urls.push({ url: `${siteUrl}/projects`, changefreq: "weekly", priority: "0.8", lastmod: today })
   }
 
-  // AI 情报随总开关显隐：每日更新，关闭时不进 sitemap。
+  // 咨讯随总开关显隐：每日更新，关闭时不进 sitemap。
   if (site.aiEnabled) {
     urls.push({ url: `${siteUrl}/ai`, changefreq: "daily", priority: "0.8", lastmod: today })
   }

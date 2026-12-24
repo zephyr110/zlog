@@ -37,7 +37,7 @@ postsTaggedDesc: (tag: string) => `所有标记为「${tag}」的博客文章。
 home: "首页",
 about: "关于",
 projects: "项目",
-ai: "AI 情报",
+ai: "咨讯",
 navigate: "导航",
 links: "链接",
 more: "更多",

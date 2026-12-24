@@ -48,6 +48,7 @@ const okResult = {
   digestItemCount: 5,
   model: "claude-test",
   llmUsed: true,
+  lastRunAt: "2026-12-24T15:45:00.000Z",
 }
 
 const failedResult = { ...okResult, status: "failed" as const, message: "boom", llmUsed: false }
@@ -182,10 +183,19 @@ describe("GET/PUT /api/admin/ai", () => {
     )
     expect(badProvider.status).toBe(400)
 
-    const badUrl = await adminPut(
-      jsonRequest("/api/admin/ai", { llmBaseUrl: "ftp://proxy.example.com" })
-    )
-    expect(badUrl.status).toBe(400)
+    for (const badUrl of [
+      "ftp://proxy.example.com",
+      "http://proxy.example.com",
+      "https://user:pass@api.example.com/v1",
+      "https://169.254.169.254/latest/meta-data",
+      "http://[fe80::1]/v1",
+      "http://0.0.0.0:8080",
+    ]) {
+      const res = await adminPut(
+        jsonRequest("/api/admin/ai", { llmBaseUrl: badUrl })
+      )
+      expect(res.status, badUrl).toBe(400)
+    }
 
     const badJson = await adminPut(
       request("/api/admin/ai", {
@@ -196,6 +206,25 @@ describe("GET/PUT /api/admin/ai", () => {
     )
     expect(badJson.status).toBe(400)
     expect(radarDb.updateAiRadarConfig).not.toHaveBeenCalled()
+  })
+
+  it("PUT baseUrl 放行 https 与 loopback http", async () => {
+    auth.requireAuth.mockResolvedValue({ id: 1 })
+    radarDb.updateAiRadarConfig.mockImplementation(async (patch) => ({
+      ...baseConfig,
+      ...patch,
+    }))
+    for (const okUrl of [
+      "https://api.example.com/v1",
+      "http://127.0.0.1:59999",
+      "http://localhost:11434/v1",
+      "http://[::1]:8080",
+    ]) {
+      const res = await adminPut(
+        jsonRequest("/api/admin/ai", { llmBaseUrl: okUrl })
+      )
+      expect(res.status, okUrl).toBe(200)
+    }
   })
 })
 
@@ -283,13 +312,13 @@ describe("GET /api/cron/ai-news", () => {
 })
 
 describe("vercel.json 调度", () => {
-  it("每日 15:45 UTC（上海 23:45）触发 ai-news", () => {
+  it("每日 14:45 UTC（上海 22:45）触发 ai-news", () => {
     const json = JSON.parse(
       readFileSync(fileURLToPath(new URL("../vercel.json", import.meta.url)), "utf8")
     )
     expect(json.crons).toContainEqual({
       path: "/api/cron/ai-news",
-      schedule: "45 15 * * *",
+      schedule: "45 14 * * *",
     })
   })
 })

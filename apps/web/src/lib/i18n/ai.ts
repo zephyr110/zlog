@@ -3,9 +3,9 @@
 import type { LocaleMessages } from "./locale-messages"
 
 const zh = {
-  title: "AI 情报",
+  title: "咨讯",
   description: "每日 AI 行业精选：应用开发、学术研究与投资商业。",
-  empty: "暂无 AI 情报",
+  empty: "暂无咨讯",
   emptyHint: "每日精选摘要生成后会出现在这里。",
   trackEngineering: "应用开发",
   trackResearch: "学术研究",

@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache"
 import { validateSharedSecret } from "@/lib/desktop-auth"
 import { runAiRadar } from "@/lib/ai-radar/run"
 
-// 每日抓取 + 生成摘要；最坏情况 = 抓源 20s + LLM 30s，给 Vercel maxDuration 60s 留余量。
+// 每日抓取 + 生成摘要；最坏情况 = 抓源 12s + LLM 25s，给 Vercel maxDuration 60s 留余量。
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
 

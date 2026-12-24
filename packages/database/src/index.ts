@@ -77,6 +77,7 @@ export {
   markAiRadarItemsDigested,
   deleteAiRadarItemsOlderThan,
   upsertAiRadarDigest,
+  replaceAiRadarDigest,
   getAiRadarDigestByDate,
   listAiRadarDigests,
   getAiRadarConfig,

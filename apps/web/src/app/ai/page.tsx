@@ -75,16 +75,23 @@ export default async function AiRadarPage() {
                 aria-labelledby={`ai-digest-${digest.digestDate}`}
               >
                 <div className="mb-8 flex items-center gap-4">
-                  <time
+                  <h2
                     id={`ai-digest-${digest.digestDate}`}
-                    dateTime={digest.digestDate}
                     className="font-mono text-sm font-medium tracking-wider text-foreground tabular-nums"
                   >
-                    {digest.digestDate}
-                  </time>
+                    <time dateTime={digest.digestDate}>{digest.digestDate}</time>
+                  </h2>
                   <span className="h-px flex-1 bg-border" />
                 </div>
-                <div className="grid gap-6 lg:grid-cols-3">
+                <div
+                  className={
+                    digest.parsed.tracks.length >= 3
+                      ? "grid gap-6 lg:grid-cols-3"
+                      : digest.parsed.tracks.length === 2
+                        ? "grid gap-6 md:grid-cols-2"
+                        : "grid gap-6"
+                  }
+                >
                   {digest.parsed.tracks.map((track) => (
                     <article
                       key={track.track}
@@ -95,7 +102,10 @@ export default async function AiRadarPage() {
                         <Trans k={TRACK_KEYS[track.track]} />
                       </h3>
                       {track.summary && (
-                        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                        <p
+                          lang="zh"
+                          className="mt-3 text-sm leading-relaxed text-muted-foreground"
+                        >
                           {track.summary}
                         </p>
                       )}
@@ -113,12 +123,15 @@ export default async function AiRadarPage() {
                               </span>
                             </a>
                             {item.comment && (
-                              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                              <p
+                                lang="zh"
+                                className="mt-1.5 text-sm leading-relaxed text-muted-foreground"
+                              >
                                 {item.comment}
                               </p>
                             )}
                             {item.sourceName && (
-                              <p className="mt-2 font-mono text-[11px] text-muted-foreground/60">
+                              <p className="mt-2 font-mono text-xs text-muted-foreground">
                                 {item.sourceName}
                               </p>
                             )}

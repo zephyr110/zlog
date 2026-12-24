@@ -188,7 +188,7 @@ export function Header({ categories }: { categories: NavCategory[] }) {
               </NavLink>
             )}
 
-            {/* AI 情报（总开关控制入口） */}
+            {/* 咨讯（总开关控制入口） */}
             {site.aiEnabled && (
               <NavLink href="/ai" active={pathname === "/ai"}>
                 {t("site.ai")}

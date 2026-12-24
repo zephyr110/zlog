@@ -8,7 +8,7 @@
     },
     {
       "path": "/api/cron/ai-news",
-      "schedule": "45 15 * * *"
+      "schedule": "45 14 * * *"
     }
   ],
   "redirects": [

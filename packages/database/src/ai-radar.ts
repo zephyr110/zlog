@@ -1,7 +1,7 @@
-import { type Db, requireDb, nowIsoSql } from "./db"
+import { type Db, type DbStatement, requireDb, nowIsoSql } from "./db"
 
 // ── Schema ──────────────────────────────────────────────────────────────
-// AI 情报：抓取的原始条目、每日精选摘要快照、后台 LLM 配置（单例）。
+// AI Radar（咨讯）：抓取的原始条目、每日精选摘要快照、后台 LLM 配置（单例）。
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS ai_radar_items (
@@ -198,21 +198,34 @@ export async function insertAiRadarItems(
   return results.reduce((sum, r) => sum + r.rowsAffected, 0)
 }
 
-/** 摘要候选：未进过任何摘要、且发布于 sinceIso 之后的条目（新→旧）。 */
+/**
+ * 摘要候选：未进过任何摘要（或仅进过 includeDigestDate 指定的当天摘要：
+ * 重生成当天摘要时旧入选条目仍可参与）、且发布于 sinceIso 之后的条目（新→旧）。
+ */
 export async function listAiRadarCandidateItems(opts: {
   sinceIso: string
   limit?: number
+  includeDigestDate?: string
 }): Promise<AiRadarItem[]> {
   const db = requireDb()
   await ensureTable(db)
   const limit = Math.max(1, Math.min(opts.limit ?? 400, 1000))
-  const res = await db.execute({
-    sql: `SELECT ${ITEM_COLS} FROM ai_radar_items
-          WHERE digest_date IS NULL AND published_at >= ?
-          ORDER BY published_at DESC
-          LIMIT ?`,
-    args: [opts.sinceIso, limit],
-  })
+  const includeDate = opts.includeDigestDate?.trim()
+  const res = includeDate
+    ? await db.execute({
+        sql: `SELECT ${ITEM_COLS} FROM ai_radar_items
+              WHERE (digest_date IS NULL OR digest_date = ?) AND published_at >= ?
+              ORDER BY published_at DESC
+              LIMIT ?`,
+        args: [includeDate, opts.sinceIso, limit],
+      })
+    : await db.execute({
+        sql: `SELECT ${ITEM_COLS} FROM ai_radar_items
+              WHERE digest_date IS NULL AND published_at >= ?
+              ORDER BY published_at DESC
+              LIMIT ?`,
+        args: [opts.sinceIso, limit],
+      })
   return res.rows.map((row) => rowToItem(row as unknown as Record<string, unknown>))
 }
 
@@ -269,6 +282,49 @@ export async function upsertAiRadarDigest(input: {
   })
   const saved = await getAiRadarDigestByDate(input.digestDate)
   if (!saved) throw new Error("ai_radar_digests row missing after upsert")
+  return saved
+}
+
+/**
+ * 原子替换某日摘要：写快照 + 解除该日旧条目标记 + 标记本次入选条目。
+ * 三句在同一个 batch 事务里，避免并发/中断留下「摘要是新版、条目标记是旧版」。
+ */
+export async function replaceAiRadarDigest(input: {
+  digestDate: string
+  content: string
+  model: string
+  inputCount: number
+  pickIds: number[]
+}): Promise<AiRadarDigest> {
+  const db = requireDb()
+  await ensureTable(db)
+  const statements: DbStatement[] = [
+    {
+      sql: `INSERT INTO ai_radar_digests
+              (digest_date, content, model, input_count, generated_at)
+            VALUES (?, ?, ?, ?, ${nowIsoSql(db)})
+            ON CONFLICT (digest_date) DO UPDATE SET
+              content = excluded.content,
+              model = excluded.model,
+              input_count = excluded.input_count,
+              generated_at = excluded.generated_at`,
+      args: [input.digestDate, input.content, input.model, input.inputCount],
+    },
+    {
+      sql: "UPDATE ai_radar_items SET digest_date = NULL WHERE digest_date = ?",
+      args: [input.digestDate],
+    },
+  ]
+  if (input.pickIds.length > 0) {
+    const placeholders = input.pickIds.map(() => "?").join(", ")
+    statements.push({
+      sql: `UPDATE ai_radar_items SET digest_date = ? WHERE id IN (${placeholders})`,
+      args: [input.digestDate, ...input.pickIds],
+    })
+  }
+  await db.batch(statements)
+  const saved = await getAiRadarDigestByDate(input.digestDate)
+  if (!saved) throw new Error("ai_radar_digests row missing after replace")
   return saved
 }
 

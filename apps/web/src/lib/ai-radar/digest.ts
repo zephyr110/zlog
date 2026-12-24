@@ -1,7 +1,7 @@
 import { z } from "zod"
 import type { AiRadarItem, AiRadarTrack } from "@zlog/database"
 import { sourceDisplayName } from "./sources"
-import { truncateText } from "./parse-feed"
+import { normalizeDedupeUrl, truncateText } from "./parse-feed"
 
 export const AI_RADAR_TRACKS: AiRadarTrack[] = [
   "engineering",
@@ -43,9 +43,14 @@ export function selectDigestCandidates(
   perTrackCap = MAX_PROMPT_ITEMS_PER_TRACK
 ): AiRadarItem[] {
   const lists = new Map<AiRadarTrack, AiRadarItem[]>()
+  const seenUrls = new Set<string>()
   for (const item of items) {
+    // arXiv 交叉收录等同一链接会有多行，只留最新一条，避免占满精选名额
+    const urlKey = normalizeDedupeUrl(item.url)
+    if (urlKey && seenUrls.has(urlKey)) continue
     const list = lists.get(item.track) ?? []
     if (list.length >= perTrackCap) continue
+    if (urlKey) seenUrls.add(urlKey)
     list.push(item)
     lists.set(item.track, list)
   }
@@ -53,7 +58,7 @@ export function selectDigestCandidates(
 }
 
 const SYSTEM_PROMPT =
-  "你是一位资深 AI 行业情报编辑，负责从当日候选条目中筛选真正重要的信息并撰写简洁中文点评。只输出合法 JSON。"
+  "你是一位资深 AI 行业编辑，负责从候选条目中筛选真正重要的信息并撰写简洁中文点评。只输出合法 JSON。"
 
 export function buildDigestPrompt(
   candidates: AiRadarItem[],
@@ -73,7 +78,7 @@ export function buildDigestPrompt(
   }).join("\n\n")
 
   const user = `日期：${digestDate}（Asia/Shanghai）
-以下是过去 24 小时抓取的 AI 相关候选条目（按三条线分组，id 为系统内部编号）。
+以下是最近抓取的 AI 相关候选条目（按三条线分组，id 为系统内部编号）。
 
 ${sections}
 
@@ -135,6 +140,7 @@ export function normalizeDigestResponse(
 
   const byId = new Map(candidates.map((item) => [item.id, item]))
   const tracks: AiDigestTrack[] = []
+  const seenUrls = new Set<string>()
 
   for (const track of AI_RADAR_TRACKS) {
     const entry = parsed.data.tracks?.[track]
@@ -148,9 +154,12 @@ export function normalizeDigestResponse(
       if (id === null || seen.has(id)) continue
       const candidate = byId.get(id)
       if (!candidate || candidate.track !== track) continue
+      const urlKey = normalizeDedupeUrl(candidate.url)
+      if (urlKey && seenUrls.has(urlKey)) continue
       const comment = truncateText(collapse(pick.comment ?? ""), 160)
       if (!comment) continue
       seen.add(id)
+      if (urlKey) seenUrls.add(urlKey)
       items.push({
         itemId: candidate.id,
         title: candidate.title,
