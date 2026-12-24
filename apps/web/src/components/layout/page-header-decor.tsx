@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils"
 
 export type PageHeaderDecorVariant =
   | "about"
+  | "ai"
   | "archive"
   | "projects"
   | "series"
@@ -33,6 +34,7 @@ export function PageHeaderDecor({ variant, icon, label }: PageHeaderDecorProps) 
       {variant === "series" && <SeriesArt />}
       {variant === "projects" && <ProjectsArt />}
       {variant === "about" && <AboutArt />}
+      {variant === "ai" && <AiArt />}
     </DecorShell>
   )
 }
@@ -358,6 +360,53 @@ function ProjectsArt() {
       ))}
       <circle cx="164" cy="126" r="4" className="fill-primary/60" />
     </svg>
+  )
+}
+
+function AiArt() {
+  return (
+    <div className="relative flex size-[80%] items-center justify-center">
+      <svg viewBox="0 0 200 200" className="absolute inset-0 size-full overflow-visible">
+        {/* Radar rings + crosshair */}
+        <circle cx="100" cy="100" r="78" fill="none" stroke="currentColor" className="text-foreground/10" />
+        <circle
+          cx="100"
+          cy="100"
+          r="54"
+          fill="none"
+          stroke="currentColor"
+          className="text-foreground/[0.08]"
+          strokeDasharray="1 6"
+        />
+        <circle cx="100" cy="100" r="30" fill="none" stroke="currentColor" className="text-foreground/10" />
+        <line x1="100" y1="14" x2="100" y2="186" stroke="currentColor" className="text-foreground/[0.06]" />
+        <line x1="14" y1="100" x2="186" y2="100" stroke="currentColor" className="text-foreground/[0.06]" />
+        <path
+          d="M100 22 A78 78 0 0 1 156 45"
+          fill="none"
+          stroke="currentColor"
+          className="text-primary/40"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        {/* Signal blips */}
+        <circle cx="140" cy="70" r="9" fill="none" stroke="currentColor" className="text-primary/30 motion-safe:animate-[decor-pulse_3.2s_ease-in-out_infinite]" />
+        <circle cx="140" cy="70" r="3" className="fill-primary/70" />
+        <circle cx="66" cy="132" r="2" className="fill-primary/50" />
+        <circle cx="124" cy="136" r="2.5" className="fill-foreground/30" />
+        <circle cx="78" cy="64" r="1.8" className="fill-foreground/25" />
+      </svg>
+      {/* Rotating sweep */}
+      <div className="absolute inset-[11%] rounded-full motion-safe:animate-[decor-orbit_7s_linear_infinite]">
+        <div
+          className="absolute inset-0 rounded-full"
+          style={{
+            background:
+              "conic-gradient(from 0deg, transparent 0deg, transparent 292deg, color-mix(in oklab, var(--color-primary) 28%, transparent) 360deg)",
+          }}
+        />
+      </div>
+    </div>
   )
 }
 

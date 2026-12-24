@@ -518,6 +518,46 @@ categoryLimitReached: (max: number) => `最多 ${max} 个分类`,
 categoryConflictReloaded: "列表已在其他窗口修改，已重新加载",
 retry: "重试",
 save: "保存",
+aiRadarPage: "AI 情报",
+aiRadarPageDesc: "前台「AI 情报」页的展示开关、LLM 配置与每日摘要生成。",
+aiRadarEnabled: "在前台展示 AI 情报页",
+aiRadarEnabledHint:
+  "关闭后前台导航不再出现入口，/ai 页面不可访问，每日定时任务也会跳过抓取。",
+aiRadarRunNow: "立即生成今日摘要",
+aiRadarRunning: "生成中...",
+aiRadarRunHint:
+  "手动运行不受展示开关影响；每次运行会抓取最新条目，当天已有摘要时不会覆盖。",
+aiRadarRunFailed: "生成摘要失败",
+aiRadarRunDone: "已完成",
+aiLlmTitle: "LLM 配置",
+aiLlmDesc: "用于每日筛选重要条目并撰写三线摘要。",
+aiLlmProvider: "接口类型",
+aiLlmProviderHint:
+  "支持 Anthropic Messages API 与 OpenAI 兼容的 Chat Completions 接口。",
+aiLlmProviderOpenai: "OpenAI 兼容",
+aiLlmApiKey: "API Key",
+aiLlmApiKeyHint:
+  "Key 仅保存在服务端，保存后不再回显；留空表示保持现有 Key 不变。",
+aiLlmApiKeySetHint: "已保存 API Key（不回显）；填写新值可替换。",
+aiLlmApiKeyPlaceholder: "sk-...",
+aiLlmApiKeySetPlaceholder: "输入新 Key 以替换已保存的值",
+aiLlmClearKey: "清除已保存的 Key",
+aiLlmKeyCleared: "API Key 已清除",
+aiLlmModel: "模型",
+aiLlmModelHint:
+  "留空使用默认模型（Anthropic：claude-haiku-4-5-20251001；OpenAI 兼容：gpt-4o-mini）。",
+aiLlmBaseUrl: "API 地址（可选）",
+aiLlmBaseUrlHint:
+  "留空使用官方地址；自建代理或兼容服务请填其根地址，如 https://api.deepseek.com/v1。",
+aiLlmSave: "保存 LLM 配置",
+aiLlmSaved: "LLM 配置已保存",
+aiLlmLoadFailed: "加载 LLM 配置失败",
+aiLastRunTitle: "最近一次运行",
+aiLastRunEmpty:
+  "尚无运行记录。每天 23:45（北京时间）定时运行，也可以点击右上角立即生成。",
+aiRunStatusOk: "成功",
+aiRunStatusSkipped: "已跳过",
+aiRunStatusFailed: "失败",
 
 } as const
 
@@ -1057,6 +1097,49 @@ categoryConflictReloaded:
   "The list changed in another window — reloaded",
 retry: "Retry",
 save: "Save",
+aiRadarPage: "AI Radar",
+aiRadarPageDesc:
+  "Visibility switch, LLM configuration, and daily digest generation for the public AI Radar page.",
+aiRadarEnabled: "Show the AI Radar page on the site",
+aiRadarEnabledHint:
+  "When off, the public nav loses this entry, /ai becomes unavailable, and the daily cron skips ingestion.",
+aiRadarRunNow: "Generate today’s digest",
+aiRadarRunning: "Generating...",
+aiRadarRunHint:
+  "Manual runs ignore the visibility switch; each run ingests fresh items and never overwrites an existing digest for the same day.",
+aiRadarRunFailed: "Failed to generate digest",
+aiRadarRunDone: "Done",
+aiLlmTitle: "LLM configuration",
+aiLlmDesc:
+  "Used to pick the important items and write the three-track daily digest.",
+aiLlmProvider: "API type",
+aiLlmProviderHint:
+  "Supports the Anthropic Messages API and OpenAI-compatible Chat Completions endpoints.",
+aiLlmProviderOpenai: "OpenAI-compatible",
+aiLlmApiKey: "API key",
+aiLlmApiKeyHint:
+  "The key is stored server-side and never shown again; leave blank to keep the current key.",
+aiLlmApiKeySetHint:
+  "An API key is saved (hidden); enter a new value to replace it.",
+aiLlmApiKeyPlaceholder: "sk-...",
+aiLlmApiKeySetPlaceholder: "Enter a new key to replace the saved one",
+aiLlmClearKey: "Clear saved key",
+aiLlmKeyCleared: "API key cleared",
+aiLlmModel: "Model",
+aiLlmModelHint:
+  "Leave blank for the default model (Anthropic: claude-haiku-4-5-20251001; OpenAI-compatible: gpt-4o-mini).",
+aiLlmBaseUrl: "API base URL (optional)",
+aiLlmBaseUrlHint:
+  "Leave blank for the official endpoint; for proxies or compatible services use their root URL, e.g. https://api.deepseek.com/v1.",
+aiLlmSave: "Save LLM configuration",
+aiLlmSaved: "LLM configuration saved",
+aiLlmLoadFailed: "Failed to load LLM configuration",
+aiLastRunTitle: "Last run",
+aiLastRunEmpty:
+  "No runs yet. It runs daily at 23:45 Beijing time, or trigger it now from the top-right button.",
+aiRunStatusOk: "Succeeded",
+aiRunStatusSkipped: "Skipped",
+aiRunStatusFailed: "Failed",
 
 } as const satisfies LocaleMessages<typeof zh>
 

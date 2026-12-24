@@ -17,6 +17,7 @@ type TranslateFn = <P extends TranslationPath>(path: P) => TranslationValueAt<P>
 /** Exact pathname → i18n key for the page segment of `Brand | Page`. */
 const TITLE_KEYS: Record<string, TranslationPath> = {
   "/archive": "archive.title",
+  "/ai": "ai.title",
   "/timeline": "timeline.title",
   "/about": "about.title",
   "/admin/login": "admin.loginTitle",

@@ -70,6 +70,7 @@ export const updateSchema = z.object({
   gitWrappedUsername: optionalGitWrappedUsername.optional(),
   commentEnabled: z.boolean().optional(),
   projectsEnabled: z.boolean().optional(),
+  aiEnabled: z.boolean().optional(),
   baseColor: z.enum(BASE_COLOR_IDS).optional(),
   themeColor: z.enum(THEME_COLOR_IDS).optional(),
   /** /about「关于我」正文（中/英）。空行分段；空串 = 前台用内置默认文案。 */

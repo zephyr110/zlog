@@ -30,6 +30,7 @@ type SiteSettingsDto = {
   gitWrappedUsername: string
   commentEnabled: boolean
   projectsEnabled: boolean
+  aiEnabled: boolean
   baseColor: BaseColorName
   themeColor: ThemeColorName
   aboutContent: string
@@ -71,6 +72,7 @@ export function siteConfigFromRow(
     gitWrappedUsername: row.gitWrappedUsername,
     commentEnabled: row.commentEnabled,
     projectsEnabled: row.projectsEnabled,
+    aiEnabled: row.aiEnabled,
     // 成员校验兜底：手改 DB 的脏值不能把 data-* 属性带崩。
     baseColor: isBaseColorName(row.baseColor)
       ? row.baseColor
@@ -100,6 +102,7 @@ export function toSettingsDto(config: SiteConfig): SiteSettingsDto {
     gitWrappedUsername: config.gitWrappedUsername,
     commentEnabled: config.commentEnabled,
     projectsEnabled: config.projectsEnabled,
+    aiEnabled: config.aiEnabled,
     baseColor: config.baseColor,
     themeColor: config.themeColor,
     aboutContent: config.aboutContent,
@@ -131,6 +134,7 @@ async function loadCachedConfig(): Promise<
     gitWrappedUsername: config.gitWrappedUsername,
     commentEnabled: config.commentEnabled,
     projectsEnabled: config.projectsEnabled,
+    aiEnabled: config.aiEnabled,
     baseColor: config.baseColor,
     themeColor: config.themeColor,
     aboutContent: config.aboutContent,
@@ -168,6 +172,8 @@ export const getSiteConfig = cache(async (): Promise<SiteConfig> => {
       // ?? default: 同 commentEnabled —— 跨部署旧缓存条目缺此字段时
       // undefined 会被读成「关闭」,用默认值兜底（本项目默认即 false）。
       projectsEnabled: cached.projectsEnabled ?? defaultSiteConfig.projectsEnabled,
+      // ?? default: 同 projectsEnabled —— 旧缓存条目缺此字段时默认关闭。
+      aiEnabled: cached.aiEnabled ?? defaultSiteConfig.aiEnabled,
       // ?? default: 跨部署旧缓存条目没有配色字段——undefined 会渲染出
       // 无效的 data-* 值，用默认兜底（同 commentEnabled 先例）。
       baseColor: cached.baseColor ?? defaultSiteConfig.baseColor,

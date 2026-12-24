@@ -34,6 +34,7 @@ const fullRow: SiteSettingsRecord = {
   gitWrappedUsername: "octocat",
   commentEnabled: true,
   projectsEnabled: false,
+  aiEnabled: true,
   baseColor: "slate",
   themeColor: "blue",
   aboutContent: "自定义中文正文",
@@ -65,6 +66,12 @@ describe("getSiteConfig：缓存链路的新增字段", () => {
     state.record = fullRow
     const config = await getSiteConfig()
     expect(config.gitWrappedUsername).toBe("octocat")
+  })
+
+  it("DB 行的 aiEnabled 经 loadCachedConfig 透传后原样读出", async () => {
+    state.record = fullRow
+    const config = await getSiteConfig()
+    expect(config.aiEnabled).toBe(true)
   })
 
   it("nav_categories 为 NULL → 内置分类（未自定义）", async () => {
@@ -110,11 +117,13 @@ describe("getSiteConfig：缓存链路的新增字段", () => {
     delete stale.gitWrappedUsername
     delete stale.navCategories
     delete stale.navCategoriesCustomized
+    delete stale.aiEnabled
     delete stale.siteUrl
     delete stale.ogImage
 
     state.staleCache = stale
     const config = await getSiteConfig()
+    expect(config.aiEnabled).toBe(false)
     expect(config.baseColor).toBe("neutral")
     expect(config.themeColor).toBe("default")
     expect(config.aboutContent).toBe("")

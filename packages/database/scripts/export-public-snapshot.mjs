@@ -125,6 +125,10 @@ try {
     // 用 DROP TABLE IF EXISTS：旧库可能还没懒建这张表，DELETE 会因 no such
     // table 失败；公开快照不需要该表。
     ["DROP TABLE IF EXISTS admin_refresh_tokens", "admin_refresh_tokens"],
+    // AI 情报三表不进公开快照：配置表含后台 LLM API Key，摘要与条目仅线上生成。
+    ["DROP TABLE IF EXISTS ai_radar_config", "ai_radar_config"],
+    ["DROP TABLE IF EXISTS ai_radar_items", "ai_radar_items"],
+    ["DROP TABLE IF EXISTS ai_radar_digests", "ai_radar_digests"],
     [`DELETE FROM posts WHERE NOT (${PUBLIC_POSTS})`, "non-public posts"],
     ["DELETE FROM comments WHERE post_slug NOT IN (SELECT slug FROM posts)", "orphan comments"],
     ["UPDATE comments SET author_email = '', ip_hash = ''", "comment privacy fields"],
@@ -139,6 +143,10 @@ try {
       "SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'admin_refresh_tokens'",
       "admin_refresh_tokens",
     ],
+    ...["ai_radar_config", "ai_radar_items", "ai_radar_digests"].map((name) => [
+      `SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = '${name}'`,
+      name,
+    ]),
     [`SELECT COUNT(*) AS n FROM posts WHERE NOT (${PUBLIC_POSTS})`, "non-public posts"],
     ["SELECT COUNT(*) AS n FROM comments WHERE post_slug NOT IN (SELECT slug FROM posts)", "orphan comments"],
     ["SELECT COUNT(*) AS n FROM comments WHERE author_email <> '' OR ip_hash <> ''", "comment privacy fields"],

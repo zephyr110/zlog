@@ -28,6 +28,15 @@ describe("projects showcase default", () => {
   })
 })
 
+describe("ai radar default", () => {
+  it("fresh tables default ai_enabled to off (no public /ai page or cron work)", () => {
+    expect(src).toMatch(/ai_enabled INTEGER NOT NULL DEFAULT 0/)
+    expect(src).toMatch(
+      /patch\.aiEnabled !== undefined\) add\("ai_enabled", patch\.aiEnabled \? 1 : 0\)/
+    )
+  })
+})
+
 describe("about content default", () => {
   it("fresh tables default about content to empty (front end falls back to i18n)", () => {
     expect(src).toMatch(/\n {2}about_content TEXT NOT NULL DEFAULT '',/)

@@ -12,6 +12,7 @@ import {
   House,
   Menu,
   PanelLeft,
+  Radar,
   Rss,
   Search,
   UserRound,
@@ -309,6 +310,16 @@ function ReadingSidebar({
             label: t("site.projects"),
             icon: FolderGit2,
             active: pathname === "/projects",
+          },
+        ]
+      : []),
+    ...(site.aiEnabled
+      ? [
+          {
+            href: "/ai",
+            label: t("site.ai"),
+            icon: Radar,
+            active: pathname === "/ai",
           },
         ]
       : []),

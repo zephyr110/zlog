@@ -34,6 +34,11 @@ export async function GET() {
     urls.push({ url: `${siteUrl}/projects`, changefreq: "weekly", priority: "0.8", lastmod: today })
   }
 
+  // AI 情报随总开关显隐：每日更新，关闭时不进 sitemap。
+  if (site.aiEnabled) {
+    urls.push({ url: `${siteUrl}/ai`, changefreq: "daily", priority: "0.8", lastmod: today })
+  }
+
   const postUrls = posts.map((post) => ({
     url: `${siteUrl}/posts/${encodeURIComponent(post.slug)}`,
     lastmod: (post.updated || post.date).slice(0, 10),

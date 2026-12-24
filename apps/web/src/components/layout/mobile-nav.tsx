@@ -20,10 +20,12 @@ const navLinks: {
   href: string
   i18nKey: TranslationPath
   requiresProjects?: boolean
+  requiresAi?: boolean
 }[] = [
   { href: "/", i18nKey: "site.home" },
   { href: "/archive", i18nKey: "site.archive" },
   { href: "/projects", i18nKey: "site.projects", requiresProjects: true },
+  { href: "/ai", i18nKey: "site.ai", requiresAi: true },
   { href: "/about", i18nKey: "site.about" },
 ]
 
@@ -70,7 +72,11 @@ export function MobileNav({
       <div className="fixed inset-x-0 top-[var(--header-h)] z-50 md:hidden border-b bg-background/95 backdrop-blur-xl animate-in slide-in-from-top-1 duration-200 shadow-lg shadow-black/5">
         <nav className="container mx-auto px-4 py-3 space-y-1">
           {navLinks
-            .filter((link) => !link.requiresProjects || site.projectsEnabled)
+            .filter(
+              (link) =>
+                (!link.requiresProjects || site.projectsEnabled) &&
+                (!link.requiresAi || site.aiEnabled)
+            )
             .map((link) => (
             <Link
               key={link.href}
