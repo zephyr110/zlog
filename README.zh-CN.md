@@ -36,7 +36,8 @@
 - **文章目录** — 宽屏下正文右侧吸顶滚动的目录（滚动高亮当前小节），窄屏折叠到正文上方；Web 与桌面端阅读视图一致
 - **后台 CMS** — 在 `/admin` 撰写、编辑、发布、删除文章（Vercel / 本地 `pnpm dev`）
 - **自定义导航** — 在后台定义、排序主题分类并为其选择图标；顶栏导航、主题页与归档分组共用同一套定义（最多 20 个，可随时恢复默认）
-- **模块设置集中管理** — 导航分类、关于页、项目展示与 Git Wrapped 统一收在 `/admin/modules` 的页签面板
+- **模块设置集中管理** — 导航分类、关于页、项目展示、咨讯与 Git Wrapped 统一收在 `/admin/modules` 的页签面板
+- **咨讯（AI Radar）** — 可选的前台 `/ai` 页：每天由 LLM 从 13 个 RSS/API 源（量子位、Latent Space、Simon Willison、arXiv、GitHub Trending、Crunchbase News 等）中精选，按应用开发 / 学术研究 / 投资商业三条线生成每日摘要；LLM 提供方（Anthropic 或 OpenAI 兼容）、API Key 与手动生成都在 `/admin/modules` 配置（Key 存数据库，接口不回显）；Vercel Cron `/api/cron/ai-news` 每天 14:45 UTC（北京 22:45）经 `CRON_SECRET` 鉴权后自动更新。默认关闭——启用后 `/ai` 页与导航入口才会出现
 - **认证安全** — bcrypt (cost 12)、15 分钟 access JWT + 7 天滑动轮换 refresh token（重用检测；登出或改密即吊销）、登录失败锁定、恢复密钥
 - **媒体库** — 上传的栅格图片统一转 WebP（PNG 无损、动图 GIF 转动态 WebP、最长边不超过 4096 px，质量由 `BLOG_IMG_QUALITY` 控制，默认 85）；Neon 存储 + GitHub/jsdelivr CDN 双写
 - **自定义 Logo 与 Favicon** — 在站点设置中上传自己的 Logo，Favicon 自动跟随
@@ -70,9 +71,11 @@ pnpm monorepo：
 | 数据 | 请求时从 Neon 读取 |
 | 内容更新 | `/admin` 发布后约 60 秒内可见，**不必为发文 Redeploy** |
 | 代码更新 | push `main` → Vercel 重建应用 |
-| 凭据 | Vercel Environment Variables（`DATABASE_URL`、`SESSION_SECRET`、可选 `GA_*` / `VERCEL_*` 流量分析等） |
+| 凭据 | Vercel Environment Variables（`DATABASE_URL`、`SESSION_SECRET`、可选 `CRON_SECRET`（两个每日 Cron 的鉴权）、`GA_*` / `VERCEL_*` 流量分析等） |
 
 配置：导入仓库 → Root Directory 设为 `apps/web` → Build Command 用 `pnpm build` → 填写环境变量。**不要**在 Vercel 上跑 `pnpm export`（会丢掉 SSR 与后台）。
+
+Vercel 上的定时任务定义在 `apps/web/vercel.json`：`/api/cron/archive-analytics` 归档流量历史，`/api/cron/ai-news` 每天 14:45 UTC（北京 22:45）生成咨讯摘要；两者均由 `CRON_SECRET` 的 Bearer 鉴权，未配置时返回 503。咨讯模块另有自己的 LLM 配置：部署后在 `/admin/modules` → 咨讯 中启用开关并填入 Anthropic 或 OpenAI 兼容 API Key（存数据库，不走环境变量）。
 
 ### 2. GitHub Pages（静态导出）
 
@@ -112,8 +115,8 @@ CI 执行 `pnpm export`（`NEXT_EXPORT=true`），在**构建时**查询 Neon，
 
 **应用里有什么**
 
-- **阅读** — 完整的博客：首页、主题分类、归档、标签、系列、时间轴、项目与关于页，沿用 Web 端同款的吸顶文章目录
-- **写作** — 完整的后台面板：文章管理（草稿、定时发布、隐藏、置顶、搜索、状态/主题筛选）、媒体库、模块设置（导航分类、项目、关于页、Git Wrapped）、评论收件箱与只读流量分析
+- **阅读** — 完整的博客：首页、主题分类、归档、标签、系列、时间轴、项目、咨讯（启用后）与关于页，沿用 Web 端同款的吸顶文章目录
+- **写作** — 完整的后台面板：文章管理（草稿、定时发布、隐藏、置顶、搜索、状态/主题筛选）、媒体库、模块设置（导航分类、项目、咨讯、关于页、Git Wrapped）、评论收件箱与只读流量分析
 - **本地或云端** — 内置 standalone 服务器默认由本地 SQLite 驱动；填入 Neon 连接串后直连该 Postgres 数据库
 - **一键部署** — 在设置里粘贴 Vercel API token 即可把博客发布到 Vercel：项目、环境变量（Neon 数据库与管理员凭据）与部署全部自动配置
 

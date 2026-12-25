@@ -36,7 +36,8 @@ Live demo (visitor playground): [zlog-test.vercel.app](https://zlog-test.vercel.
 - **Article TOC** — sticky scroll-spy table of contents beside the prose on wide screens, collapsing above the article on narrow ones (web and desktop reading views)
 - **Admin CMS** — write, edit, publish, and delete posts from `/admin` (Vercel / local `pnpm dev`)
 - **Custom navigation** — define, reorder, and icon-pick topic categories in the admin panel; one definition drives the header navigation, topic pages, and archive grouping (up to 20, restore defaults anytime)
-- **Site modules in one place** — navigation, About page, projects showcase, and Git Wrapped live in one tabbed `/admin/modules` panel
+- **Site modules in one place** — navigation, About page, projects showcase, AI Radar, and Git Wrapped live in one tabbed `/admin/modules` panel
+- **AI Radar (咨讯)** — optional AI news page at `/ai`: a daily LLM-curated digest across three tracks — engineering, research, investment — drawn from 13 RSS/API sources (QbitAI, Latent Space, Simon Willison, arXiv, GitHub Trending, Crunchbase News, …); LLM provider (Anthropic or OpenAI-compatible), API key and manual run live in `/admin/modules` (the key is stored in the database and never returned by the API); Vercel Cron `/api/cron/ai-news` refreshes the digest daily at 14:45 UTC (22:45 Beijing) behind `CRON_SECRET`. Off by default — the page and nav entry appear only when enabled
 - **Hardened auth** — bcrypt (cost 12), 15-minute access JWT plus a 7-day rotating refresh token (reuse detection; revoked on logout or password change), login-failure lockout, recovery key
 - **Media library** — raster uploads are re-encoded to WebP (PNG lossless, animated GIF → animated WebP, longest edge capped at 4096 px, quality via `BLOG_IMG_QUALITY`, default 85); Neon storage + GitHub/jsdelivr CDN dual-write
 - **Custom logo & favicon** — upload your own logo in Site Settings; the favicon follows it automatically
@@ -80,10 +81,16 @@ one-time path to get a blog that anyone can visit:
    - `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` — generate the hash with
      `node -e "const b=require('bcryptjs');b.hash('YOUR_PASSWORD',10).then(h=>console.log(Buffer.from(h).toString('base64')))"`
    - `SESSION_SECRET` — `openssl rand -hex 32`
-   - `CRON_SECRET` (optional) — `openssl rand -hex 32`. Authorizes the daily
-     `/api/cron/archive-analytics` Vercel Cron that archives GA4/Vercel
-     traffic history before Vercel's 30-day retention drops it; without it
-     that route answers 503. One-click desktop deploys inject it automatically.
+   - `CRON_SECRET` (optional) — `openssl rand -hex 32`. Authorizes the two
+     daily Vercel Crons in `apps/web/vercel.json`:
+     `/api/cron/archive-analytics` (archives GA4/Vercel traffic history
+     before Vercel's 30-day retention drops it) and `/api/cron/ai-news`
+     (AI Radar daily digest, 14:45 UTC = 22:45 Beijing); without it those
+     routes answer 503. One-click desktop deploys inject it automatically.
+   - AI Radar has no env var of its own: after deploying, enable it under
+     `/admin/modules` → AI Radar and paste an Anthropic or OpenAI-compatible
+     API key there (stored in the database; the API only reports whether a
+     key is set).
 4. **Redeploy** the project after saving env vars (Deployments → ⋯ →
    Redeploy), then visit your `*.vercel.app` URL.
 
@@ -156,8 +163,8 @@ web deploy uses).
 
 **What's in the app**
 
-- **Reading** — the full blog: home, topics, archive, tags, series, timeline, projects and About, with the same sticky article TOC as the web reading view
-- **Writing** — the complete admin panel: posts (drafts, scheduled, hidden, pin, search, status/topic filters), media library, module settings (navigation categories, projects, About page, Git Wrapped), comments inbox and read-only traffic analytics
+- **Reading** — the full blog: home, topics, archive, tags, series, timeline, projects, AI Radar (when enabled) and About, with the same sticky article TOC as the web reading view
+- **Writing** — the complete admin panel: posts (drafts, scheduled, hidden, pin, search, status/topic filters), media library, module settings (navigation categories, projects, AI Radar, About page, Git Wrapped), comments inbox and read-only traffic analytics
 - **Local or cloud** — a bundled standalone server serves the app from a local SQLite database by default; paste a Neon connection string and it uses that Postgres database directly
 - **One-click deploy** — paste a Vercel API token in Settings to publish the blog to Vercel; the project, env vars (Neon database + admin credentials) and the deploy are wired up automatically
 
