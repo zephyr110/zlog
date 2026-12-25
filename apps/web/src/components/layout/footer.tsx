@@ -72,7 +72,7 @@ export function Footer() {
             </p>
           </div>
 
-          <div className="flex flex-col gap-8 sm:flex-row sm:gap-12 lg:gap-16">
+          <div className="grid grid-cols-3 gap-4 sm:flex sm:gap-12 lg:gap-16">
             {/* Quick nav */}
             <nav className="flex flex-col gap-2.5">
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground/70">
