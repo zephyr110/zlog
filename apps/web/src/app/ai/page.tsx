@@ -74,7 +74,7 @@ export default async function AiRadarPage() {
                 key={digest.digestDate}
                 aria-labelledby={`ai-digest-${digest.digestDate}`}
               >
-                <div className="mb-6 flex items-center gap-4">
+                <div className="mb-8 flex items-center gap-4">
                   <h2
                     id={`ai-digest-${digest.digestDate}`}
                     className="font-mono text-sm font-medium tracking-wider text-foreground tabular-nums"
@@ -83,51 +83,57 @@ export default async function AiRadarPage() {
                   </h2>
                   <span className="h-px flex-1 bg-border" />
                 </div>
-                <article className="overflow-hidden rounded-xl border bg-card">
-                  {digest.parsed.tracks.map((track, index) => (
-                    <div
-                      key={track.track}
-                      className={index > 0 ? "border-t border-border" : undefined}
-                    >
-                      <div className="px-5 pb-4 pt-5 sm:px-6 sm:pb-5 sm:pt-6">
-                        <h3 className="flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-widest text-primary">
-                          <span className="size-1.5 rounded-full bg-primary/70" />
-                          <Trans k={TRACK_KEYS[track.track]} />
-                        </h3>
-                        {track.summary && (
-                          <p
-                            lang="zh"
-                            className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground"
-                          >
-                            {track.summary}
-                          </p>
-                        )}
-                      </div>
-                      <ul className="divide-y divide-border/50 border-t border-border/60">
-                        {track.items.map((item) => (
+                <div className="space-y-10 sm:space-y-12">
+                  {digest.parsed.tracks.map((track) => (
+                    <section key={track.track}>
+                      <h3 className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-foreground">
+                        <span
+                          aria-hidden
+                          className="h-5 w-1 shrink-0 rounded-full bg-gradient-to-b from-primary/70 to-primary/20"
+                        />
+                        <Trans k={TRACK_KEYS[track.track]} />
+                      </h3>
+                      {track.summary && (
+                        <p
+                          lang="zh"
+                          className="mt-2.5 max-w-prose text-sm leading-relaxed text-muted-foreground"
+                        >
+                          {track.summary}
+                        </p>
+                      )}
+                      <ul className="mt-4 divide-y divide-border/50 border-y border-border/50">
+                        {track.items.map((item, index) => (
                           <li key={item.itemId || item.url}>
                             <a
                               href={item.url}
                               target="_blank"
                               rel="noopener noreferrer"
                               aria-label={item.title}
-                              className="group flex flex-col gap-1.5 px-5 py-4 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:px-6"
+                              className="group -mx-2 flex flex-col gap-1.5 rounded-md px-2 py-4 transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
                             >
-                              <div className="min-w-0">
-                                <span className="block text-sm font-medium leading-relaxed text-foreground transition-colors group-hover:text-primary">
-                                  {item.title}
+                              <div className="flex min-w-0 items-baseline gap-2">
+                                <span
+                                  aria-hidden
+                                  className="w-6 shrink-0 text-right font-mono text-xs tabular-nums text-muted-foreground"
+                                >
+                                  {index + 1}.
                                 </span>
-                                {item.comment && (
-                                  <p
-                                    lang="zh"
-                                    className="mt-1 max-w-prose text-sm leading-relaxed text-muted-foreground"
-                                  >
-                                    {item.comment}
-                                  </p>
-                                )}
+                                <div className="min-w-0">
+                                  <span className="block text-sm font-medium leading-relaxed text-foreground transition-colors group-hover:text-primary">
+                                    {item.title}
+                                  </span>
+                                  {item.comment && (
+                                    <p
+                                      lang="zh"
+                                      className="mt-1 max-w-prose text-sm leading-relaxed text-muted-foreground"
+                                    >
+                                      {item.comment}
+                                    </p>
+                                  )}
+                                </div>
                               </div>
                               {item.sourceName && (
-                                <span className="flex shrink-0 items-center gap-1 self-start font-mono text-xs text-muted-foreground sm:self-baseline">
+                                <span className="flex shrink-0 items-center gap-1 self-start pl-8 font-mono text-xs text-muted-foreground sm:self-baseline sm:pl-0">
                                   {item.sourceName}
                                   <ArrowUpRight
                                     className="size-3.5 -translate-x-1 translate-y-1 opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:transition-none"
@@ -139,9 +145,9 @@ export default async function AiRadarPage() {
                           </li>
                         ))}
                       </ul>
-                    </div>
+                    </section>
                   ))}
-                </article>
+                </div>
               </section>
             ))}
           </div>
