@@ -125,7 +125,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
                 <Link
                   key={st}
                   href={`/tags/${encodeURIComponent(st)}`}
-                  className="inline-flex items-center px-2 py-0.5 rounded-md bg-muted/50 text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors font-mono"
+                  className="inline-flex items-center px-2 py-0.5 rounded-md bg-muted/50 text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors font-mono capitalize"
                 >
                   {short}
                 </Link>

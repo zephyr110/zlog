@@ -10,7 +10,7 @@ interface TagBadgeProps {
 
 export function TagBadge({ tag, href, className }: TagBadgeProps) {
   const badge = (
-    <Badge variant="secondary" className={cn("font-normal", className)}>
+    <Badge variant="secondary" className={cn("font-normal capitalize", className)}>
       {tag}
     </Badge>
   )
