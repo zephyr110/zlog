@@ -10,13 +10,19 @@ import { siteLogoSrc } from "@/lib/site-config"
 import { SiteLogo } from "@/components/layout/site-logo"
 import { useT } from "@/components/layout/trans"
 import { NavigationMenu } from "@base-ui/react/navigation-menu"
-import { Menu, X, ChevronDown } from "lucide-react"
+import { Menu, X, ChevronDown, LayoutDashboard } from "lucide-react"
 import {
   findCategoryDef,
   localizedCategoryLabel,
 } from "@/lib/categories"
 import { CategoryIcon } from "@/lib/category-icons"
 import { SearchInput } from "@/components/layout/search-input"
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from "@/components/ui/tooltip"
+import { useAdminSession } from "@/hooks/use-admin-session"
 import { MobileNav } from "@/components/layout/mobile-nav"
 import { DesktopModeSwitch } from "@/components/desktop/desktop-mode-switch"
 import type { NavCategory } from "@/lib/nav-links"
@@ -25,6 +31,7 @@ export function Header({ categories }: { categories: NavCategory[] }) {
   const { locale, t } = useT()
   const site = useSiteConfig()
   const pathname = usePathname()
+  const loggedIn = useAdminSession()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [mobileTopicsOpen, setMobileTopicsOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -199,6 +206,26 @@ export function Header({ categories }: { categories: NavCategory[] }) {
             <NavLink href="/about" active={atAbout}>
               {t("site.about")}
             </NavLink>
+
+            {/* 站主的后台快捷入口（仅已登录可见；移动端走抽屉菜单） */}
+            {loggedIn && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Link
+                      href="/admin/dashboard"
+                      aria-label={t("site.adminEntry")}
+                      className="ml-1 hidden size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:inline-flex"
+                    >
+                      <LayoutDashboard size={18} aria-hidden />
+                    </Link>
+                  }
+                />
+                <TooltipContent side="bottom" sideOffset={6}>
+                  {t("site.adminEntry")}
+                </TooltipContent>
+              </Tooltip>
+            )}
 
             {/* Utility — search stays last at the far right; theme and
                 language live in the footer and mobile menu. */}

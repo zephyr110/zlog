@@ -106,8 +106,9 @@ function ensureSeeded(db: Db): Promise<void> {
 
 /**
  * Returns the user record, or null if the user does not exist.
- * Database errors are logged and also return null so callers surface
- * a generic "invalid credentials" response.
+ * Database errors are logged and rethrown — callers must be able to tell
+ * "user missing" (401) apart from "database unavailable" (5xx); swallowing
+ * them once turned a connection timeout into a forced admin logout.
  */
 export async function getUserByUsername(
   username: string
@@ -131,7 +132,7 @@ export async function getUserByUsername(
     }
   } catch (error) {
     console.error("[auth] user lookup failed:", error)
-    return null
+    throw error
   }
 }
 

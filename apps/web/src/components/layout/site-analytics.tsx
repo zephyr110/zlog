@@ -3,28 +3,9 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react"
 import { Analytics, type BeforeSendEvent } from "@vercel/analytics/next"
 import { GoogleAnalytics } from "@next/third-parties/google"
-import {
-  ADMIN_SESSION_EVENT,
-  ADMIN_SESSION_FLAG,
-  hasAdminSession,
-} from "@/lib/api-client"
+import { ADMIN_SESSION_FLAG, hasAdminSession } from "@/lib/api-client"
+import { useAdminSession } from "@/hooks/use-admin-session"
 import { isPublicTrafficPath } from "@/lib/analytics-paths"
-
-function subscribeAdminSession(onStoreChange: () => void) {
-  window.addEventListener("storage", onStoreChange)
-  window.addEventListener(ADMIN_SESSION_EVENT, onStoreChange)
-  return () => {
-    window.removeEventListener("storage", onStoreChange)
-    window.removeEventListener(ADMIN_SESSION_EVENT, onStoreChange)
-  }
-}
-
-/** Server snapshot must be static — root layout cannot call cookies() or
- *  GitHub Pages `next export` fails on `/_not-found`. Admin detection is
- *  client-only (+ the inline ga-disable bootstrap below). */
-function getServerAdminSnapshot() {
-  return false
-}
 
 function subscribeClientReady() {
   return () => {}
@@ -49,11 +30,7 @@ function getServerReadySnapshot() {
 export function SiteAnalytics({ gaId }: { gaId?: string }) {
   // Same-tab login/logout: ADMIN_SESSION_EVENT from setToken/clearToken.
   // Cross-tab: native `storage`.
-  const isAdmin = useSyncExternalStore(
-    subscribeAdminSession,
-    hasAdminSession,
-    getServerAdminSnapshot
-  )
+  const isAdmin = useAdminSession()
   const allowGa = !isAdmin
   const gaReady = useSyncExternalStore(
     subscribeClientReady,

@@ -11,7 +11,7 @@ import { GitWrappedSettings } from "@/components/admin/git-wrapped-settings"
 import { AiRadarSettings } from "@/components/admin/ai-radar-settings"
 import { useT } from "@/components/layout/trans"
 
-const MODULE_TABS = ["navigation", "projects", "about", "wrapped", "ai"] as const
+const MODULE_TABS = ["navigation", "projects", "ai", "about", "wrapped"] as const
 type ModuleTab = (typeof MODULE_TABS)[number]
 
 function isModuleTab(value: string | null): value is ModuleTab {
@@ -53,6 +53,11 @@ function AdminModulesContent() {
       icon: FolderGit2,
     },
     {
+      value: "ai" as const,
+      label: t("admin.aiRadarTab"),
+      icon: Radar,
+    },
+    {
       value: "about" as const,
       label: t("admin.aboutPage"),
       icon: UserRound,
@@ -61,11 +66,6 @@ function AdminModulesContent() {
       value: "wrapped" as const,
       label: t("admin.gitWrappedTitle"),
       icon: Sparkles,
-    },
-    {
-      value: "ai" as const,
-      label: t("admin.aiRadarPage"),
-      icon: Radar,
     },
   ]
 

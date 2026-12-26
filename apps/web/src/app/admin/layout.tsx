@@ -9,8 +9,10 @@ import { apiFetch, clearToken } from "@/lib/api-client"
 import { PageLoader } from "@/components/ui/page-loader"
 import { useT } from "@/components/layout/trans"
 import { cn } from "@/lib/utils"
-import { Search } from "lucide-react"
+import { CloudOff, Search } from "lucide-react"
 import { IconButton } from "@/components/ui/icon-button"
+import { EmptyState } from "@/components/ui/empty-state"
+import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import { DesktopModeSwitch } from "@/components/desktop/desktop-mode-switch"
 import { type AuthUser } from "@zlog/auth"
@@ -44,6 +46,9 @@ export default function AdminLayout({
   const [user, setUser] = useState<AuthUser | null>(null)
   const isLoginPage = pathname === "/admin/login"
   const [loading, setLoading] = useState(!isLoginPage)
+  // 认证检查撞上瞬时故障（DB/网络）时显示重试，而不是把用户登出
+  const [authError, setAuthError] = useState(false)
+  const [authAttempt, setAuthAttempt] = useState(0)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -97,6 +102,8 @@ export default function AdminLayout({
       return
     }
 
+    let cancelled = false
+
     async function checkAuth() {
       // The session token lives in an HttpOnly cookie JS can't read —
       // the server is the only authority: /api/auth/me answers 200 with
@@ -105,23 +112,38 @@ export default function AdminLayout({
         // skipAuthRedirect: the layout owns the redirect here, so the
         // apiFetch 401 interceptor doesn't race it with a hard reload.
         const res = await apiFetch("/api/auth/me", { skipAuthRedirect: true })
+        if (cancelled) return
         if (res.ok) {
           const data = await res.json()
+          if (cancelled) return
+          setAuthError(false)
           setUser(data.user)
-        } else {
+        } else if (res.status === 401) {
+          // 只有服务端明确判定会话无效才登出；5xx 是暂时故障
           await clearToken()
-          router.push("/admin/login")
+          if (!cancelled) router.push("/admin/login")
+        } else {
+          setAuthError(true)
         }
       } catch {
-        await clearToken()
-        router.push("/admin/login")
+        // 网络错误/超时/认证服务暂时不可用：保留会话，显示重试
+        if (!cancelled) setAuthError(true)
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }
 
     checkAuth()
-  }, [isLoginPage, router])
+    return () => {
+      cancelled = true
+    }
+  }, [isLoginPage, router, authAttempt])
+
+  function retryAuthCheck() {
+    setAuthError(false)
+    setLoading(true)
+    setAuthAttempt((n) => n + 1)
+  }
 
   if (loading && !isLoginPage) {
     return <PageLoader />
@@ -129,6 +151,24 @@ export default function AdminLayout({
 
   if (isLoginPage) {
     return <>{children}</>
+  }
+
+  if (authError && !user) {
+    return (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background">
+        <EmptyState
+          icon={<CloudOff className="size-8" />}
+          title={t("admin.authCheckFailed") as string}
+          description={t("admin.authCheckFailedDesc") as string}
+          action={
+            <Button variant="outline" onClick={retryAuthCheck}>
+              {t("admin.retry") as string}
+            </Button>
+          }
+          className="py-0"
+        />
+      </div>
+    )
   }
 
   if (!user) {

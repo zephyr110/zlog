@@ -6,9 +6,10 @@ import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { ThemeToggle } from "@/components/layout/theme-toggle"
 import { LanguageSwitcher } from "@/components/layout/language-switcher"
-import { ChevronDown } from "lucide-react"
+import { ChevronDown, LayoutDashboard, UserRoundKey } from "lucide-react"
 import { useT } from "@/components/layout/trans"
 import { useSiteConfig } from "@/components/layout/site-config-provider"
+import { useAdminSession } from "@/hooks/use-admin-session"
 import {
   findCategoryDef,
   localizedCategoryLabel,
@@ -50,6 +51,7 @@ export function MobileNav({
   const { locale, t } = useT()
   const site = useSiteConfig()
   const pathname = usePathname()
+  const loggedIn = useAdminSession()
   const topicsId = useId()
 
   // Escape closes the menu (the backdrop is mouse-only; keyboard users
@@ -163,6 +165,19 @@ export function MobileNav({
             </span>
             <LanguageSwitcher />
           </div>
+          <div className="my-2 mx-3 border-t" />
+          <Link
+            href={loggedIn ? "/admin/dashboard" : "/admin/login"}
+            onClick={onClose}
+            className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground transition-all duration-150 hover:text-foreground hover:bg-muted"
+          >
+            {loggedIn ? (
+              <LayoutDashboard size={16} aria-hidden />
+            ) : (
+              <UserRoundKey size={16} aria-hidden />
+            )}
+            {loggedIn ? t("admin.dashboard") : t("site.adminEntry")}
+          </Link>
         </nav>
       </div>
     </>

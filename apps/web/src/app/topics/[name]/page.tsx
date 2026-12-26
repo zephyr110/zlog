@@ -125,7 +125,7 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
                 <Link
                   key={st}
                   href={`/tags/${encodeURIComponent(st)}`}
-                  className="inline-flex items-center px-2 py-0.5 rounded-md bg-muted/50 text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors font-mono"
+                  className="inline-flex items-center px-2 py-0.5 rounded-md bg-muted/50 text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted transition-colors font-mono capitalize"
                 >
                   {short}
                 </Link>
@@ -147,14 +147,8 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
                 className="text-muted-foreground/50"
               />
             }
-            iconClassName="size-16 mb-4"
-            titleClassName="text-xl"
             title={<Trans k="category.empty" />}
-            description={
-              <span className="text-sm max-w-sm inline-block">
-                <Trans k="category.emptyDesc" />
-              </span>
-            }
+            description={<Trans k="category.emptyDesc" />}
           />
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

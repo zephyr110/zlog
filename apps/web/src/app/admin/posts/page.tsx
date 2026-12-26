@@ -157,7 +157,7 @@ function TagChips({ tags }: { tags: string[] }) {
         <Badge
           key={tag}
           variant="outline"
-          className="max-w-full truncate font-normal text-foreground"
+          className="max-w-full truncate font-normal capitalize text-foreground"
         >
           {tag}
         </Badge>

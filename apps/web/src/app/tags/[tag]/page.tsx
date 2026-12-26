@@ -99,7 +99,7 @@ export default async function TagPage({ params }: TagPageProps) {
               <Link
                 key={t}
                 href={`/tags/${encodeURIComponent(t.toLowerCase())}`}
-                className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-medium transition-all ${
+                className={`inline-flex items-center px-3 py-1 rounded-full border text-xs font-medium capitalize transition-all ${
                   isActive
                     ? "bg-primary text-primary-foreground border-primary"
                     : "bg-card text-muted-foreground hover:text-foreground hover:border-primary/30 hover:bg-primary/5"

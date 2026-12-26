@@ -83,18 +83,34 @@ function redirectToLogin(): void {
 
 // Single-flight refresh: concurrent 401s share one POST so a burst of
 // parallel requests can't rotate the refresh token several times at once.
-let refreshInFlight: Promise<boolean> | null = null
+type RefreshOutcome = "ok" | "invalid" | "error"
 
-function refreshAdminSession(): Promise<boolean> {
+let refreshInFlight: Promise<RefreshOutcome> | null = null
+
+function refreshAdminSession(): Promise<RefreshOutcome> {
   if (!refreshInFlight) {
     refreshInFlight = fetch("/api/auth/refresh", { method: "POST" })
-      .then((res) => res.ok)
-      .catch(() => false)
+      .then((res): RefreshOutcome => {
+        if (res.ok) return "ok"
+        // 只有 401 表示会话确实失效；5xx 是数据库/服务抖动，不能据此登出
+        return res.status === 401 ? "invalid" : "error"
+      })
+      .catch((): RefreshOutcome => "error")
       .finally(() => {
         refreshInFlight = null
       })
   }
   return refreshInFlight
+}
+
+/** Thrown when a 401 couldn't be resolved because the refresh endpoint was
+ *  unavailable (5xx/network) — a transient outage, not a dead session.
+ *  Callers handle it like a network error: keep the session, try again. */
+export class AuthUnavailableError extends Error {
+  constructor() {
+    super("Authentication service is temporarily unavailable")
+    this.name = "AuthUnavailableError"
+  }
 }
 
 interface ApiFetchOptions extends RequestInit {
@@ -115,8 +131,10 @@ function isAuthExempt(url: string): boolean {
  *   the browser on same-origin requests — no Authorization header needed)
  * - FormData-aware Content-Type handling
  * - 15s timeout per attempt (fetch has no default timeout)
- * - 401 → one single-flight refresh + one retry; if the refresh fails,
- *   clear the session + redirect to /admin/login
+ * - 401 → one single-flight refresh + one retry; only a definitive
+ *   rejection from the refresh endpoint (401) clears the session +
+ *   redirects to /admin/login. A transient refresh failure (5xx/network)
+ *   throws AuthUnavailableError so a database hiccup can't log the admin out.
  * - login/change-password/reset/refresh 401s are business errors or are
  *   handled by the refresh flow itself
  */
@@ -179,9 +197,14 @@ export async function apiFetch(
   }
 
   const refreshed = await refreshAdminSession()
-  if (!refreshed) {
+  if (refreshed === "invalid") {
     if (!skipAuthRedirect) redirectToLogin()
     return res
+  }
+  if (refreshed === "error") {
+    // 认证服务暂时不可用：不把 401 交回调用方（会被当成会话失效），也
+    // 不清会话——抛给调用方按网络错误处理，下次请求会重新尝试 refresh。
+    throw new AuthUnavailableError()
   }
 
   // Retry once with the same init — the browser stored the fresh access

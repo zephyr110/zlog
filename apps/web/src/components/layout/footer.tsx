@@ -1,6 +1,5 @@
 "use client"
 
-import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Rss, UserRoundKey, LayoutDashboard } from "lucide-react"
@@ -11,13 +10,13 @@ import { SiteLogo } from "@/components/layout/site-logo"
 import { useT } from "@/components/layout/trans"
 import { ThemeCycleButton } from "@/components/layout/theme-toggle"
 import { LanguageSwitcher } from "@/components/layout/language-switcher"
-import { hasAdminSession } from "@/lib/api-client"
+import { useAdminSession } from "@/hooks/use-admin-session"
 
 /**
  * Site footer — brand block + three link columns (navigate / links /
  * settings), sitting on the same soft band tone as the page banners. The
  * admin entry sits in the links column as a quiet
- * row: sign-in when signed out, dashboard when signed in.
+ * row: 管理后台 / Admin when signed out, 仪表盘 / Dashboard when signed in.
  */
 export function Footer() {
   const pathname = usePathname()
@@ -25,15 +24,7 @@ export function Footer() {
   const site = useSiteConfig()
   const logoSrc = siteLogoSrc(site)
   const githubUrl = site.social.github || defaultSiteConfig.social.github
-  const [loggedIn, setLoggedIn] = useState(false)
-
-  // The session flag lives in localStorage (the JWT itself is in an
-  // HttpOnly cookie JS can't read), so it can only be read after mount —
-  // and re-read on navigation so login/logout elsewhere reflects here.
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage is client-only; post-mount read avoids hydration mismatch
-    setLoggedIn(hasAdminSession())
-  }, [pathname])
+  const loggedIn = useAdminSession()
 
   if (pathname?.startsWith("/admin")) return null
 
@@ -80,20 +71,20 @@ export function Footer() {
               </p>
               <Link
                 href="/"
-                className="w-fit text-sm text-muted-foreground transition-colors hover:text-primary"
+                className="-my-1 w-fit py-1 text-sm text-muted-foreground transition-colors hover:text-primary"
               >
                 {t("site.home")}
               </Link>
               <Link
                 href="/archive"
-                className="w-fit text-sm text-muted-foreground transition-colors hover:text-primary"
+                className="-my-1 w-fit py-1 text-sm text-muted-foreground transition-colors hover:text-primary"
               >
                 {t("site.archive")}
               </Link>
               {site.projectsEnabled && (
                 <Link
                   href="/projects"
-                  className="w-fit text-sm text-muted-foreground transition-colors hover:text-primary"
+                  className="-my-1 w-fit py-1 text-sm text-muted-foreground transition-colors hover:text-primary"
                 >
                   {t("site.projects")}
                 </Link>
@@ -101,14 +92,14 @@ export function Footer() {
               {site.aiEnabled && (
                 <Link
                   href="/ai"
-                  className="w-fit text-sm text-muted-foreground transition-colors hover:text-primary"
+                  className="-my-1 w-fit py-1 text-sm text-muted-foreground transition-colors hover:text-primary"
                 >
                   {t("site.ai")}
                 </Link>
               )}
               <Link
                 href="/about"
-                className="w-fit text-sm text-muted-foreground transition-colors hover:text-primary"
+                className="-my-1 w-fit py-1 text-sm text-muted-foreground transition-colors hover:text-primary"
               >
                 {t("site.about")}
               </Link>
@@ -142,7 +133,7 @@ export function Footer() {
                   label={
                     loggedIn
                       ? (t("admin.dashboard"))
-                      : (t("admin.signIn"))
+                      : (t("site.adminEntry"))
                   }
                   icon={
                     loggedIn ? <LayoutDashboard size={16} /> : <UserRoundKey size={16} />
@@ -176,8 +167,9 @@ function FooterLink({
   icon: React.ReactNode
   internal?: boolean
 }) {
+  // py-1 -my-1 把命中区从 20px 撑到 28px，视觉间距不变
   const className =
-    "inline-flex w-fit items-center gap-2.5 text-sm text-muted-foreground transition-colors hover:text-primary"
+    "inline-flex w-fit items-center gap-2.5 py-1 -my-1 text-sm text-muted-foreground transition-colors hover:text-primary"
 
   return internal ? (
     <Link href={href} className={className}>

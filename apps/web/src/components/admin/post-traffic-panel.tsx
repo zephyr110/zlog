@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import { CloudOff } from "lucide-react"
 import {
   Card,
   CardAction,
@@ -146,16 +147,22 @@ export function PostTrafficPanel() {
         {loading ? (
           <PostTrafficRowsSkeleton />
         ) : error ? (
-          <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-            {t("admin.postTrafficLoadFailed")}
-          </p>
+          <AdminBlockEmpty
+            className="min-h-32"
+            icon={
+              <CloudOff
+                className="size-8 shrink-0 text-muted-foreground opacity-50"
+                aria-hidden
+              />
+            }
+            title={t("admin.loadFailed")}
+            description={t("admin.postTrafficLoadFailed")}
+          />
         ) : entries.length === 0 ? (
-          <div className="relative min-h-32">
-            <AdminBlockEmpty className="absolute inset-0" />
-            <p className="absolute inset-x-4 bottom-2 text-center text-xs text-muted-foreground">
-              {t("admin.postTrafficEmpty")}
-            </p>
-          </div>
+          <AdminBlockEmpty
+            className="min-h-32"
+            description={t("admin.postTrafficEmpty")}
+          />
         ) : (
           <ul
             className={cn(
