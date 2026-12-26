@@ -1,6 +1,11 @@
 import { type ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
+/** 空态 / 错误态文案统一排版：标题 16px 半粗前景色，描述 14px 弱化色。
+ *  AdminBlockEmpty 与手写空态共用这两个常量，别在调用处另设字号。 */
+export const EMPTY_STATE_TITLE_CLASS = "text-base font-semibold text-foreground"
+export const EMPTY_STATE_DESC_CLASS = "text-sm text-muted-foreground"
+
 interface EmptyStateProps {
   icon?: ReactNode
   /** Plain string or rich nodes (e.g. <Trans />). */
@@ -47,17 +52,13 @@ export function EmptyState({
           {icon}
         </div>
       )}
-      <TitleTag
-        className={cn(
-          "mb-2 font-semibold",
-          TitleTag === "h2" ? "text-2xl" : "text-lg",
-          titleClassName
-        )}
-      >
+      <TitleTag className={cn("mb-2", EMPTY_STATE_TITLE_CLASS, titleClassName)}>
         {title}
       </TitleTag>
       {description && (
-        <p className="mb-4 max-w-md text-muted-foreground">{description}</p>
+        <p className={cn("mb-4 max-w-md", EMPTY_STATE_DESC_CLASS)}>
+          {description}
+        </p>
       )}
       {action}
     </div>

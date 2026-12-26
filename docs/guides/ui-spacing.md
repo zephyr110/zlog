@@ -52,6 +52,13 @@
 - 骨架必须镜像实载结构的 padding、gap 与控制高度（标准控件 32、紧凑控件 28）；实载改间距或控件档位，骨架同步修改。
 - 文本占位条可以略小于真实行盒，但块级间距与容器内边距必须一致。
 
+## 空态 / 错误态文案
+
+- 标题（「暂无数据」「加载失败」等状态句）：`text-base font-semibold text-foreground`（16 / 600 / 前景色）。
+- 描述（标题下的补充说明）：`text-sm text-muted-foreground`（14 / 400 / 弱化色），`max-w-md`。
+- 标题 → 描述 8（`gap-2` 或 `mb-2`）；只有一句提示、没有独立标题时，按描述档排版。
+- 优先用共享组件：页面级空态 `EmptyState`，卡片 / 区块内 `AdminBlockEmpty`（可用 `icon` / `title` / `description` / `action`）；排版常量 `EMPTY_STATE_TITLE_CLASS` / `EMPTY_STATE_DESC_CLASS` 在 `empty-state.tsx`。调用处不要另设字号或颜色。
+
 ## 参考
 
 历史设计稿与计划：`docs/superpowers/specs/2026-08-07-admin-spacing-design.md`、`docs/superpowers/plans/2026-08-07-admin-spacing.md`；规则以本文为准。

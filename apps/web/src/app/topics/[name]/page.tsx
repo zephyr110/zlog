@@ -147,14 +147,8 @@ export default async function CategoryPage({ params }: CategoryPageProps) {
                 className="text-muted-foreground/50"
               />
             }
-            iconClassName="size-16 mb-4"
-            titleClassName="text-xl"
             title={<Trans k="category.empty" />}
-            description={
-              <span className="text-sm max-w-sm inline-block">
-                <Trans k="category.emptyDesc" />
-              </span>
-            }
+            description={<Trans k="category.emptyDesc" />}
           />
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
