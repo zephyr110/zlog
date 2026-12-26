@@ -170,4 +170,75 @@ describe("apiFetch refresh flow", () => {
     expect(res.status).toBe(500)
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
+
+  it("throws AuthUnavailableError when refresh fails with 5xx (keeps the session)", async () => {
+    let protectedCalls = 0
+    const { mod, location, fetchMock, store } = await loadApiClient((url) => {
+      if (url === "/api/auth/refresh") return jsonResponse(500)
+      if (url === "/api/data") {
+        protectedCalls += 1
+        return jsonResponse(401)
+      }
+      return jsonResponse(200)
+    })
+    store.set("zlog-admin-session", "1")
+    await expect(mod.apiFetch("/api/data")).rejects.toMatchObject({
+      name: "AuthUnavailableError",
+    })
+    expect(protectedCalls).toBe(1)
+    expect(location.href).toBe("")
+    expect(store.has("zlog-admin-session")).toBe(true)
+    expect(fetchMock.mock.calls.some(([u]) => u === "/api/auth/logout")).toBe(false)
+  })
+
+  it("throws AuthUnavailableError when the refresh request itself errors", async () => {
+    const { mod, location, fetchMock, store } = await loadApiClient((url) => {
+      if (url === "/api/auth/refresh") return Promise.reject(new TypeError("network down"))
+      return jsonResponse(401)
+    })
+    store.set("zlog-admin-session", "1")
+    await expect(mod.apiFetch("/api/data")).rejects.toBeInstanceOf(
+      mod.AuthUnavailableError
+    )
+    expect(location.href).toBe("")
+    expect(store.has("zlog-admin-session")).toBe(true)
+    expect(fetchMock.mock.calls.some(([u]) => u === "/api/auth/logout")).toBe(false)
+  })
+
+  it("throws AuthUnavailableError for skipAuthRedirect callers too", async () => {
+    let protectedCalls = 0
+    const { mod, location, store } = await loadApiClient((url) => {
+      if (url === "/api/auth/refresh") return jsonResponse(503)
+      protectedCalls += 1
+      return jsonResponse(401)
+    })
+    store.set("zlog-admin-session", "1")
+    await expect(
+      mod.apiFetch("/api/auth/me", { skipAuthRedirect: true })
+    ).rejects.toMatchObject({ name: "AuthUnavailableError" })
+    expect(protectedCalls).toBe(1)
+    expect(location.href).toBe("")
+    expect(store.has("zlog-admin-session")).toBe(true)
+  })
+
+  it("shares a failing refresh across concurrent 401s", async () => {
+    let refreshCalls = 0
+    const { mod } = await loadApiClient(async (url) => {
+      if (url === "/api/auth/refresh") {
+        refreshCalls += 1
+        await new Promise((r) => setTimeout(r, 5))
+        return jsonResponse(500)
+      }
+      return jsonResponse(401)
+    })
+    const results = await Promise.allSettled([
+      mod.apiFetch("/api/a"),
+      mod.apiFetch("/api/b"),
+    ])
+    expect(refreshCalls).toBe(1)
+    expect(results.map((r) => r.status === "rejected" && (r.reason as Error).name)).toEqual([
+      "AuthUnavailableError",
+      "AuthUnavailableError",
+    ])
+  })
 })

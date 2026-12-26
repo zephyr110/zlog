@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto"
-import { SignJWT, jwtVerify } from "jose"
+import { SignJWT, jwtVerify, type JWTPayload } from "jose"
 import bcrypt from "bcryptjs"
 import {
   getUserByUsername,
@@ -30,7 +30,7 @@ function getJwtSecret(): Uint8Array {
 
 /**
  * Resolve the password hash + version for a username from the database.
- * Returns null when the user does not exist or the database is unavailable.
+ * Returns null when the user does not exist; database errors propagate.
  */
 export async function resolveCredential(
   username: string
@@ -51,23 +51,26 @@ export async function createToken(user: AuthUser): Promise<string> {
 }
 
 export async function verifyToken(token: string): Promise<AuthUser | null> {
+  const secret = getJwtSecret()
+  let payload: JWTPayload
   try {
-    const { payload } = await jwtVerify(token, getJwtSecret())
-    // 只接受 access JWT：旧 7d token（无 typ）及其它类型一律拒绝
-    if (payload.typ !== "access") return null
-    const username = payload.username
-    if (typeof username !== "string" || !username) return null
-
-    const credential = await resolveCredential(username)
-    if (!credential) return null
-
-    const pv = payload.pv
-    if (pv !== credential.version) return null
-
-    return { username }
+    ;({ payload } = await jwtVerify(token, secret))
   } catch {
     return null
   }
+  // 只接受 access JWT：旧 7d token（无 typ）及其它类型一律拒绝
+  if (payload.typ !== "access") return null
+  const username = payload.username
+  if (typeof username !== "string" || !username) return null
+
+  // 数据库故障从这里抛出（→ 5xx），不能和「token 无效」混成 401
+  const credential = await resolveCredential(username)
+  if (!credential) return null
+
+  const pv = payload.pv
+  if (pv !== credential.version) return null
+
+  return { username }
 }
 
 export async function verifyLogin(
