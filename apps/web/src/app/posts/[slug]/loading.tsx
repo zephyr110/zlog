@@ -84,7 +84,10 @@ export default function PostLoading() {
           the swap to real content from shifting the prose sideways. */}
       <Container
         size="md"
-        className={cn("article-body", DESKTOP && "pt-6 pb-4 md:pt-8 md:pb-4")}
+        className={cn(
+          "article-body",
+          DESKTOP ? "pt-6 pb-12 md:pt-8 md:pb-12" : "pt-12 pb-0 md:pt-16 md:pb-0"
+        )}
       >
         <div className="article-body-grid">
           {/* Narrow containers: collapsed TOC bar (CSS hides it on wide ones) */}
@@ -161,7 +164,7 @@ export default function PostLoading() {
           "not available" notice — mirror that instead of flashing a
           form that can never materialize. Desktop has no comments at all. */}
       {!DESKTOP && (
-        <section className="container mx-auto max-w-5xl px-4 py-12 2xl:max-w-7xl">
+        <section className="container mx-auto max-w-5xl px-4 pb-12 2xl:max-w-7xl">
           <div className="rounded-2xl border bg-card p-6 md:p-8">
             <div className="mb-8 flex items-center gap-3">
               <Skeleton className="size-9 rounded-xl" />
@@ -202,7 +205,7 @@ export default function PostLoading() {
 
       {/* Related posts — same 3-up card grid as live */}
       <section className="border-t bg-gradient-to-b from-muted/20 to-background">
-        <div className="container mx-auto max-w-5xl px-4 py-14 2xl:max-w-7xl">
+        <div className="container mx-auto max-w-5xl px-4 py-12 2xl:max-w-7xl">
           <Skeleton className="mb-8 h-8 w-32" />
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3].map((i) => (
@@ -222,7 +225,7 @@ export default function PostLoading() {
       </section>
 
       {/* Back to archive */}
-      <div className={cn("py-8 text-center", DESKTOP && "pt-2 pb-8")}>
+      <div className="pb-12 text-center">
         <Skeleton className="mx-auto h-4 w-40" />
       </div>
     </div>

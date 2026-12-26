@@ -367,8 +367,9 @@ export function CommentSection({ slug }: { slug: string }) {
   // Hooks above must run on every render; only the output is hidden.
   if (DESKTOP_COMMENTS_UNAVAILABLE) return null
 
+  // 上间距由文章尾卡的 mb-12 提供；底部 48 接到下一个模块。
   return (
-    <section className="container mx-auto max-w-5xl px-4 py-12 2xl:max-w-7xl">
+    <section className="container mx-auto max-w-5xl px-4 pb-12 2xl:max-w-7xl">
       <div className="rounded-2xl border bg-card p-6 md:p-8">
         <div className="mb-8 flex items-center gap-3">
           <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary">

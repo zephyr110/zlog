@@ -257,10 +257,14 @@ export default async function PostPage({ params }: PostPageProps) {
           </Container>
         </header>
 
-        {/* Content — 桌面端头图已经很高，正文容器收窄上留白，底距也同步贴近导航卡 */}
+        {/* Content — 桌面端头图已经很高，正文容器收窄上留白。
+            文章尾部模块间距统一 48：底距交给下一个模块（评论 / 上下篇）的间距接管 */}
         <Container
           size="md"
-          className={cn("article-body", desktop && "pt-6 pb-4 md:pt-8 md:pb-4")}
+          className={cn(
+            "article-body",
+            desktop ? "pt-6 pb-12 md:pt-8 md:pb-12" : "pt-12 pb-0 md:pt-16 md:pb-0"
+          )}
         >
           <div className="article-body-grid">
             <ArticleToc key={post.slug} slug={post.slug} initialHeadings={tocHeadings} />
@@ -397,7 +401,7 @@ export default async function PostPage({ params }: PostPageProps) {
         {/* Related Posts */}
         {relatedPosts.length > 0 && (
           <section className="border-t bg-gradient-to-b from-muted/20 to-background">
-            <Container className="py-14">
+            <Container className="py-12">
               <h2 className="text-2xl font-bold mb-8">
                 <Trans k="post.relatedPosts" />
               </h2>
@@ -428,8 +432,8 @@ export default async function PostPage({ params }: PostPageProps) {
           </section>
         )}
 
-        {/* Back to the full article index */}
-        <div className={cn("text-center", desktop ? "pt-2 pb-8" : "py-8")}>
+        {/* Back to the full article index — 上间距由上一模块的底部 48 提供 */}
+        <div className="pb-12 text-center">
           <Link
             href="/archive"
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
