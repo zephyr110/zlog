@@ -15,9 +15,10 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { Trans } from "@/components/layout/trans"
 import { defaultLocale, t } from "@/lib/i18n"
 
-/** 线上 ISR：摘要生成后最长 60s 生效（桌面 standalone 构建注入
- *  force-dynamic，每请求实时，不受此影响）。 */
-export const revalidate = 60
+/** 线上 ISR：摘要生成后最长 10 分钟生效（60s 窗口会吃满 Vercel Hobby 的 Fluid
+ *  Active CPU；AI 写入会 revalidatePath("/ai") 即时失效）。桌面 standalone 构建注入
+ *  force-dynamic，每请求实时，不受此影响。 */
+export const revalidate = 600
 
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSiteConfig()

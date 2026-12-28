@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
       { results },
       // Content changes are rare and the response is public — a short CDN
       // cache absorbs repeat queries without staling new posts for long.
-      { headers: { "Cache-Control": "public, max-age=60" } }
+      { headers: { "Cache-Control": "public, max-age=60, s-maxage=60, stale-while-revalidate=300" } }
     )
   } catch (error) {
     console.error("Search error:", error)

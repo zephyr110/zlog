@@ -130,8 +130,8 @@ export async function POST(request: NextRequest) {
   }
 
   await savePost(post)
-  // 公开页面是 ISR 缓存（revalidate=60）：写操作后立即全站失效，
-  // 不等窗口 —— 与 api/site-settings 同款（桌面端为动态渲染，无副作用）。
+  // 公开页面是 ISR 缓存（revalidate=600）：写操作后立即全站失效，
+  // 不等 10 分钟窗口 —— 与 api/site-settings 同款（桌面端为动态渲染，无副作用）。
   revalidatePath("/", "layout")
   return NextResponse.json({ post }, { status: 201 })
 }

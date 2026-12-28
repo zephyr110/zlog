@@ -189,9 +189,10 @@ export async function GET(
       ...(fonts.length > 0 ? { fonts } : {}),
       headers: {
         // Stable URL per post but content can change on edit — cache a
-        // day at the edge, revalidate in the background after that.
+        // week at the edge (Satori render + font fetch is CPU-heavy),
+        // revalidate in the background after that.
         "Cache-Control":
-          "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+          "public, max-age=3600, s-maxage=604800, stale-while-revalidate=2592000",
       },
     }
   )
