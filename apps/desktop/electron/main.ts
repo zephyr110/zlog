@@ -627,9 +627,6 @@ async function main() {
   ipcMain.handle("app:quit", () => app.quit())
 
   // ── 一键部署到 Vercel（Go Live 面板） ────────────────────────────
-  // 流程见 docs/superpowers/specs/2026-08-15-one-click-deploy-design.md：
-  // token → 项目 → env（数据库连接串与 admin 凭据）→ 源码（官方 tag）→
-  // 上传部署 → 轮询构建 → 线上地址。全程无需 GitHub/命令行/手动 env。
   let currentDeployer: VercelDeployer | null = null
 
   ipcMain.handle("deploy:info", () => ({

@@ -1,24 +1,8 @@
 /**
- * Admin session cookies — set server-side so the tokens never reach
- * JavaScript:
- *
- * - `blog-admin-token`: short-lived access JWT (15m).
- * - `blog-admin-refresh`: 7-day sliding refresh token (opaque, hashed
- *   at rest in the database).
- *
- * - `HttpOnly`: `document.cookie` can't read them, so any XSS on the blog
- *   (e.g. a hostile uploaded SVG opened as a document) can't exfiltrate
- *   the admin tokens.
- * - `Secure`: never sent in cleartext, except from loopback origins
- *   (localhost / 127.0.0.1 / ::1), which browsers treat as trustworthy
- *   — that keeps local dev and the desktop app (http://127.0.0.1)
- *   working.
- * - `SameSite=Lax`: the cookies are withheld from cross-site POSTs, which
- *   blocks the classic form-based CSRF against the admin APIs.
- *
- * This module is deliberately client-safe (no node: imports): the web
- * client imports ADMIN_SESSION_EVENT machinery from api-client, which
- * imports this file too.
+ * Admin session cookies, set server-side so tokens never reach JS:
+ * blog-admin-token (15m access JWT) + blog-admin-refresh (7-day sliding,
+ * opaque). HttpOnly / Secure (loopback exempt) / SameSite=Lax. Client-safe
+ * (no node: imports) — api-client imports this too.
  */
 
 export const ADMIN_TOKEN_COOKIE = "blog-admin-token"

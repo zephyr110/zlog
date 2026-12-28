@@ -126,17 +126,10 @@ function isAuthExempt(url: string): boolean {
 }
 
 /**
- * fetch wrapper with:
- * - automatic cookie-based auth (the HttpOnly session cookies are sent by
- *   the browser on same-origin requests — no Authorization header needed)
- * - FormData-aware Content-Type handling
- * - 15s timeout per attempt (fetch has no default timeout)
- * - 401 → one single-flight refresh + one retry; only a definitive
- *   rejection from the refresh endpoint (401) clears the session +
- *   redirects to /admin/login. A transient refresh failure (5xx/network)
- *   throws AuthUnavailableError so a database hiccup can't log the admin out.
- * - login/change-password/reset/refresh 401s are business errors or are
- *   handled by the refresh flow itself
+ * fetch wrapper: cookie auth, FormData-aware Content-Type, 15s timeout, and
+ * 401 → single-flight refresh + one retry. Only a definitive 401 from the
+ * refresh endpoint clears the session; a transient 5xx/network failure throws
+ * AuthUnavailableError so a DB hiccup can't log the admin out.
  */
 export async function apiFetch(
   url: string,

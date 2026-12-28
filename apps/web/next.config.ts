@@ -45,37 +45,22 @@ const nextConfig: NextConfig = {
           ]
         },
       }),
-  // Monorepo hardening: pnpm links the @zlog/* workspace packages into
-  // node_modules as symlinks. transpilePackages makes Turbopack compile
-  // and watch their REAL paths (previously the watcher could silently
-  // detach from them — changes to packages/database went unnoticed until
-  // the dev server was restarted).
-  // next-mdx-remote: needed for Turbopack when the admin preview runs
-  // serialize() + MDXRemote on the client (see HashiCorp docs).
+  // pnpm 把 @zlog/* 链接成 symlink；transpilePackages 让 Turbopack 编译并
+  // 监听它们的真实路径（否则 dev 下改 packages/* 不生效）。next-mdx-remote
+  // 是 admin 预览端 serialize()+MDXRemote 在 Turbopack 下的需要。
   transpilePackages: [
     "@zlog/database",
     "@zlog/core",
     "@zlog/auth",
     "next-mdx-remote",
   ],
-  // sharp ships a native .node binary — keep it as a runtime require in
-  // serverless (Vercel) builds instead of bundling it into the server
-  // chunks, where the platform binary can fail to load and every
-  // request to a sharp-importing route 500s (e.g. /api/upload).
+  // sharp 的 .node 原生二进制在 Vercel 服务端 chunk 里会加载失败（/api/upload 500）。
   serverExternalPackages: ["sharp", "undici"],
-  // Pin the Turbopack root to the pnpm workspace root. The auto-detector
-  // walks up for a lockfile and can pick a stray one above the repo
-  // (e.g. ~/package-lock.json), setting a root that excludes
-  // packages/* — which is what breaks @zlog/* resolution. An explicit
-  // root must cover the workspace root (parent of apps/ and packages/),
-  // NOT apps/web itself.
+  // 显式钉住 workspace 根：自动探测会向上找到 ~/ 的孤儿 lockfile，root 排除
+  // packages/* 后 @zlog/* 无法解析。
   turbopack: {
-    // __dirname is apps/web; the workspace root is two levels up.
     root: path.join(__dirname, "../.."),
   },
-  // If deploying to a project page (username.github.io/repo-name),
-  // uncomment and set this to the repo name:
-  // basePath: "/blog",
 }
 
 export default nextConfig

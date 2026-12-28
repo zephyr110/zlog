@@ -762,11 +762,7 @@ for (const id of [
 }
 
 // ── 关于：版本 + 更新检查 ──────────────────────────────────────────
-// 状态机：idle → checking → up-to-date | update-available
-//   → downloading → downloaded →（手动确认）opening
-// 状态声明与 renderUpdateState 在文件上部（applyLang 之前）；这里只剩
-// 元素引用与交互逻辑。所有 UI 文案经 renderUpdateState() 集中渲染，
-// 语言切换（applyLang）或进度事件后调用，动态状态不因 data-i18n 重写丢失。
+// UI 文案统一经 renderUpdateState() 渲染，切换语言或进度事件后重调。
 const appVersionEl = document.getElementById("appVersion")
 const updateBtn = document.getElementById("updateBtn")
 
@@ -861,12 +857,7 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("focus", refreshStatus)
 
 // ── 一键部署（Go Live 面板） ─────────────────────────────────────────
-// 状态机：idle → validating → project → env → source → upload → building
-//   → done | failed；进度由主进程推送（deploy:progress）。
-// 所有 UI 更新集中在 renderDeployState：状态（busy/phase/status/result）
-// 与 DOM 分离，语言切换（applyLang 场景）与进度事件都能一致地重渲染。
-// deployUi 状态本身声明在文件上部（applyLang 之前），元素引用走内部
-// getElementById（applyLang 先于本区块执行，直接引用模块级 const 会 TDZ）。
+// 元素引用走内部 getElementById：applyLang 先于本区块执行，模块级 const 会 TDZ。
 const deployToken = document.getElementById("deployToken")
 const deployProjectName = document.getElementById("deployProjectName")
 const deployProjectId = document.getElementById("deployProjectId")

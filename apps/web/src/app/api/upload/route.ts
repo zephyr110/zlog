@@ -221,7 +221,7 @@ export async function POST(request: NextRequest) {
     const stem = safeName.slice(0, safeName.lastIndexOf("."))
     const filename = `${timestamp}-${stem}${ext}`
 
-    // ① The database is the authoritative store — write it first.
+    // ① DB is the authoritative store — write it first.
     try {
       await insertMedia({
         filename,
@@ -237,16 +237,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // ② GitHub is the delivery layer (jsdelivr CDN). When it's unavailable —
-    //    e.g. Vercel deploys without BLOG_IMG_GITHUB_TOKEN — degrade
-    //    gracefully instead of failing the upload: the database is the
-    //    authoritative store and /api/media/[name] serves the bytes
-    //    directly. A failed push does NOT roll back the DB row; the image
-    //    remains fully functional, just without the CDN front.
-    // delivery 只在「推送成功且 github_sha 回填成功」时为 true——回填失败时
-    // DB 里 githubSha 保持 null，必须走 /api/media 路径（否则 GET 列表与
-    // 上传响应 URL 形态漂移，且 DELETE 的 githubSha-null 短路会留下
-    // GitHub 孤儿文件）。
+    // ② GitHub 是投递层（jsdelivr CDN）：不可用时降级不报错，/api/media 直接
+    //    供字节。delivery 只在推送且 sha 回填都成功时为 true（否则走 /api/media，
+    //    且 DELETE 会留下 GitHub 孤儿文件）。
     let delivery = false
     let pushed = false
     try {

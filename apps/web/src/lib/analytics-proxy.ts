@@ -147,10 +147,8 @@ function createProxyDispatcher(proxyUrl: string): Dispatcher | undefined {
       return undefined
     }
     const normalized = proxyUrl.replace(/^socks5h:/i, "socks5:")
-    // Socks5ProxyAgent 是 (proxyUrl, options) 两参数构造；ProxyAgent 是
-    // 单参数 opts（string 或 { uri, ...AgentOptions }）——超时分别按各自
-    // 签名传入，否则 Agent 默认 headers/body 超时 300s 会让半死代理
-    // 把仪表盘挂 5 分钟
+    // 超时作为 Agent options 传入：undici 的 fetch 不读超时选项（默认 300s）。
+    // Socks5ProxyAgent 是 (url, options) 两参，ProxyAgent 是单 opts。
     return new Socks5ProxyAgent(normalized, PROXY_AGENT_TIMEOUTS)
   }
   return new ProxyAgent({ uri: proxyUrl, ...PROXY_AGENT_TIMEOUTS })
@@ -250,8 +248,6 @@ export class ProxyFetchClient {
     } | undefined,
     dispatcher: Dispatcher
   ): Promise<Response> {
-    // 超时在 Agent 构造时配置（directAgent 与代理 Agent）——undici 的 fetch
-    // 不读 connectTimeout/headersTimeout/bodyTimeout 选项
     return undiciFetch(input, {
       method: init?.method,
       headers: init?.headers,

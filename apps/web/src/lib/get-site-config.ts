@@ -149,44 +149,27 @@ const cachedLoad = unstable_cache(loadCachedConfig, [SITE_CONFIG_TAG], {
   revalidate: 3600,
 })
 
-/** Request-deduped + cross-request cached site config. A DB failure falls
- *  back to compile-time defaults without caching them.
- *
- * siteUrl and ogImage are env-derived (resolveSiteUrl, NEXT_PUBLIC_OG_IMAGE)
- * and must NOT go through the cross-request cache: Vercel's Data Cache
- * persists across deployments and is not refreshed at build time, so a
- * cached SiteConfig from an older deployment can keep serving a stale
- * URL (e.g. the localhost placeholder) for the whole revalidate window.
- * Reading them off defaultSiteConfig here re-resolves the env on every
- * server process start, so a config/URL change takes effect immediately
- * after the next deploy. */
+/** Request-deduped + cross-request cached site config; a DB failure falls
+ *  back to (uncached) compile-time defaults.
+ *  siteUrl / ogImage are env-derived and bypass the cache: Vercel Data Cache
+ *  persists across deployments, so a stale URL would otherwise stick for the
+ *  whole revalidate window. */
 export const getSiteConfig = cache(async (): Promise<SiteConfig> => {
   try {
     const cached = await cachedLoad()
+    // 跨部署旧缓存条目可能缺新字段——undefined 会被读成关闭/坏值（如
+    // "username=undefined"），统一用默认值兜底；about 用 "" 触发 i18n 默认文案。
     return {
       ...cached,
-      // ?? default: a pre-commentEnabled cache entry persisted across
-      // deployments has no commentEnabled field — undefined would read
-      // as "comments closed" for the whole revalidate window.
       commentEnabled: cached.commentEnabled ?? defaultSiteConfig.commentEnabled,
-      // ?? default: 同 commentEnabled —— 跨部署旧缓存条目缺此字段时
-      // undefined 会被读成「关闭」,用默认值兜底（本项目默认即 false）。
       projectsEnabled: cached.projectsEnabled ?? defaultSiteConfig.projectsEnabled,
-      // ?? default: 同 projectsEnabled —— 旧缓存条目缺此字段时默认关闭。
       aiEnabled: cached.aiEnabled ?? defaultSiteConfig.aiEnabled,
-      // ?? default: 跨部署旧缓存条目没有配色字段——undefined 会渲染出
-      // 无效的 data-* 值，用默认兜底（同 commentEnabled 先例）。
       baseColor: cached.baseColor ?? defaultSiteConfig.baseColor,
       themeColor: cached.themeColor ?? defaultSiteConfig.themeColor,
-      // ?? "": 跨部署旧缓存条目没有 About 字段——undefined 会让前台把
-      // "undefined" 当正文；空串触发 i18n 默认文案兜底（同配色先例）。
       aboutContent: cached.aboutContent ?? "",
       aboutContentEn: cached.aboutContentEn ?? "",
-      // ?? default: 跨部署旧缓存没有分类字段——undefined 会让导航整块消失。
       navCategories: cached.navCategories ?? DEFAULT_NAV_CATEGORIES,
       navCategoriesCustomized: cached.navCategoriesCustomized ?? false,
-      // ?? default: 跨部署旧缓存条目没有此字段——undefined 会拼出
-      // "username=undefined" 的坏卡片，用默认值兜底（同上面先例）。
       gitWrappedUsername:
         cached.gitWrappedUsername ?? defaultSiteConfig.gitWrappedUsername,
       siteUrl: defaultSiteConfig.siteUrl,
