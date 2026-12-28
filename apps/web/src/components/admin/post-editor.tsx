@@ -285,13 +285,9 @@ export function PostEditor({ initialPost, isNew = false }: PostEditorProps) {
     return () => window.removeEventListener("keydown", handleKeyDown)
   }, [])
 
-  // Auto-save draft every 30s when there are unsaved changes.
-  // New posts are excluded — auto-saving would create the post early
-  // and navigate away from the editor mid-typing.
-  // Latest state is read via refs so the interval stays stable
-  // (hasUnsavedChanges changes on every keystroke — a dependency here
-  // would reset the timer continuously and auto-save would never fire
-  // while the user is typing).
+  // Auto-save draft every 30s when there are unsaved changes. New posts are
+  // excluded (auto-saving would create the post and navigate away mid-typing).
+  // State is read via refs so the interval doesn't reset on every keystroke.
   const hasUnsavedChangesRef = useRef(hasUnsavedChanges)
   useEffect(() => {
     hasUnsavedChangesRef.current = hasUnsavedChanges
@@ -377,19 +373,12 @@ export function PostEditor({ initialPost, isNew = false }: PostEditorProps) {
     // dependency — and stays a one-time restore keyed on isNew only.
   }, [isNew, t])
 
-  // Persist the new-post draft: trailing debounce (800ms after a pause)
-  // PLUS a max-wait — a pure debounce never fires while the user types
-  // continuously, so a crash mid-burst would lose everything written
-  // since the burst began. The max-wait caps that window at 5s.
-  // Seeded with mount time: a 0 would make the max-wait fire on the very
-  // first effect run (empty state → removeItem) and wipe a stored draft
-  // before the restore effect above ever reads it.
+  // New-post draft persistence: 800ms trailing debounce PLUS a 5s max-wait
+  // (pure debounce never fires during continuous typing). Seeded with mount
+  // time — 0 would wipe a stored draft before the restore effect reads it.
   const lastDraftWriteRef = useRef(Date.now())
-  // The pending trailing-debounce timer. The create-success path cancels
-  // it explicitly: the effect's own cleanup only runs on unmount/dep
-  // change, so a timer armed <800ms before a successful create could
-  // otherwise fire during navigation and re-write the draft key after it
-  // was cleared.
+  // Create-success cancels this explicitly: effect cleanup doesn't run on
+  // navigation, so a timer armed <800ms before create could re-write the draft.
   const draftWriteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => {
     if (!isNew) return

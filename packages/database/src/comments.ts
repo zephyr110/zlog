@@ -5,13 +5,8 @@ import {
 } from "./db"
 
 // ── Schema ──────────────────────────────────────────────────────────────
-// Self-hosted comments (replaces giscus). Guest comments are public on
-// arrival (no moderation queue — spam is filtered before insert by the
-// API), so a deleted comment is a hard delete, not a hide flag.
-// ip_hash is a SHA-256 of the visitor IP — stored only so rate limiting
-// can be enforced in the DB (serverless instances share no memory).
-// parent_id threads replies under a root comment (single-level nesting —
-// a reply's parent is always a root; the API enforces this).
+// Self-hosted guest comments (public on arrival; hard delete, no hide flag).
+// ip_hash 只用于 DB 限流；parent_id 单层嵌套（回复必挂 root）。
 
 const COMMENTS_SCHEMA = `
 CREATE TABLE IF NOT EXISTS comments (
@@ -30,12 +25,8 @@ CREATE INDEX IF NOT EXISTS idx_comments_unread ON comments(is_read);
 CREATE INDEX IF NOT EXISTS idx_comments_created ON comments(created_at DESC);
 `
 
-// Fixed sliding windows for the three rate-limit scopes. A window is
-// keyed by floor(now / windowMs), so the counter resets naturally when
-// the clock crosses a boundary — no eviction/cleanup needed. Scopes:
-//   ip:<hash>    — one visitor, 15 min
-//   post:<slug>  — one article, 1 h (concentrated flooding of a post)
-//   global       — the whole site, 1 h (script flood peak)
+// Fixed sliding windows: key = floor(now / windowMs), so counters reset
+// naturally at boundaries — no cleanup needed.
 const RATE_LIMIT_SCHEMA = `
 CREATE TABLE IF NOT EXISTS comment_rate_limit (
   scope TEXT NOT NULL,

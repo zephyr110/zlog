@@ -4,16 +4,9 @@ import { dirname, join } from "node:path"
 import { app, net } from "electron"
 
 /**
- * 轻量更新检查：GitHub Releases "latest" API + 平台资产匹配。
- *
- * 为什么不用 electron-updater：产物经 `--publish never` + softprops 上传，
- * 没有 electron-builder 的 latest-mac.yml 等更新元数据；且 macOS 产物未
- * 签名（Squirrel.Mac 自动替换要求签名）。这里做"检查 + 下载 + 引导安装"
- * 的完整子集：发现新版本 → 下载对应平台安装包 → 提示重启，退出应用时
- * 启动安装（Windows 静默安装 / macOS 打开 dmg / Linux 打开目录）。
- *
- * 网络走 electron 的 net.fetch（Chromium 栈，自动跟随系统代理——直连
- * GitHub API 在国内网络会被拦，Node fetch 不读系统代理）。
+ * 轻量更新检查：GitHub Releases "latest" API + 平台资产匹配。不用
+ * electron-updater：产物无 latest-mac.yml 元数据且 macOS 未签名。
+ * 网络走 electron net.fetch（自动跟随系统代理；Node fetch 不读）。
  */
 
 export interface UpdateCheckResult {

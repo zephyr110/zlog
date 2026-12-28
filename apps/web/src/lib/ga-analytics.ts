@@ -41,13 +41,6 @@ export {
   type AnalyticsTimeoutHint,
 } from "@/lib/analytics-shared"
 
-/**
- * 用 undici 官方代理 Agent（ProxyAgent / Socks5ProxyAgent）——手写 CONNECT
- * dispatcher 无法正确完成隧道 + TLS（见 proxy-dispatcher.ts 头部说明）。
- * 超时作为 Agent options 传入：undici 的 fetch 不读 connectTimeout/
- * headersTimeout/bodyTimeout（实测挂起 300s），必须配置在 Agent 上，
- * 否则半死代理会让仪表盘挂 5 分钟（沿用原实现的 8s/20s/30s 边界）。
- */
 const PRESET_RANGES: Record<
   "today" | "7d" | "30d",
   { startDate: string; endDate: string }

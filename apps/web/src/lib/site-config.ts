@@ -49,20 +49,8 @@ export type SiteConfig = {
 }
 
 /**
- * Resolve the canonical public URL, most-explicit wins.
- *
- * - NEXT_PUBLIC_SITE_URL — the real override. A value left at the
- *   localhost placeholder (the .env.local.example default, which also
- *   got copied into the Vercel project env and made the feed/meta
- *   render 399 localhost URLs) is treated as unset.
- * - VERCEL_URL — injected by every Vercel build (production →
- *   zephyr110.vercel.app, previews a random hash).
- * - Production final fallback — the site's real domain, so a production
- *   build NEVER renders localhost URLs, no matter what the env holds.
- * - Local dev — localhost.
- *
- * GitHub Actions (deploy.yml) sets NEXT_PUBLIC_SITE_URL explicitly, so
- * the Pages mirror resolves via the first branch.
+ * Canonical public URL, most-explicit wins: NEXT_PUBLIC_SITE_URL (minus the
+ * localhost placeholder) → VERCEL_URL → production domain → localhost.
  */
 function resolveSiteUrl(): string {
   const envUrl = process.env.NEXT_PUBLIC_SITE_URL

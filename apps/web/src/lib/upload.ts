@@ -9,7 +9,6 @@ export {
   MAX_UPLOAD_BYTES,
   UPLOAD_TIMEOUT_MS,
   UPLOAD_ACCEPT,
-  isUploadableImage,
 } from "@/lib/upload-constants"
 
 /** A file in flight during a batch upload — drives the optimistic

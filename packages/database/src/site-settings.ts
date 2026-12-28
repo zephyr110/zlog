@@ -85,7 +85,7 @@ async function ensureTable(db: Db): Promise<void> {
   if (!tableReady) {
     tableReady = (async () => {
       await db.executeMultiple(SCHEMA)
-      // Migrate existing DBs that predate logo_invert_dark.
+      // 逐条 ALTER 补齐旧库缺的列（已存在则忽略）。
       try {
         await db.execute(
           "ALTER TABLE site_settings ADD COLUMN logo_invert_dark INTEGER NOT NULL DEFAULT 1"
@@ -93,7 +93,6 @@ async function ensureTable(db: Db): Promise<void> {
       } catch (err) {
         if (!isDuplicateColumnError(err)) throw err
       }
-      // Migrate existing DBs that predate comment_enabled.
       try {
         await db.execute(
           "ALTER TABLE site_settings ADD COLUMN comment_enabled INTEGER NOT NULL DEFAULT 1"
@@ -101,7 +100,6 @@ async function ensureTable(db: Db): Promise<void> {
       } catch (err) {
         if (!isDuplicateColumnError(err)) throw err
       }
-      // Migrate existing DBs that predate projects_enabled.
       try {
         await db.execute(
           "ALTER TABLE site_settings ADD COLUMN projects_enabled INTEGER NOT NULL DEFAULT 0"
@@ -109,7 +107,6 @@ async function ensureTable(db: Db): Promise<void> {
       } catch (err) {
         if (!isDuplicateColumnError(err)) throw err
       }
-      // Migrate existing DBs that predate ai_enabled.
       try {
         await db.execute(
           "ALTER TABLE site_settings ADD COLUMN ai_enabled INTEGER NOT NULL DEFAULT 0"
@@ -117,7 +114,6 @@ async function ensureTable(db: Db): Promise<void> {
       } catch (err) {
         if (!isDuplicateColumnError(err)) throw err
       }
-      // Migrate existing DBs that predate base_color.
       try {
         await db.execute(
           "ALTER TABLE site_settings ADD COLUMN base_color TEXT NOT NULL DEFAULT 'neutral'"
@@ -125,7 +121,6 @@ async function ensureTable(db: Db): Promise<void> {
       } catch (err) {
         if (!isDuplicateColumnError(err)) throw err
       }
-      // Migrate existing DBs that predate theme_color.
       try {
         await db.execute(
           "ALTER TABLE site_settings ADD COLUMN theme_color TEXT NOT NULL DEFAULT 'default'"
@@ -133,7 +128,6 @@ async function ensureTable(db: Db): Promise<void> {
       } catch (err) {
         if (!isDuplicateColumnError(err)) throw err
       }
-      // Migrate existing DBs that predate the GitHub Wrapped username.
       try {
         await db.execute(
           "ALTER TABLE site_settings ADD COLUMN git_wrapped_username TEXT NOT NULL DEFAULT 'zephyr110'"
@@ -141,7 +135,6 @@ async function ensureTable(db: Db): Promise<void> {
       } catch (err) {
         if (!isDuplicateColumnError(err)) throw err
       }
-      // Migrate existing DBs that predate the editable About content.
       for (const column of ["about_content", "about_content_en"]) {
         try {
           await db.execute(
@@ -151,7 +144,6 @@ async function ensureTable(db: Db): Promise<void> {
           if (!isDuplicateColumnError(err)) throw err
         }
       }
-      // Migrate existing DBs that predate editable nav categories.
       try {
         await db.execute(
           "ALTER TABLE site_settings ADD COLUMN nav_categories TEXT NOT NULL DEFAULT ''"

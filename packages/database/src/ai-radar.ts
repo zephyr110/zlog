@@ -229,22 +229,6 @@ export async function listAiRadarCandidateItems(opts: {
   return res.rows.map((row) => rowToItem(row as unknown as Record<string, unknown>))
 }
 
-/** 把条目标记为已入某日摘要，后续抓取不会再重复送审。 */
-export async function markAiRadarItemsDigested(
-  ids: number[],
-  digestDate: string
-): Promise<void> {
-  if (ids.length === 0) return
-  const db = requireDb()
-  await ensureTable(db)
-  const placeholders = ids.map(() => "?").join(", ")
-  await db.execute({
-    sql: `UPDATE ai_radar_items SET digest_date = ?
-          WHERE id IN (${placeholders})`,
-    args: [digestDate, ...ids],
-  })
-}
-
 /** 清理过期原始条目；摘要快照自带所需标题/链接，删掉不影响历史展示。 */
 export async function deleteAiRadarItemsOlderThan(
   cutoffIso: string
@@ -259,31 +243,6 @@ export async function deleteAiRadarItemsOlderThan(
 }
 
 // ── Digests ─────────────────────────────────────────────────────────────
-
-/** 按日期写入摘要快照；同一天重跑会覆盖旧快照。 */
-export async function upsertAiRadarDigest(input: {
-  digestDate: string
-  content: string
-  model: string
-  inputCount: number
-}): Promise<AiRadarDigest> {
-  const db = requireDb()
-  await ensureTable(db)
-  await db.execute({
-    sql: `INSERT INTO ai_radar_digests
-            (digest_date, content, model, input_count, generated_at)
-          VALUES (?, ?, ?, ?, ${nowIsoSql(db)})
-          ON CONFLICT (digest_date) DO UPDATE SET
-            content = excluded.content,
-            model = excluded.model,
-            input_count = excluded.input_count,
-            generated_at = excluded.generated_at`,
-    args: [input.digestDate, input.content, input.model, input.inputCount],
-  })
-  const saved = await getAiRadarDigestByDate(input.digestDate)
-  if (!saved) throw new Error("ai_radar_digests row missing after upsert")
-  return saved
-}
 
 /**
  * 原子替换某日摘要：写快照 + 解除该日旧条目标记 + 标记本次入选条目。

@@ -1,22 +1,7 @@
-// Signed session token for the public comment API.
-//
-// A guest's form must hold a token issued by GET /api/comments/session
-// before POST /api/comments is accepted. This closes the door on plain
-// curl scripts (they cannot forge the HMAC), and the token binds
-// post_slug + IP + a short TTL so a stale token can't be replayed after
-// the page sits. Tokens are NOT single-use — replay within the 5 min
-// TTL is bounded by the DB rate limits (IP/post/global buckets), which
-// are the real volume gate.
-//
-// Two extra constraints ride on the token's issuedAt:
-//  - TTL 5 min: a stale token can't be replayed after the page sits.
-//  - Min age 2 s (time-trap): a script that fetches the session and
-//    POSTs immediately is rejected — a human takes longer to type.
-//
-// The secret reuses SESSION_SECRET (same env as @zlog/auth). In local
-// development a hardcoded fallback keeps the feature testable; in
-// production a missing secret disables token issuance (the session
-// endpoint returns 503) rather than minting forgeable tokens.
+// Signed session token for the public comment API: HMAC over post_slug +
+// IP + issuedAt (5 min TTL, 2 s min age time-trap). Reuses SESSION_SECRET;
+// in production a missing secret disables issuance (503) instead of
+// minting forgeable tokens.
 
 import { COMMENT_MIN_SUBMIT_DELAY_MS } from "@/lib/comment-shared"
 

@@ -2,14 +2,8 @@ import { ensureGaArchives, isGaConfigured } from "@/lib/ga-analytics"
 import { ensureVercelArchives, isVercelAnalyticsConfigured } from "@/lib/vercel-analytics"
 
 /**
- * 后台归档回填（fire-and-forget，所有错误吞掉并记录）。
- *
- * - GA4：最多 14 个月 × 每批 3 个月 → 至多 ~5 批；幂等，一批没有新归档即停。
- * - Vercel：归档仍在 30 天保留期内、尚未归档的过去月份，一次即完。
- *
- * 调用点：桌面端启动（instrumentation.ts，ZLOG_DESKTOP_KEY guard）。
- * 托管端（Vercel）不做 boot 回填 —— serverless 冷启动频繁且函数会被
- * 终止；那里依赖 API 请求内的内联回填（每次 ≤3 个月，渐进补齐）。
+ * 后台归档回填（fire-and-forget，错误吞掉并记录），桌面端启动时调用
+ * （instrumentation.ts）。托管端靠 API 请求内的内联回填。
  */
 export async function backgroundArchiveAll(): Promise<void> {
   // 未配置的数据源直接跳过：否则会先查库再在取数时报缺凭证

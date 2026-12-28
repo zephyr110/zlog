@@ -138,14 +138,8 @@ export async function listPostTitles(): Promise<
   }))
 }
 
-/** Full-text-ish search over published posts: every term must hit at
- *  least one of title / description / content (AND semantics).
- *
- *  LIKE, not FTS5 — deliberately: 同一套 SQL 要同时跑在本地 SQLite 与
- *  Neon Postgres 上，FTS5 是 SQLite 专有。At blog scale a full-table LIKE
- *  is milliseconds. Ranking + snippets live in the web layer's pure
- *  functions; the candidate set is date-capped so a huge result set can't
- *  drag whole articles back over the wire. */
+/** Full-text-ish search over published posts (AND across terms; title /
+ *  description / content). LIKE, not FTS5: must run on SQLite and Neon PG. */
 export async function searchPublishedPosts(
   terms: string[],
   candidateLimit = 200
@@ -221,16 +215,8 @@ export async function savePost(
   }
 
   const p = toParams(post)
-  // pinned_at and visible are written on INSERT only. Updates must not
-  // touch them — pin / hide / show go through their dedicated setters,
-  // and editor/auto-save RMW must not clobber a newer value with a stale
-  // one from a prior read. publish_at, by contrast, is the editor's to
-  // change on every save.
-  //
-  // A rename is DELETE + INSERT, so it re-creates the row instead of
-  // hitting ON CONFLICT. Both INSERT-only columns must come from the row
-  // read above, not the caller's Post, or a concurrent hide/show/pin
-  // would be silently reverted.
+  // pinned_at / visible 只写 INSERT，改动走各自 setter——编辑器/自动保存的
+  // RMW 不能把旧值盖回去。重命名是 DELETE+INSERT，两列须取自刚读到的行。
   if (oldSlug !== clean && existing) {
     p.visible = existing.visible ? 1 : 0
     p.pinned_at = existing.pinnedAt

@@ -1,4 +1,5 @@
 import { getSiteConfig } from "@/lib/get-site-config"
+import { escapeXml } from "@/lib/xml"
 import { getPublishedPosts } from "@zlog/database"
 
 /** 线上 ISR：新文章/改标题最长 60s 后进入 feed（桌面 standalone 构建注入
@@ -9,15 +10,6 @@ export const revalidate = 60
  *  truncate the CDATA block and break the whole feed's XML. */
 function escapeCdata(str: string): string {
   return str.replace(/]]>/g, "]]]]><![CDATA[>")
-}
-
-function escapeXml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;")
 }
 
 export async function GET() {

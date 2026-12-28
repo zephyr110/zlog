@@ -74,9 +74,7 @@ export type { Project, ProjectInput, ProjectUpdate } from "./projects"
 export {
   insertAiRadarItems,
   listAiRadarCandidateItems,
-  markAiRadarItemsDigested,
   deleteAiRadarItemsOlderThan,
-  upsertAiRadarDigest,
   replaceAiRadarDigest,
   getAiRadarDigestByDate,
   listAiRadarDigests,

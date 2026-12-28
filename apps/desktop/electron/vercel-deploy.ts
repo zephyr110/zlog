@@ -7,15 +7,9 @@ import { encodeEnvHash } from "./server-env"
 import { isValidDatabaseUrl } from "./validate"
 
 /**
- * 一键部署到 Vercel（upload deployment，无需 Git 集成）。
- *
- * 流程：校验 token → 查/建项目 → 配置环境变量（Neon 数据库连接串与
- * admin 凭据）→ 拉取官方仓库 tarball（与 app 版本匹配的
- * tag，匿名可下载）→ 上传部署 → 轮询构建状态 → 返回线上地址。
- *
- * 用户只需：注册 Vercel → 生成 API token → 粘贴到设置 → 点部署。
- * 全程无 GitHub 账号、无命令行、无手动环境变量（详见
- * docs/superpowers/specs/2026-08-15-one-click-deploy-design.md）。
+ * 一键部署到 Vercel（upload deployment，无需 Git 集成）：校验 token →
+ * 查/建项目 → 配 env → 上传官方 tag 源码 → 轮询构建。
+ * 设计见 docs/superpowers/specs/2026-08-15-one-click-deploy-design.md。
  */
 
 export type DeployPhase =
@@ -278,13 +272,8 @@ export function splitDeployFiles(files: { file: string; data: string }[]): {
 
 /**
  * 打平为单项目部署结构（Vercel upload deployment 对 rootDirectory 的
- * workspace 子目录支持不佳——实测 install 要求 lockfile 在 cwd、next
- * 检测要求 package.json 在检测目录）：
- * - apps/web/** 提升为部署根（package.json / next.config.ts / src 等）
- * - packages/database、packages/core 保留（workspace 成员）
- * - pnpm-lock.yaml 的 importer 键 "apps/web" 改为 "."（部署根 = 原 apps/web）
- * 部署后构建在部署根跑：lockfile/package.json/next 全部在 cwd，标准单
- * 项目结构，无 workspace 子目录问题。
+ * workspace 子目录支持不佳）：apps/web/** 提升为部署根，lockfile 的
+ * importer 键 "apps/web" 改为 "."。
  */
 export function flattenWorkspace(
   filtered: { file: string; data: string }[],
@@ -302,17 +291,10 @@ export function flattenWorkspace(
     // 键与值对象的 file 都要去前缀（后续按 file 字段写文件/上传）
     const lifted = f.file.slice("apps/web/".length)
     let data = f.data
-    // 打平后 __dirname 即部署根（workspace 根）——next.config 里指向
-    // workspace 根的 "../.." 会越界到 /vercel，导致 Turbopack 解析
-    // 不到 @zlog/*（Module not found）
     if (lifted === "next.config.ts") {
-      // 打平后 __dirname 即部署根（workspace 根）——next.config 里指向
-      // workspace 根的 "../.." 会越界到 /vercel；同时用 resolveAlias 把
-      // workspace 包直接指向源码，绕开 Turbopack 对 pnpm symlink 的
-      // 解析差异（实测 symlink 存在但 Module not found）。
-      // 宽松匹配（容忍引号/空格差异），未命中即报错：静默 no-op 会在
-      // Vercel 构建时以 "Module not found @zlog/*" 的形式爆炸，不如在
-      // 上传前直接说清。
+      // 打平后 __dirname 即部署根：把 "../.." 改掉，并用 resolveAlias 直接
+      // 指向源码（Turbopack 对 pnpm symlink 解析失败）。匹配不上就报错——
+      // 静默 no-op 会在 Vercel 构建时以 Module not found @zlog/* 爆炸。
       const rootMatch = data.match(
         /root:\s*path\.join\(\s*__dirname,\s*["']\.\.\/\.\.["']\s*\)/
       )

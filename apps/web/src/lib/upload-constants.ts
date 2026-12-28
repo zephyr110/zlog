@@ -6,7 +6,3 @@ export const UPLOAD_TIMEOUT_MS = 120_000
 
 export const UPLOAD_ACCEPT =
   "image/jpeg,image/png,image/gif,image/webp,image/svg+xml"
-
-export function isUploadableImage(file: File): boolean {
-  return file.type.startsWith("image/") && file.size <= MAX_UPLOAD_BYTES
-}

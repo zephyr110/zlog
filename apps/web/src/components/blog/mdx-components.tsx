@@ -60,7 +60,6 @@ function standaloneVideoFromChildren(children: ReactNode) {
 }
 
 export const mdxComponents = {
-  // Headings with anchor links
   h1: ({ children, id, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
     <HeadingLink as="h1" id={id} {...props}>
       {children}
@@ -98,7 +97,6 @@ export const mdxComponents = {
   },
 
 
-  // Links - external opens in new tab
   a: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
     const isExternal = href?.startsWith("http") ?? false
     return (
@@ -126,7 +124,6 @@ export const mdxComponents = {
     />
   ),
 
-  // Blockquotes - styled with accent border and background
   blockquote: ({ children, ...props }: React.BlockquoteHTMLAttributes<HTMLQuoteElement>) => (
     <blockquote
       className="relative my-6 pl-5 pr-4 py-3 border-l-[3px] border-primary/50 bg-muted/30 rounded-r-lg not-italic"
@@ -153,7 +150,6 @@ export const mdxComponents = {
     return <CodeBlock {...props} />
   },
 
-  // Inline code
   code: ({
     className,
     children,
@@ -183,7 +179,6 @@ export const mdxComponents = {
     )
   },
 
-  // Strong and emphasis
   strong: ({ children, ...props }: React.HTMLAttributes<HTMLElement>) => (
     <strong className="font-semibold text-foreground" {...props}>
       {children}
@@ -195,7 +190,6 @@ export const mdxComponents = {
     </em>
   ),
 
-  // Tables - clean, minimal with hover rows
   table: ({ children, ...props }: React.TableHTMLAttributes<HTMLTableElement>) => (
     <div className="overflow-x-auto my-8 rounded-xl border border-border/60">
       <table className="w-full text-sm" {...props}>
@@ -229,7 +223,6 @@ export const mdxComponents = {
     </td>
   ),
 
-  // Keyboard input
   kbd: ({ children, ...props }: React.HTMLAttributes<HTMLElement>) => (
     <kbd
       className="inline-flex items-center rounded-md border border-b-2 bg-muted px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground shadow-[0_1px_1px_rgb(0,0,0,0.08)]"
@@ -239,7 +232,6 @@ export const mdxComponents = {
     </kbd>
   ),
 
-  // Horizontal rule
   hr: (props: React.HTMLAttributes<HTMLHRElement>) => (
     <hr className="my-10 border-t border-dashed border-border/80" {...props} />
   ),
@@ -282,21 +274,18 @@ export const mdxComponents = {
     </summary>
   ),
 
-  // Unordered list
   ul: ({ children, ...props }: React.HTMLAttributes<HTMLUListElement>) => (
     <ul className="my-5 space-y-2 list-disc pl-6 marker:text-primary/60" {...props}>
       {children}
     </ul>
   ),
 
-  // Ordered list
   ol: ({ children, ...props }: React.HTMLAttributes<HTMLOListElement>) => (
     <ol className="my-5 space-y-2 list-decimal pl-6 marker:text-muted-foreground/70" {...props}>
       {children}
     </ol>
   ),
 
-  // List item with better nested spacing
   li: ({ children, ...props }: React.HTMLAttributes<HTMLLIElement>) => (
     <li className="pl-1 leading-7" {...props}>
       {children}

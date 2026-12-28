@@ -105,17 +105,6 @@ describe("ai_radar_items", () => {
     expect(future[0].track).toBe("engineering")
   })
 
-  it("markAiRadarItemsDigested 把条目移出候选并记录 digest_date", async () => {
-    const all = await radar.listAiRadarCandidateItems({ sinceIso: "2026-12-23T00:00:00.000Z" })
-    const [first, second] = all
-    await radar.markAiRadarItemsDigested([first.id, second.id], "2026-12-24")
-    const remaining = await radar.listAiRadarCandidateItems({ sinceIso: "2026-12-23T00:00:00.000Z" })
-    expect(remaining.map((i) => i.title)).toEqual(["Item A", "Item C"])
-    expect(remaining.every((i) => i.digestDate === null)).toBe(true)
-    // 空数组是 no-op
-    await expect(radar.markAiRadarItemsDigested([], "2026-12-25")).resolves.toBeUndefined()
-  })
-
   it("deleteAiRadarItemsOlderThan 删除过期原始条目", async () => {
     const n = await radar.deleteAiRadarItemsOlderThan("2026-12-23T08:30:00.000Z")
     expect(n).toBe(2) // Item A (08:00) 与 Item C (07:00)
@@ -125,6 +114,19 @@ describe("ai_radar_items", () => {
       args: [],
     })
     expect(res.rows.map((r) => String(r.title))).toEqual(["Item B", "Item D"])
+  })
+
+  it("replaceAiRadarDigest 把入选条目标记为已入摘要并移出候选", async () => {
+    const all = await radar.listAiRadarCandidateItems({ sinceIso: "2026-12-23T00:00:00.000Z" })
+    await radar.replaceAiRadarDigest({
+      digestDate: "2026-12-24",
+      content: '{"tracks":[]}',
+      model: "test",
+      inputCount: all.length,
+      pickIds: all.map((i) => i.id),
+    })
+    const remaining = await radar.listAiRadarCandidateItems({ sinceIso: "2026-12-23T00:00:00.000Z" })
+    expect(remaining).toEqual([])
   })
 })
 
@@ -195,27 +197,30 @@ describe("ai-radar 候选窗口与原子替换", () => {
 
 describe("ai_radar_digests", () => {
   it("按日期写入快照；同日重跑覆盖；列表按日期倒序", async () => {
-    await radar.upsertAiRadarDigest({
+    await radar.replaceAiRadarDigest({
       digestDate: "2026-12-23",
       content: '{"tracks":[]}',
       model: "claude-haiku-4-5-20251001",
       inputCount: 10,
+      pickIds: [],
     })
-    const saved = await radar.upsertAiRadarDigest({
+    const saved = await radar.replaceAiRadarDigest({
       digestDate: "2026-12-24",
       content: '{"tracks":[{"track":"research"}]}',
       model: "gpt-x",
       inputCount: 12,
+      pickIds: [],
     })
     expect(saved.digestDate).toBe("2026-12-24")
     expect(saved.inputCount).toBe(12)
     expect(saved.content).toContain("research")
 
-    const replaced = await radar.upsertAiRadarDigest({
+    const replaced = await radar.replaceAiRadarDigest({
       digestDate: "2026-12-24",
       content: '{"tracks":[]}',
       model: "gpt-y",
       inputCount: 3,
+      pickIds: [],
     })
     expect(replaced.id).toBe(saved.id)
     expect(replaced.model).toBe("gpt-y")

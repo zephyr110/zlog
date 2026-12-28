@@ -49,10 +49,8 @@ const createSchema = z.object({
   // Turnstile is not configured on the server.
   turnstileToken: z.string().min(1).max(3000).optional(),
 })
-// NOTE: no `website` field here — the honeypot is checked on the raw
-// body BEFORE this schema runs (see POST step 1). Validating it here
-// would hand bots a distinguishing 400 (e.g. an over-long value) that
-// reveals whether the rest of the payload parsed.
+// No `website` field: the honeypot is checked on the raw body before this
+// schema (POST step 1) — a schema 400 here would tell bots their payload parsed.
 
 /** Anonymous fallback for nameless visitors — Anonymous_ + 8 random
  *  hex chars (collision odds are negligible at comment volume). */
@@ -112,13 +110,8 @@ export async function GET(request: NextRequest) {
 /** Guest comment submission — the full anti-spam pipeline. Order is
  *  deliberate: cheap server checks first, then the paid ones. */
 export async function POST(request: NextRequest) {
-  // 1. Honeypot — robots fill hidden fields; silently succeed so the
-  //    script gets no feedback, but never store the comment. Checked on
-  //    the RAW body, before schema validation: a honeypot-filled probe
-  //    must not be told — via a distinguishing 400 — whether its other
-  //    fields were valid, and ANY non-empty value counts regardless of
-  //    type, length or shape (createSchema strips unknown keys, so a
-  //    non-string fill would otherwise sail through the trap).
+  // 1. Honeypot on the raw body, before schema: any non-empty `website`
+  //    gets a silent 201 (bots get no signal); zod would strip unknown keys.
   let raw: unknown
   try {
     raw = await request.json()
@@ -143,17 +136,14 @@ export async function POST(request: NextRequest) {
   const ip = getClientIp(request)
   const ipHash = hashIp(ip)
 
-  // 3. Master switch (settings) — spam kill-switch. Read straight from
-  //    the DB (not getSiteConfig's 1h cache): a multi-instance self-host
-  //    without a shared cache store would otherwise keep accepting
-  //    comments for up to an hour after the admin flips the switch.
+  // 3. Master switch straight from DB (not getSiteConfig's 1h cache), so
+  //    flipping it takes effect immediately on every instance.
   const settings = await getSiteSettings()
   if (settings && !settings.commentEnabled) {
     return NextResponse.json({ error: "Comments are closed" }, { status: 503 })
   }
 
-  // 4. Signed session token — script POSTs without a session are
-  //    rejected before any state is touched.
+  // 4. Signed session token.
   const session = await verifyCommentSession(body.token)
   if (!session) {
     return NextResponse.json({ error: "Invalid session" }, { status: 401 })
@@ -162,10 +152,7 @@ export async function POST(request: NextRequest) {
   if (session.postSlug !== body.postSlug || session.ipHash !== ipHash) {
     return NextResponse.json({ error: "Session mismatch" }, { status: 401 })
   }
-  // 6. The post must actually exist and be published — comments for
-  //    arbitrary slugs would otherwise land in the admin inbox with a
-  //    404 link (an open channel when Turnstile is unconfigured).
-  //    A scheduled post is not public yet, so it accepts no comments.
+  // 6. Post must exist and be public (scheduled posts accept no comments).
   {
     const post = await getPostBySlug(body.postSlug, true)
     if (!post || !isPublic(post)) {
@@ -173,8 +160,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // 7. Time-trap — a script that fetched the session and POSTs
-  //    immediately is rejected; humans take longer than 2 s.
+  // 7. Time-trap: reject POSTs within 2 s of issuing the session.
   if (isBeforeMinSubmitDelay(session)) {
     return NextResponse.json(
       { error: "Comment submitted too quickly", code: "too_soon" },
@@ -182,12 +168,8 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  // 8. Reply target — must exist, belong to THIS post, and be a root
-  //     comment (single-level nesting: a reply can't reply to a reply).
-  //     Runs after the free checks (honeypot, time-trap) but before
-  //     Turnstile/rate limits so a bad target burns nothing. The
-  //     insert itself re-verifies the parent atomically (createReply),
-  //     closing the delete-between-check-and-insert window.
+  // 8. Reply target must exist, belong to this post, and be a root comment;
+  //    createReply re-verifies it atomically.
   let parentId: number | null = null
   if (body.parentId != null) {
     const parent = await getReplyTarget(body.parentId)
@@ -218,13 +200,8 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  // 10. Turnstile — BEFORE the rate limits: a siteverify failure (or a
-  //    Cloudflare outage) must not burn the visitor's IP/post/global
-  //    budget, or five transient failures would lock a legit user out
-  //    for 15 minutes. The widget token IS single-use, so the client
-  //    re-challenges on any failed submit (resetTurnstile) — that is
-  //    the trade for keeping the budget intact.
-  //    (Skipped entirely when Turnstile is not configured.)
+  // 10. Turnstile BEFORE rate limits so a siteverify failure / outage
+  //     can't burn the visitor's budget (token is single-use; client re-challenges).
   if (!(await verifyTurnstile(body.turnstileToken, ip))) {
     return NextResponse.json(
       { error: "Verification failed", code: "verification_failed" },
@@ -232,8 +209,7 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  // 11. Rate limits — IP, then per-post, then global (all DB-backed:
-  //    serverless instances share no memory).
+  // 11. Rate limits — IP, per-post, global (DB-backed: serverless shares no memory).
   const limited = [
     [ipRateScope(ipHash), RATE_LIMIT_IP_WINDOW_MS, RATE_LIMIT_IP_MAX, "Too many comments"],
     [postRateScope(body.postSlug), RATE_LIMIT_POST_WINDOW_MS, RATE_LIMIT_POST_MAX, "Too many comments on this post"],
@@ -245,10 +221,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // 12. Store. A nameless visitor gets an Anonymous_ name server-side
-  //     (never trust the client to pick one). Replies go through
-  //     createReply, which atomically re-verifies the parent (step 8)
-  //     so a parent deleted mid-submit can't orphan a reply.
+  // 12. Store — nameless visitors get an Anonymous_ name server-side.
   const comment =
     parentId != null
       ? await createReply({

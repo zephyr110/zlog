@@ -1,19 +1,8 @@
 /**
- * Upload-time SVG danger check.
- *
- * SVGs are served same-origin (/api/media/[name]) and browsers execute
- * scripts inside them when the file is opened as a top-level document —
- * unlike <img> embedding, where scripts are inert. Defense in depth:
- *  1. this check rejects obvious script/event-handler payloads at upload;
- *  2. the media route adds `Content-Security-Policy: sandbox`, so even a
- *     surviving SVG runs as an opaque origin with scripts disabled.
- *
- * This is a payload blocklist, not a full sanitizer. Before matching it
- * strips comments/CDATA (so harmless literal mentions of "<script>" in
- * text don't false-positive) and decodes numeric character references
- * (so `java&#x73;cript:` doesn't slip past the literal patterns — SVG is
- * XML, where only the 5 predefined named entities and numeric refs
- * exist, and the browser decodes numeric refs before URL handling).
+ * Upload-time SVG danger check (blocklist, not a sanitizer). Defense in
+ * depth: the media route also sends CSP sandbox. Strips comments/CDATA and
+ * decodes numeric char refs first so literal mentions don't false-positive
+ * and `&#x73;cript` can't slip past.
  */
 
 const DANGEROUS_PATTERNS: RegExp[] = [
