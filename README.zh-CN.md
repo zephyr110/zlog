@@ -71,11 +71,11 @@ pnpm monorepo：
 | 数据 | 请求时从 Neon 读取 |
 | 内容更新 | `/admin` 发布后约 60 秒内可见，**不必为发文 Redeploy** |
 | 代码更新 | push `main` → Vercel 重建应用 |
-| 凭据 | Vercel Environment Variables（`DATABASE_URL`、`SESSION_SECRET`、可选 `CRON_SECRET`（两个每日 Cron 的鉴权）、`GA_*` / `VERCEL_*` 流量分析等） |
+| 凭据 | Vercel Environment Variables（`DATABASE_URL`、`SESSION_SECRET`、`CRON_SECRET`（两个每日 Cron 的鉴权，未配则定时任务返回 503、不会自动更新）、`GA_*` / `VERCEL_*` 流量分析等） |
 
 配置：导入仓库 → Root Directory 设为 `apps/web` → Build Command 用 `pnpm build` → 填写环境变量。**不要**在 Vercel 上跑 `pnpm export`（会丢掉 SSR 与后台）。
 
-Vercel 上的定时任务定义在 `apps/web/vercel.json`：`/api/cron/archive-analytics` 归档流量历史，`/api/cron/ai-news` 每天 14:45 UTC（北京 22:45）生成咨讯摘要；两者均由 `CRON_SECRET` 的 Bearer 鉴权，未配置时返回 503。咨讯模块另有自己的 LLM 配置：部署后在 `/admin/modules` → 咨讯 中启用开关并填入 Anthropic 或 OpenAI 兼容 API Key（存数据库，不走环境变量）。
+Vercel 上的定时任务定义在 `apps/web/vercel.json`：`/api/cron/archive-analytics` 归档流量历史，`/api/cron/ai-news` 每天 14:45 UTC（北京 22:45）生成咨讯摘要；两者均由 `CRON_SECRET` 的 Bearer 鉴权，未配置时返回 503（后台「咨询页面」会提示缺失）。咨讯模块另有自己的 LLM 配置：部署后在 `/admin/modules` → 咨讯 中启用开关并填入 Anthropic 或 OpenAI 兼容 API Key（存数据库，不走环境变量）。
 
 ### 2. GitHub Pages（静态导出）
 

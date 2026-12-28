@@ -39,6 +39,8 @@ type RadarConfigView = {
   lastRunAt: string
   lastRunStatus: RunStatus
   lastRunMessage: string
+  /** null = 非 Vercel 部署（本地无 cron，不提示）。 */
+  cronConfigured: boolean | null
 }
 
 type RunResult = {
@@ -248,6 +250,15 @@ export function AiRadarSettings({ active }: { active: boolean }) {
               : (t("admin.aiRadarRunNow") as string)}
           </Button>
         </HeaderActions>
+      )}
+
+      {config?.cronConfigured === false && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+        >
+          {t("admin.aiCronNotConfigured") as string}
+        </div>
       )}
 
       <Card>
