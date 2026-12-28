@@ -14,7 +14,7 @@ import {
   parseLlmJson,
   type LlmConfig,
 } from "@/lib/ai-radar/llm"
-import { shanghaiDateString } from "@/lib/ai-radar/run"
+import { shanghaiDateString } from "@/lib/ai-radar/dates"
 
 let nextId = 1
 

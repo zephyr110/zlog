@@ -223,6 +223,14 @@ describe("ai_radar_digests", () => {
 
     const list = await radar.listAiRadarDigests()
     expect(list.map((d) => d.digestDate)).toEqual(["2026-12-24", "2026-12-23"])
+    // before 游标：排他，只返回更早的摘要
+    expect(
+      (await radar.listAiRadarDigests(10, "2026-12-24")).map((d) => d.digestDate)
+    ).toEqual(["2026-12-23"])
+    expect(
+      (await radar.listAiRadarDigests(1, "2026-12-24")).map((d) => d.digestDate)
+    ).toEqual(["2026-12-23"])
+    expect(await radar.listAiRadarDigests(10, "2026-12-23")).toEqual([])
     const byDate = await radar.getAiRadarDigestByDate("2026-12-23")
     expect(byDate?.inputCount).toBe(10)
     expect(await radar.getAiRadarDigestByDate("1999-01-01")).toBeNull()

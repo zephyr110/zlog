@@ -342,18 +342,30 @@ export async function getAiRadarDigestByDate(
   return row ? rowToDigest(row as unknown as Record<string, unknown>) : null
 }
 
-/** 公开页/后台用：按日期倒序返回摘要快照。 */
-export async function listAiRadarDigests(limit = 30): Promise<AiRadarDigest[]> {
+/** 公开页/后台用：按日期倒序返回摘要快照；before 为排他游标（YYYY-MM-DD，只返回更早的）。 */
+export async function listAiRadarDigests(
+  limit = 30,
+  before?: string
+): Promise<AiRadarDigest[]> {
   const db = requireDb()
   await ensureTable(db)
   const capped = Math.max(1, Math.min(limit, 200))
-  const res = await db.execute({
-    sql: `SELECT id, digest_date, content, model, input_count, generated_at
-          FROM ai_radar_digests
-          ORDER BY digest_date DESC
-          LIMIT ?`,
-    args: [capped],
-  })
+  const res = before
+    ? await db.execute({
+        sql: `SELECT id, digest_date, content, model, input_count, generated_at
+              FROM ai_radar_digests
+              WHERE digest_date < ?
+              ORDER BY digest_date DESC
+              LIMIT ?`,
+        args: [before, capped],
+      })
+    : await db.execute({
+        sql: `SELECT id, digest_date, content, model, input_count, generated_at
+              FROM ai_radar_digests
+              ORDER BY digest_date DESC
+              LIMIT ?`,
+        args: [capped],
+      })
   return res.rows.map((row) =>
     rowToDigest(row as unknown as Record<string, unknown>)
   )
