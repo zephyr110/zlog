@@ -5,7 +5,6 @@ import Link from "next/link"
 import { CloudOff } from "lucide-react"
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -100,48 +99,49 @@ export function PostTrafficPanel() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{t("admin.postTraffic")}</CardTitle>
-        <CardDescription>{t("admin.postTrafficDesc")}</CardDescription>
-        <CardAction>
-          <div className="flex items-center gap-2">
-            <Select
-              value={source}
-              onValueChange={(v) => setSource(v as AnalyticsSource)}
-            >
-              <SelectTrigger className="w-44">
-                <SelectValue>{sourceLabel}</SelectValue>
-              </SelectTrigger>
-              <SelectContent align="end">
-                <SelectItem value="vercel">
-                  {t("admin.analyticsSourceVercel")}
-                </SelectItem>
-                <SelectItem value="ga">
-                  {t("admin.analyticsSourceGa")}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-            <Select
-              value={months}
-              onValueChange={(v) => setMonths(v as MonthsWindow)}
-            >
-              <SelectTrigger className="w-28">
-                <SelectValue>{monthsLabel}</SelectValue>
-              </SelectTrigger>
-              <SelectContent align="end">
-                <SelectItem value="6">
-                  {t("admin.postTrafficMonths6")}
-                </SelectItem>
-                <SelectItem value="12">
-                  {t("admin.postTrafficMonths12")}
-                </SelectItem>
-                <SelectItem value="all">
-                  {t("admin.postTrafficMonthsAll")}
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardAction>
+      {/* 小屏两个选择器折到标题下方整行排，否则标题/副标题会被挤进 ~58px 窄列。 */}
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 space-y-1">
+          <CardTitle className="text-base">{t("admin.postTraffic")}</CardTitle>
+          <CardDescription>{t("admin.postTrafficDesc")}</CardDescription>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
+          <Select
+            value={source}
+            onValueChange={(v) => setSource(v as AnalyticsSource)}
+          >
+            <SelectTrigger className="w-44">
+              <SelectValue>{sourceLabel}</SelectValue>
+            </SelectTrigger>
+            <SelectContent align="end">
+              <SelectItem value="vercel">
+                {t("admin.analyticsSourceVercel")}
+              </SelectItem>
+              <SelectItem value="ga">
+                {t("admin.analyticsSourceGa")}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <Select
+            value={months}
+            onValueChange={(v) => setMonths(v as MonthsWindow)}
+          >
+            <SelectTrigger className="w-28">
+              <SelectValue>{monthsLabel}</SelectValue>
+            </SelectTrigger>
+            <SelectContent align="end">
+              <SelectItem value="6">
+                {t("admin.postTrafficMonths6")}
+              </SelectItem>
+              <SelectItem value="12">
+                {t("admin.postTrafficMonths12")}
+              </SelectItem>
+              <SelectItem value="all">
+                {t("admin.postTrafficMonthsAll")}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </CardHeader>
       <CardContent>
         {loading ? (
@@ -251,26 +251,18 @@ function PostTrafficRowsSkeleton() {
 }
 
 /** Whole-card placeholder for the dashboard's page-level loading state.
- *  Mirrors the real Card chrome — title + description beside the source
- *  and window selects; the panel's own loading state swaps only the rows. */
+ *  Mirrors the real Card chrome — title + description above the source
+ *  and window selects on phones, beside them on sm+; the panel's own
+ *  loading state swaps only the rows. */
 export function PostTrafficSkeleton() {
   return (
     <div className="flex flex-col gap-4 rounded-xl bg-card py-4 ring-1 ring-foreground/10">
-      <div className="grid grid-cols-[1fr_auto] items-start gap-1 px-4">
+      <div className="flex flex-col gap-3 px-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
-          <Skeleton className="h-5 w-full max-w-28" />
-          {/* Phones squeeze this column to ~58px, so the real title and
-              description wrap to several lines; mirror that stack. */}
-          <div className="flex flex-col gap-1 sm:hidden">
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-2/3" />
-          </div>
-          <Skeleton className="hidden h-4 w-full max-w-56 sm:block" />
+          <Skeleton className="h-5 w-28" />
+          <Skeleton className="h-4 w-56 max-w-full" />
         </div>
-        <div className="flex items-center gap-2 justify-self-end">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
           <Skeleton className="h-8 w-44 rounded-lg" />
           <Skeleton className="h-8 w-28 rounded-lg" />
         </div>

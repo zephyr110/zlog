@@ -2,6 +2,7 @@
 
 import { ExternalLink } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   Card,
   CardContent,
@@ -22,15 +23,22 @@ export function AboutSettings({ active }: { active: boolean }) {
       {/* 页签 keepMounted：非激活页签不能把动作按钮投进顶栏。 */}
       {active && (
         <HeaderActions>
-          <a
-            href="/about"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({ variant: "outline" })}
-          >
-            <ExternalLink size={16} />
-            {t("admin.viewAboutPage") as string}
-          </a>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <a
+                  href="/about"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={t("admin.viewAboutPage") as string}
+                  className={buttonVariants({ variant: "outline", size: "icon" })}
+                >
+                  <ExternalLink size={16} />
+                </a>
+              }
+            />
+            <TooltipContent>{t("admin.viewAboutPage") as string}</TooltipContent>
+          </Tooltip>
         </HeaderActions>
       )}
 

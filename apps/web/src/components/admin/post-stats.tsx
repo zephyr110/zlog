@@ -299,12 +299,14 @@ export function PostStats({ posts }: PostStatsProps) {
                   axisLine={false}
                   tickMargin={8}
                 />
+                {/* width="auto" 按实际刻度文字宽度量（recharts 3 实测 DOM），
+                    固定宽度会让短标签左侧留一大块空白。 */}
                 <YAxis
                   type="category"
                   dataKey="label"
                   tickLine={false}
                   axisLine={false}
-                  width={110}
+                  width="auto"
                   tickMargin={8}
                   tickFormatter={(value: string) =>
                     value.length > 14 ? `${value.slice(0, 13)}…` : value

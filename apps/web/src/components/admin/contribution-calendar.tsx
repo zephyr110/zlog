@@ -25,10 +25,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { formatLocalDate } from "@/lib/date"
 import { publishingStreaks } from "@/lib/streak"
-import { Flame, Trophy, CalendarCheck } from "lucide-react"
+import { Flame, Trophy, CalendarCheck, ChevronDown } from "lucide-react"
 
 interface ContributionCalendarProps {
   posts: { date: string }[]
@@ -132,6 +133,8 @@ export function ContributionCalendar({ posts }: ContributionCalendarProps) {
   const [mounted, setMounted] = useState(false)
   const [tooltip, setTooltip] = useState<TooltipState | null>(null)
   const [selectedYear, setSelectedYear] = useState<number | null>(null) // null = past year
+  // 小屏默认收起连续记录（三行统计会顶掉首屏高度），sm+ 始终内联展示。
+  const [streakOpen, setStreakOpen] = useState(false)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -351,11 +354,20 @@ export function ContributionCalendar({ posts }: ContributionCalendarProps) {
       <Card>
         <CardHeader>
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-            <CardTitle className="text-base">
-              {t("admin.postsCalendar")}
-            </CardTitle>
-            <span aria-hidden className="h-4 w-px shrink-0 bg-border" />
-            <div className="h-4 w-64 animate-pulse rounded-sm bg-muted/70" />
+            <div className="flex items-center gap-1">
+              <CardTitle className="text-base">
+                {t("admin.postsCalendar")}
+              </CardTitle>
+              <span
+                aria-hidden
+                className="size-6 animate-pulse rounded-md bg-muted/70 sm:hidden"
+              />
+            </div>
+            <span
+              aria-hidden
+              className="hidden h-4 w-px shrink-0 bg-border sm:block"
+            />
+            <div className="hidden h-4 w-64 animate-pulse rounded-sm bg-muted/70 sm:block" />
           </div>
           <CardAction>{yearFilter}</CardAction>
         </CardHeader>
@@ -376,13 +388,42 @@ export function ContributionCalendar({ posts }: ContributionCalendarProps) {
     <Card>
       <CardHeader>
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-          <CardTitle className="text-base">
-            {t("admin.postsCalendar")}
-          </CardTitle>
-          <span aria-hidden className="h-4 w-px shrink-0 bg-border" />
+          <div className="flex items-center gap-1">
+            <CardTitle className="text-base">
+              {t("admin.postsCalendar")}
+            </CardTitle>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              className="text-muted-foreground sm:hidden"
+              aria-expanded={streakOpen}
+              aria-label={
+                (streakOpen
+                  ? t("admin.streakHide")
+                  : t("admin.streakShow")) as string
+              }
+              onClick={() => setStreakOpen((v) => !v)}
+            >
+              <ChevronDown
+                className={cn(
+                  "transition-transform",
+                  streakOpen && "rotate-180"
+                )}
+              />
+            </Button>
+          </div>
+          <span
+            aria-hidden
+            className="hidden h-4 w-px shrink-0 bg-border sm:block"
+          />
           {/* Writing streak — current / longest / active-day counts derived
               from the same posts array the grid counts. */}
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <div
+            className={cn(
+              "flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground sm:flex",
+              streakOpen ? "flex w-full sm:w-auto" : "hidden"
+            )}
+          >
             <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <Flame size={14} className="text-orange-500" />
               {t("admin.streakCurrent")(streaks.current)}

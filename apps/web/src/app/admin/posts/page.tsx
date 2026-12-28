@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState, useMemo, Suspense } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Download, Ellipsis, Search, SquarePen, Eye, EyeOff, Globe, FilePen, Trash2, Pin } from "lucide-react"
+import { Download, Ellipsis, Plus, Search, SquarePen, Eye, EyeOff, Globe, FilePen, Trash2, Pin } from "lucide-react"
 import { PostsListSkeleton } from "@/components/ui/loading"
 import { HeaderActions } from "@/components/admin/header-actions"
 import { PaginationBar } from "@/components/admin/pagination-bar"
 import { ConfirmDeleteDialog } from "@/components/admin/confirm-delete-dialog"
 import { AdminBlockEmpty } from "@/components/admin/admin-block-empty"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -599,20 +600,34 @@ function AdminPostsContent() {
       <HeaderActions>
         {/* 纯 <a> 直连下载：GET /api/admin/export 带 cookie 即返回 zip，
             无需客户端 JS 参与（大文件走浏览器原生下载 UI）。 */}
-        <a
-          href="/api/admin/export"
-          title={t("admin.exportSiteHint")}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          <Download size={16} />
-          {t("admin.exportSite")}
-        </a>
-        <Link
-          href="/admin/posts/new"
-          className={buttonVariants()}
-        >
-          {t("admin.newPost")}
-        </Link>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <a
+                href="/api/admin/export"
+                aria-label={t("admin.exportSite")}
+                className={buttonVariants({ variant: "outline", size: "icon" })}
+              >
+                <Download size={16} />
+              </a>
+            }
+          />
+          <TooltipContent>{t("admin.exportSiteHint")}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Link
+                href="/admin/posts/new"
+                aria-label={t("admin.newPost")}
+                className={buttonVariants({ size: "icon" })}
+              >
+                <Plus size={16} />
+              </Link>
+            }
+          />
+          <TooltipContent>{t("admin.newPost")}</TooltipContent>
+        </Tooltip>
       </HeaderActions>
 
       {posts.length === 0 ? (

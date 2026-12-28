@@ -1,9 +1,16 @@
 "use client"
 
-import { ArrowDown, ArrowUp, FolderGit2, SquarePen, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, Ellipsis, FolderGit2, SquarePen, Trash2 } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
 import { IconButton } from "@/components/ui/icon-button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {
   Tooltip,
   TooltipTrigger,
@@ -84,47 +91,96 @@ export function ProjectRow({
           onCheckedChange={(checked) => onToggleVisible(checked)}
           aria-label={`${t("admin.projectVisible") as string}: ${project.title}`}
         />
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <IconButton
-                size="sm"
-                aria-label={t("admin.moveUp") as string}
+        {/* 小屏四个操作收进 more 菜单，操作区只留开关 + 菜单按钮。 */}
+        <div className="hidden items-center gap-1.5 sm:flex">
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <IconButton
+                  size="sm"
+                  aria-label={t("admin.moveUp") as string}
+                  disabled={busy || isFirst}
+                  onClick={() => onMove("up")}
+                >
+                  <ArrowUp size={16} />
+                </IconButton>
+              }
+            />
+            <TooltipContent>{t("admin.moveUp") as string}</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <IconButton
+                  size="sm"
+                  aria-label={t("admin.moveDown") as string}
+                  disabled={busy || isLast}
+                  onClick={() => onMove("down")}
+                >
+                  <ArrowDown size={16} />
+                </IconButton>
+              }
+            />
+            <TooltipContent>{t("admin.moveDown") as string}</TooltipContent>
+          </Tooltip>
+          <IconButton
+            size="sm"
+            aria-label={t("admin.editProject") as string}
+            onClick={onEdit}
+          >
+            <SquarePen size={16} />
+          </IconButton>
+          <IconButton
+            size="sm"
+            aria-label={t("admin.delete") as string}
+            onClick={onDelete}
+            className="hover:text-destructive"
+          >
+            <Trash2 size={16} />
+          </IconButton>
+        </div>
+        <div className="sm:hidden">
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label={t("admin.actions")}
+              className="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Ellipsis size={16} />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="min-w-36 whitespace-nowrap"
+            >
+              <DropdownMenuItem
                 disabled={busy || isFirst}
                 onClick={() => onMove("up")}
               >
-                <ArrowUp size={16} />
-              </IconButton>
-            }
-          />
-          <TooltipContent>{t("admin.moveUp") as string}</TooltipContent>
-        </Tooltip>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <IconButton
-                size="sm"
-                aria-label={t("admin.moveDown") as string}
+                <ArrowUp />
+                {t("admin.moveUp") as string}
+              </DropdownMenuItem>
+              <DropdownMenuItem
                 disabled={busy || isLast}
                 onClick={() => onMove("down")}
               >
-                <ArrowDown size={16} />
-              </IconButton>
-            }
-          />
-          <TooltipContent>{t("admin.moveDown") as string}</TooltipContent>
-        </Tooltip>
-        <IconButton size="sm" aria-label={t("admin.editProject") as string} onClick={onEdit}>
-          <SquarePen size={16} />
-        </IconButton>
-        <IconButton
-          size="sm"
-          aria-label={t("admin.delete") as string}
-          onClick={onDelete}
-          className="hover:text-destructive"
-        >
-          <Trash2 size={16} />
-        </IconButton>
+                <ArrowDown />
+                {t("admin.moveDown") as string}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={busy} onClick={onEdit}>
+                <SquarePen />
+                {t("admin.editProject") as string}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator className="mx-1" />
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={busy}
+                onClick={onDelete}
+              >
+                <Trash2 />
+                {t("admin.delete") as string}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
     </div>
   )
