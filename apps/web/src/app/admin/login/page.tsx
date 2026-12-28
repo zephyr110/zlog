@@ -130,8 +130,9 @@ export default function AdminLoginPage() {
         // mirrors the client-side session flag + notifies listeners.
         setToken()
         toast.success(t("admin.welcomeBack"))
+        // 别在 push 后补 router.refresh()：Next 16 会再发一次 RSC 请求且等它
+        // 返回才提交跳转，桌面端那次请求一慢就卡在登录页（toast 已弹出）。
         router.push("/admin/dashboard")
-        router.refresh()
       } else {
         const data = await res.json().catch(() => ({}))
         toast.error(data.error || (t("admin.invalidCredentials")))
