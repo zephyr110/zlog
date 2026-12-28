@@ -281,10 +281,6 @@ async function execOut(cmd: string, args: string[]): Promise<string> {
   return String(stdout)
 }
 
-export async function readOsHttpProxy(): Promise<string | undefined> {
-  return (await readOsProxies()).preferred
-}
-
 async function readOsProxies(): Promise<{
   preferred?: string
   http?: string

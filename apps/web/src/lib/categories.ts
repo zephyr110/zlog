@@ -71,11 +71,6 @@ export const DEFAULT_NAV_CATEGORIES: NavCategoryDef[] = [
   },
 ]
 
-/** 内置 key 列表（顺序敏感：旧的无自定义配置行为依赖它）。 */
-export const categoryKeys: string[] = DEFAULT_NAV_CATEGORIES.map(
-  (item) => item.key
-)
-
 /** 英文名 → 建议 key。只保留小写字母/数字，其余折叠成连字符。 */
 export function slugifyCategoryKey(value: string): string {
   const slug = value

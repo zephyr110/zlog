@@ -39,13 +39,6 @@ const ensureLockoutTable = createTableGuard(async () => {
   await db.execute("INSERT INTO auth_lockout (id) VALUES (1) ON CONFLICT (id) DO NOTHING")
 })
 
-/** Milliseconds since the epoch for a stored ISO-8601 UTC timestamp. */
-function parseIso(iso: string | null): number {
-  if (!iso) return NaN
-  const ms = Date.parse(iso)
-  return Number.isFinite(ms) ? ms : NaN
-}
-
 // ── Public API ──────────────────────────────────────────────────────────
 
 /**
@@ -79,29 +72,15 @@ export async function getLockoutState(): Promise<LockoutState | null> {
 }
 
 /**
- * Records one failed credential attempt with a single atomic UPDATE.
- *
- * Semantics, all in one statement so concurrent attempts can never lose
- * increments or resurrect a cleared streak (SQLite serializes writes to a
- * row; SET expressions read the pre-update values):
- *  - While locked (locked_until > now): no-op — the count already stands
- *    and the lockout does NOT get extended by further failures.
- *  - Window spent (first failure older than FAILURE_WINDOW_MS) or lockout
- *    expired: reset the window and count this as failure #1.
- *  - Otherwise: increment; reaching MAX_FAILURES sets locked_until.
- *
- * first_failed_at is preserved while the window is live — only the reset
- * branch moves it, so the window measures from the FIRST failure, not the
- * latest one.
+ * Records one failed login in a single atomic UPDATE: no-op while locked
+ * (lockout isn't extended), reset window if spent/expired, else increment
+ * and set locked_until at MAX_FAILURES. first_failed_at anchors the window.
  */
 export async function recordLoginFailure(now: number = Date.now()): Promise<void> {
   try {
     const db = requireDb()
     await ensureLockoutTable()
-    // 所有时间戳都是 toISOString() 的定长 UTC 串（YYYY-MM-DDTHH:MM:SS.sssZ），
-    // 字典序即时间序——SQLite 与 PG 都能直接比较，不必做 epoch 换算。
-    // 窗口条件 first_failed_at >= now - window 等价于原来的
-    // now - first_failed_at <= window。
+    // 时间戳是定长 UTC ISO 串，字典序即时间序，SQLite/PG 可直接比较。
     await db.execute(
       `UPDATE auth_lockout SET
         fail_count = CASE
