@@ -209,6 +209,8 @@ function createPgDb(connectionString: string): Db {
     // 跨境连接建一次要 TLS 往返，空闲连接留久一点减少反复握手。
     idleTimeoutMillis: 60_000,
     connectionTimeoutMillis: 15_000,
+    // 等不到回包的查询会一直占着连接（池只有 3 个）；到点报错并把这条连接逐出池，避免整个池被占满。
+    query_timeout: 30_000,
     keepAlive: true,
     // 脚本/测试跑完不被空闲连接拖住退出；服务器进程有监听句柄保活。
     allowExitOnIdle: true,

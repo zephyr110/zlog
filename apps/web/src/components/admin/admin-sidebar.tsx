@@ -93,8 +93,8 @@ export function AdminSidebar({ collapsed, onToggle, user, mobileOpen, onMobileCl
 
   function handleLogout() {
     clearToken()
+    // 同登录页：push 后别补 router.refresh()，第二次 RSC 请求会把跳转卡住。
     router.push("/admin/login")
-    router.refresh()
   }
 
   useEffect(() => {

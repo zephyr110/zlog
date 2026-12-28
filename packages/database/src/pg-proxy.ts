@@ -440,16 +440,27 @@ function waitForConnection(
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const event = secure ? "secureConnect" : "connect"
-    const onConnect = () => {
+    const cleanup = () => {
+      socket.off(event, onConnect)
       socket.off("error", onError)
+      socket.off("close", onClose)
+    }
+    const onConnect = () => {
+      cleanup()
       resolve()
     }
     const onError = (err: Error) => {
-      socket.off(event, onConnect)
+      cleanup()
       reject(err)
+    }
+    // 不带 error 的 close（例如建连途中被 destroy）也要让 promise 落地，否则 open() 永久挂起
+    const onClose = () => {
+      cleanup()
+      reject(new Error("connection closed before it was established"))
     }
     socket.once(event, onConnect)
     socket.once("error", onError)
+    socket.once("close", onClose)
   })
 }
 
@@ -465,7 +476,6 @@ interface PendingWrite {
 class ProxyTunnelSocket extends Duplex implements PgTunnelStream {
   private raw: net.Socket | tls.TLSSocket | null = null
   private ready = false
-  private ended = false
   private queued: PendingWrite[] = []
   private endCallback: ((error?: Error | null) => void) | null = null
   private noDelay = false
@@ -532,8 +542,11 @@ class ProxyTunnelSocket extends Duplex implements PgTunnelStream {
   }
 
   private attach(socket: net.Socket | tls.TLSSocket, leftover?: Buffer): void {
-    if (this.destroyed) {
+    if (this.destroyed || socket.destroyed) {
       socket.destroy()
+      if (!this.destroyed) {
+        this.destroy(new Error("proxy tunnel closed during handshake"))
+      }
       return
     }
     this.raw = socket
@@ -543,11 +556,12 @@ class ProxyTunnelSocket extends Duplex implements PgTunnelStream {
       if (!this.push(chunk)) socket.pause()
     })
     socket.on("end", () => {
-      this.ended = true
       this.push(null)
     })
     socket.on("close", () => {
-      if (!this.destroyed && !this.ended) this.destroy()
+      // 对端 FIN 也要销毁隧道：pg 的 Connection 只靠 stream 的 close 感知断线，
+      // 半开的隧道会让下一条查询无声写进队列、客户端永远占着连接（池只有 3 个槽）。
+      if (!this.destroyed) this.destroy()
     })
     socket.on("error", (err: Error) => {
       if (!this.destroyed) this.destroy(err)
@@ -575,6 +589,9 @@ class ProxyTunnelSocket extends Duplex implements PgTunnelStream {
   ): void {
     if (this.ready && this.raw && !this.raw.destroyed) {
       this.raw.write(chunk, callback)
+    } else if (this.ready) {
+      // 隧道已断：明确报错，不能让写入悄无声息地排在永远不被消费的队列里
+      callback(new Error("proxy tunnel closed"))
     } else {
       this.queued.push({ chunk, callback })
     }

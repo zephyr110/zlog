@@ -108,9 +108,24 @@ describe("GET/PUT /api/admin/ai", () => {
         lastRunAt: "2026-12-24T15:45:00.000Z",
         lastRunStatus: "ok",
         lastRunMessage: "生成 1 条",
+        cronConfigured: null,
       },
     })
     expect(JSON.stringify(body)).not.toContain(SECRET)
+  })
+
+  it("GET 在 Vercel 上区分 CRON_SECRET 是否已配置", async () => {
+    auth.requireAuth.mockResolvedValue({ id: 1 })
+    radarDb.getAiRadarConfig.mockResolvedValue(baseConfig)
+
+    vi.stubEnv("VERCEL", "1")
+    vi.stubEnv("CRON_SECRET", "")
+    const missing = await (await adminGet(request("/api/admin/ai"))).json()
+    expect(missing.config.cronConfigured).toBe(false)
+
+    vi.stubEnv("CRON_SECRET", "cron-secret")
+    const configured = await (await adminGet(request("/api/admin/ai"))).json()
+    expect(configured.config.cronConfigured).toBe(true)
   })
 
   it("GET 未配置 Key 时 apiKeySet=false", async () => {

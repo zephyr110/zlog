@@ -137,7 +137,14 @@ async function startHttpProxy(
     })()
   })
   const port = await trackServer(server, sockets)
-  return { port, seen }
+  return {
+    port,
+    seen,
+    // 模拟代理/系统把已建立的隧道正常断开（发 FIN 而不是 RST）
+    finishAll: () => {
+      for (const socket of sockets) socket.end()
+    },
+  }
 }
 
 async function startSocksProxy(
@@ -246,6 +253,29 @@ function roundTrip(stream: Duplex, payload: string): Promise<string> {
     }
     stream.on("data", onData)
     stream.write(payload)
+  })
+}
+
+function waitWithTimeout(
+  promise: Promise<void>,
+  ms: number,
+  label: string
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error(`${label}: timed out after ${ms}ms`)),
+      ms
+    )
+    promise.then(
+      () => {
+        clearTimeout(timer)
+        resolve()
+      },
+      (err) => {
+        clearTimeout(timer)
+        reject(err)
+      }
+    )
   })
 }
 
@@ -501,5 +531,19 @@ describe("createPgProxyStreamFactory", () => {
     await expect(openTunnel(factory, 5432, "db.example.test")).rejects.toThrow(
       /connect failed \(code 5\)/
     )
+  })
+
+  it("代理侧 FIN 关闭后隧道发出 close（pg 只监听 close 感知断线）", async () => {
+    const proxy = await startHttpProxy()
+    const factory = createPgProxyStreamFactory({
+      HTTPS_PROXY: `http://127.0.0.1:${proxy.port}`,
+    })
+    const stream = await openTunnel(factory, 5432, "db.example.test")
+    await expect(roundTrip(stream, "ping-fin")).resolves.toBe("ping-fin")
+    const closed = new Promise<void>((resolve) =>
+      stream.once("close", () => resolve())
+    )
+    proxy.finishAll()
+    await waitWithTimeout(closed, 1000, "proxy FIN 后隧道未 close")
   })
 })

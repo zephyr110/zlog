@@ -21,6 +21,7 @@ import {
 } from "./digest"
 import { callLlmJson, errorMessage, redactSecret } from "./llm"
 import { readTextCapped } from "./http"
+import { shanghaiDateString } from "./dates"
 
 export const INGEST_WINDOW_HOURS = 72
 export const DIGEST_WINDOW_HOURS = 24
@@ -61,16 +62,6 @@ export interface IngestSourcesResult {
   items: NewAiRadarItem[]
   sourceErrors: string[]
   succeededSources: number
-}
-
-/** 摘要日期按东八区自然日切分（cron 14:45 UTC = 22:45 上海时间，离换日留足余量）。 */
-export function shanghaiDateString(date: Date): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Shanghai",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(date)
 }
 
 async function fetchSourceItems(

@@ -532,6 +532,8 @@ aiRadarRunHint:
   "手动运行不受展示开关影响；每次运行会抓取最新条目并重新生成当天摘要（覆盖已有版本）。",
 aiRadarRunFailed: "生成摘要失败",
 aiRadarRunDone: "已完成",
+aiCronNotConfigured:
+  "未配置 CRON_SECRET 环境变量，每日定时任务会被拒绝（503），咨讯页不会自动更新。在 Vercel 项目环境变量中添加 CRON_SECRET 后重新部署即可恢复。",
 aiLlmTitle: "LLM 配置",
 aiLlmDesc: "用于每日筛选重要条目并撰写三线摘要。",
 aiLlmProvider: "接口类型",
@@ -1116,6 +1118,8 @@ aiRadarRunHint:
   "Manual runs ignore the visibility switch; each run ingests fresh items and regenerates today’s digest, replacing any existing version.",
 aiRadarRunFailed: "Failed to generate digest",
 aiRadarRunDone: "Done",
+aiCronNotConfigured:
+  "CRON_SECRET is not configured, so daily cron requests are rejected (503) and AI Radar won’t refresh automatically. Add CRON_SECRET to the Vercel project’s environment variables and redeploy.",
 aiLlmTitle: "LLM configuration",
 aiLlmDesc:
   "Used to pick the important items and write the three-track daily digest.",

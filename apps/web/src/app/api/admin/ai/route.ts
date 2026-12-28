@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
-import { getAiRadarConfig, updateAiRadarConfig } from "@zlog/database"
+import {
+  getAiRadarConfig,
+  updateAiRadarConfig,
+  type AiRadarConfig,
+} from "@zlog/database"
 import { requireAuth } from "@/lib/api-auth"
 
 export const dynamic = "force-dynamic"
@@ -41,24 +45,33 @@ const putSchema = z.object({
   llmBaseUrl: baseUrlSchema.optional(),
 })
 
+/** 未配 CRON_SECRET 时 Vercel Cron 的请求会被路由以 503 拒绝；本地没有 cron，返回 null 不报。 */
+function cronConfigured(): boolean | null {
+  if (process.env.CRON_SECRET?.trim()) return true
+  return process.env.VERCEL === "1" ? false : null
+}
+
 /** 后台 LLM 配置（永不回传明文 Key，只给 apiKeySet）。 */
+function configView(config: AiRadarConfig) {
+  return {
+    llmProvider: config.llmProvider,
+    llmModel: config.llmModel,
+    llmBaseUrl: config.llmBaseUrl,
+    apiKeySet: Boolean(config.llmApiKey.trim()),
+    lastRunAt: config.lastRunAt,
+    lastRunStatus: config.lastRunStatus,
+    lastRunMessage: config.lastRunMessage,
+    cronConfigured: cronConfigured(),
+  }
+}
+
 export async function GET(request: NextRequest) {
   const user = await requireAuth(request)
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
   const config = await getAiRadarConfig()
-  return NextResponse.json({
-    config: {
-      llmProvider: config.llmProvider,
-      llmModel: config.llmModel,
-      llmBaseUrl: config.llmBaseUrl,
-      apiKeySet: Boolean(config.llmApiKey.trim()),
-      lastRunAt: config.lastRunAt,
-      lastRunStatus: config.lastRunStatus,
-      lastRunMessage: config.lastRunMessage,
-    },
-  })
+  return NextResponse.json({ config: configView(config) })
 }
 
 /** 更新 provider / 模型 / baseUrl / Key（clearApiKey 优先于 llmApiKey）。 */
@@ -97,15 +110,5 @@ export async function PUT(request: NextRequest) {
   }
 
   const config = await updateAiRadarConfig(update)
-  return NextResponse.json({
-    config: {
-      llmProvider: config.llmProvider,
-      llmModel: config.llmModel,
-      llmBaseUrl: config.llmBaseUrl,
-      apiKeySet: Boolean(config.llmApiKey.trim()),
-      lastRunAt: config.lastRunAt,
-      lastRunStatus: config.lastRunStatus,
-      lastRunMessage: config.lastRunMessage,
-    },
-  })
+  return NextResponse.json({ config: configView(config) })
 }

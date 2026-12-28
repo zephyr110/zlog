@@ -81,12 +81,14 @@ one-time path to get a blog that anyone can visit:
    - `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` — generate the hash with
      `node -e "const b=require('bcryptjs');b.hash('YOUR_PASSWORD',10).then(h=>console.log(Buffer.from(h).toString('base64')))"`
    - `SESSION_SECRET` — `openssl rand -hex 32`
-   - `CRON_SECRET` (optional) — `openssl rand -hex 32`. Authorizes the two
-     daily Vercel Crons in `apps/web/vercel.json`:
+   - `CRON_SECRET` (required for the daily crons) — `openssl rand -hex 32`.
+     Authorizes the two daily Vercel Crons in `apps/web/vercel.json`:
      `/api/cron/archive-analytics` (archives GA4/Vercel traffic history
      before Vercel's 30-day retention drops it) and `/api/cron/ai-news`
      (AI Radar daily digest, 14:45 UTC = 22:45 Beijing); without it those
-     routes answer 503. One-click desktop deploys inject it automatically.
+     routes answer 503 and nothing updates automatically (the admin AI
+     Radar settings show a warning). One-click desktop deploys inject it
+     automatically.
    - AI Radar has no env var of its own: after deploying, enable it under
      `/admin/modules` → AI Radar and paste an Anthropic or OpenAI-compatible
      API key there (stored in the database; the API only reports whether a
