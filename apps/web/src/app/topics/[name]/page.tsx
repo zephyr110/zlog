@@ -18,9 +18,11 @@ import { CategoryIcon } from "@/lib/category-icons"
 import { getSiteConfig } from "@/lib/get-site-config"
 import { EmptyState } from "@/components/ui/empty-state"
 
-/** 线上 ISR：内容变更最长 60s 后自动重新生成（桌面 standalone 构建注入
- *  force-dynamic，优先级更高、每请求实时，不受此影响）。 */
-export const revalidate = 60
+/** 线上 ISR：内容变更最长 10 分钟生效——每次重渲染都要整页重跑，60s 窗口会吃满
+ *  Vercel Hobby 的 Fluid Active CPU；后台写入会 revalidatePath 即时失效，
+ *  只有直写 Turso 的桌面同步要等窗口。桌面 standalone 构建注入 force-dynamic，
+ *  优先级更高、每请求实时，不受此影响。 */
+export const revalidate = 600
 
 interface CategoryPageProps {
   params: Promise<{ name: string }>

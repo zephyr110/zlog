@@ -3,9 +3,11 @@ import { escapeXml } from "@/lib/xml"
 import { getPublishedPosts } from "@zlog/database"
 import { listSeries } from "@/lib/series"
 
-/** 线上 ISR：新文章/系列最长 60s 后进入 sitemap（桌面 standalone 构建注入
- *  force-dynamic，优先级更高、每请求实时，不受此影响）。 */
-export const revalidate = 60
+/** 线上 ISR：新文章/系列最长 10 分钟后进入 sitemap（60s 窗口会吃满 Vercel Hobby
+ *  的 Fluid Active CPU；后台写入会 revalidatePath 即时失效，只有直写 Turso 的
+ *  桌面同步要等窗口）。桌面 standalone 构建注入 force-dynamic，优先级更高、
+ *  每请求实时，不受此影响。 */
+export const revalidate = 600
 
 export async function GET() {
   const [posts, site] = await Promise.all([

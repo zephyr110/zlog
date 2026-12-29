@@ -9,6 +9,7 @@ import {
   useRef,
 } from "react"
 import { type Locale, defaultLocale } from "@/lib/i18n"
+import { isDesktopBuild } from "@/lib/desktop"
 
 const STORAGE_KEY = "blog-locale"
 
@@ -52,6 +53,14 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     // 与现有注释的 hydration 约束一致。
     let cancelled = false
     async function syncFromDesktopOrStorage() {
+      // 纯 web 构建没有 lang.json，/api/lang 必回 desktop:false —— 直接走
+      // localStorage，省掉每次页面挂载一次函数调用（Vercel Fluid Active CPU）。
+      if (!isDesktopBuild()) {
+        desktopLangRef.current = false
+        const stored = getStoredLocale()
+        if (stored && stored !== defaultLocale) setLocaleState(stored)
+        return
+      }
       try {
         const res = await fetch("/api/lang")
         if (res.ok) {
