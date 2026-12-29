@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { Sparkles } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   Card,
   CardContent,
@@ -243,12 +244,29 @@ export function AiRadarSettings({ active }: { active: boolean }) {
     <div className="flex flex-1 flex-col gap-6">
       {active && (
         <HeaderActions>
-          <Button onClick={() => void handleRun()} disabled={running}>
-            {running ? <Spinner size="sm" /> : <Sparkles size={16} />}
-            {running
-              ? (t("admin.aiRadarRunning") as string)
-              : (t("admin.aiRadarRunNow") as string)}
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  size="icon"
+                  aria-label={
+                    running
+                      ? (t("admin.aiRadarRunning") as string)
+                      : (t("admin.aiRadarRunNow") as string)
+                  }
+                  onClick={() => void handleRun()}
+                  disabled={running}
+                >
+                  {running ? <Spinner size="sm" /> : <Sparkles size={16} />}
+                </Button>
+              }
+            />
+            <TooltipContent>
+              {running
+                ? (t("admin.aiRadarRunning") as string)
+                : (t("admin.aiRadarRunNow") as string)}
+            </TooltipContent>
+          </Tooltip>
         </HeaderActions>
       )}
 

@@ -1,8 +1,9 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { FolderGit2 } from "lucide-react"
+import { FolderGit2, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   Card,
   CardContent,
@@ -150,16 +151,23 @@ export function ProjectsSettings({ active }: { active: boolean }) {
     <div className="flex flex-1 flex-col gap-6">
       {active && (
         <HeaderActions>
-          {/* Default size (h-8) — header controls share one height. */}
-          <Button
-            onClick={() => {
-              setEditing(null)
-              setFormOpen(true)
-            }}
-          >
-            <FolderGit2 size={16} />
-            {t("admin.newProject") as string}
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  size="icon"
+                  aria-label={t("admin.newProject") as string}
+                  onClick={() => {
+                    setEditing(null)
+                    setFormOpen(true)
+                  }}
+                >
+                  <Plus size={16} />
+                </Button>
+              }
+            />
+            <TooltipContent>{t("admin.newProject") as string}</TooltipContent>
+          </Tooltip>
         </HeaderActions>
       )}
 
@@ -215,9 +223,13 @@ export function ProjectsSettings({ active }: { active: boolean }) {
               </div>
               <div className="flex w-full shrink-0 items-center justify-end gap-1.5 lg:w-auto">
                 <Skeleton className="h-5 w-9 rounded-full" />
-                {[0, 1, 2, 3].map((j) => (
-                  <Skeleton key={j} className="size-8 rounded-md" />
-                ))}
+                {/* 小屏四个操作收进 more 菜单，只留一个按钮位；sm+ 四个图标按钮。 */}
+                <Skeleton className="size-8 rounded-md sm:hidden" />
+                <div className="hidden items-center gap-1.5 sm:flex">
+                  {[0, 1, 2, 3].map((j) => (
+                    <Skeleton key={j} className="size-8 rounded-md" />
+                  ))}
+                </div>
               </div>
             </div>
           ))}

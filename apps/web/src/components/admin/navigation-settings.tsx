@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { FolderTree, Plus, RotateCcw } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -198,23 +199,44 @@ export function NavigationSettings({ active }: { active: boolean }) {
       {active && (
         <HeaderActions>
           {customized && (
-            <Button
-              variant="outline"
-              disabled={saving}
-              onClick={() => setRestoreOpen(true)}
-            >
-              <RotateCcw size={16} />
-              {t("admin.restoreCategories") as string}
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    disabled={saving}
+                    aria-label={t("admin.restoreCategories") as string}
+                    onClick={() => setRestoreOpen(true)}
+                  >
+                    <RotateCcw size={16} />
+                  </Button>
+                }
+              />
+              <TooltipContent>
+                {t("admin.restoreCategories") as string}
+              </TooltipContent>
+            </Tooltip>
           )}
-          <Button
-            disabled={saving || items === null || limitReached}
-            title={limitReached ? limitMessage : undefined}
-            onClick={openCreate}
-          >
-            <Plus size={16} />
-            {t("admin.newCategory") as string}
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  size="icon"
+                  disabled={saving || items === null || limitReached}
+                  aria-label={t("admin.newCategory") as string}
+                  onClick={openCreate}
+                >
+                  <Plus size={16} />
+                </Button>
+              }
+            />
+            <TooltipContent>
+              {limitReached
+                ? limitMessage
+                : (t("admin.newCategory") as string)}
+            </TooltipContent>
+          </Tooltip>
         </HeaderActions>
       )}
 
@@ -231,7 +253,7 @@ export function NavigationSettings({ active }: { active: boolean }) {
       ) : items === null ? (
         <div className="flex flex-col gap-4">
           {[0, 1, 2].map((i) => (
-            // 与 CategoryRow 同构：窄屏下操作区换行铺满，骨架同宽。
+            // 与 CategoryRow 同构：小屏只留 more 按钮位，sm+ 四个图标按钮。
             <div
               key={i}
               className="flex flex-wrap items-center gap-4 rounded-xl border bg-card p-3"
@@ -241,10 +263,13 @@ export function NavigationSettings({ active }: { active: boolean }) {
                 <Skeleton className="h-4 w-1/3 rounded" />
                 <Skeleton className="h-3.5 w-1/2 rounded" />
               </div>
-              <div className="flex w-full shrink-0 items-center justify-end gap-1.5 sm:w-auto">
-                {[0, 1, 2, 3].map((j) => (
-                  <Skeleton key={j} className="size-8 rounded-md" />
-                ))}
+              <div className="flex shrink-0 items-center justify-end gap-1.5">
+                <Skeleton className="size-8 rounded-md sm:hidden" />
+                <div className="hidden items-center gap-1.5 sm:flex">
+                  {[0, 1, 2, 3].map((j) => (
+                    <Skeleton key={j} className="size-8 rounded-md" />
+                  ))}
+                </div>
               </div>
             </div>
           ))}

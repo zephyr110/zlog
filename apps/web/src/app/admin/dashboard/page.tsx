@@ -126,15 +126,12 @@ export default function AdminDashboardPage() {
             <div className="flex flex-col gap-4 rounded-xl bg-card py-4 ring-1 ring-foreground/10">
               <div className="grid grid-cols-[1fr_auto] items-start gap-1 px-4">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <Skeleton className="h-5 w-28" />
-                  <Skeleton className="hidden h-4 w-px sm:block" />
-                  {/* Phones fold the streak cluster under the title — the
-                      real items wrap across ~3 lines in a ~178px column. */}
-                  <div className="flex w-full flex-col gap-1.5 sm:hidden">
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-full" />
-                    <Skeleton className="h-4 w-2/3" />
+                  <div className="flex items-center gap-1">
+                    <Skeleton className="h-5 w-28" />
+                    {/* 手机端连续记录默认折叠，标题旁只留折叠箭头占位。 */}
+                    <Skeleton className="size-6 rounded-md sm:hidden" />
                   </div>
+                  <Skeleton className="hidden h-4 w-px sm:block" />
                   <Skeleton className="hidden h-4 w-64 sm:block" />
                 </div>
                 <Skeleton className="h-8 w-36 shrink-0 rounded-lg" />
